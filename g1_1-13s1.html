@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <title>例題 1.13 補充素養題：無人機巡檢 PM + MQ + QN 最小值</title>
+  <title>例題 1.13 補充素養題：無人機巡檢 PM + MN + NQ 最小值</title>
   <style>
     :root {
       --bg-canvas: #ffffff;
@@ -169,9 +169,9 @@
   <div class="app-shell" id="appShell">
     <header class="top-bar">
       <div class="problem-text">
-        <a class="back-home-btn" href="index.html">← 目錄</a><span class="problem-badge">幾何1 例題 1.13 補充素養題</span>生態公園兩條筆直步道夾角 ∠<span class="math-it">AOB</span> = 60°，無人機起飛站 <span class="math-it">P</span> 與充電站 <span class="math-it">N</span> 在角平分線上（<span class="math-it">OP</span> = 3 公里、<span class="math-it">ON</span> = 5 公里）。無人機從 <span class="math-it">P</span> 出發，依序巡檢 <span class="math-it">OA</span> 上點 <span class="math-it">M</span> 與 <span class="math-it">OB</span> 上點 <span class="math-it">Q</span> 再至 <span class="math-it">N</span>，求 <span class="math-it">PM</span> + <span class="math-it">MQ</span> + <span class="math-it">QN</span> 的最小值。
+        <a class="back-home-btn" href="index.html">← 目錄</a><span class="problem-badge">幾何1 例題 1.13 補充素養題</span>生態公園兩條筆直步道夾角 ∠<span class="math-it">AOB</span> = 60°，無人機起飛站 <span class="math-it">P</span> 與充電站 <span class="math-it">Q</span> 在角平分線上（<span class="math-it">OP</span> = 3 公里、<span class="math-it">OQ</span> = 5 公里）。無人機從 <span class="math-it">P</span> 出發，依序巡檢 <span class="math-it">OA</span> 上點 <span class="math-it">M</span> 與 <span class="math-it">OB</span> 上點 <span class="math-it">N</span> 再至 <span class="math-it">Q</span>，求 <span class="math-it">PM</span> + <span class="math-it">MN</span> + <span class="math-it">NQ</span> 的最小值。
       </div>
-      <div id="stagePill" class="stage-pill">思考模式：按「播放」或拖曳巡檢點 M、Q 開始演示</div>
+      <div id="stagePill" class="stage-pill">思考模式：按「播放」或拖曳巡檢點 M、N 開始演示</div>
     </header>
 
     <main class="stage-area" id="stageArea">
@@ -202,8 +202,8 @@
       <div class="divider" aria-hidden="true"></div>
 
       <div class="control-group" role="group" aria-label="輔助線顯示開關">
-        <button id="chipAux1" class="chip" type="button" aria-pressed="false">雙對稱點 P'、N'</button>
-        <button id="chipAux2" class="chip" type="button" aria-pressed="false">120° △P'ON' 算距離</button>
+        <button id="chipAux1" class="chip" type="button" aria-pressed="false">雙對稱點 P'、Q'</button>
+        <button id="chipAux2" class="chip" type="button" aria-pressed="false">120° △P'OQ' 算距離</button>
         <button id="chipHud" class="chip" type="button" aria-pressed="false">航程數值面板</button>
       </div>
 
@@ -451,15 +451,15 @@
         const total = dist(PT_P, pM) + dist(pM, pQ) + dist(pQ, PT_N);
         stagePill.className = 'stage-pill';
         if (state.stage === 0 && !state.dragTarget && !state.showSym && !state.showTri && !state.showHud) {
-          stagePill.textContent = '思考模式：按「播放」或拖曳巡檢點 M、Q 開始演示';
+          stagePill.textContent = '思考模式：按「播放」或拖曳巡檢點 M、N 開始演示';
         } else if (isOptimal()) {
           stagePill.classList.add('stage-optimal');
-          stagePill.textContent = 'P\'、M、Q、N\' 共線：最短飛行航程 = 7 公里';
+          stagePill.textContent = 'P\'、M、N、Q\' 共線：最短飛行航程 = 7 公里';
         } else if (state.stage === 1 && !state.showSym) {
-          stagePill.textContent = '階段一：拖曳 M、Q 觀察 PM + MQ + QN 總航程變化';
+          stagePill.textContent = '階段一：拖曳 M、N 觀察 PM + MN + NQ 總航程變化';
         } else {
           stagePill.classList.add('stage-2');
-          stagePill.textContent = `目前航程 PM + MQ + QN ≈ ${total.toFixed(2)} 公里（最短 7 公里）`;
+          stagePill.textContent = `目前航程 PM + MN + NQ ≈ ${total.toFixed(2)} 公里（最短 7 公里）`;
         }
       }
 
@@ -629,7 +629,7 @@
           ctx.restore();
         }
 
-        // 3. 輔助線一：雙對稱點 P'、N' 與等長線 P'M = PM、QN' = QN
+        // 3. 輔助線一：雙對稱點 P'、Q' 與等長線 P'M = PM、QN' = QN
         if (state.symAlpha > 0.01) {
           ctx.save();
           ctx.globalAlpha = state.symAlpha;
@@ -646,7 +646,7 @@
           ctx.moveTo(sNP.x, sNP.y); ctx.lineTo(sQ.x, sQ.y);
           ctx.stroke(); ctx.setLineDash([]);
 
-          [{ s: sPP, t: "P'", dx: -20 * fs, dy: -10 * fs }, { s: sNP, t: "N'", dx: 20 * fs, dy: 12 * fs }].forEach(function (pt) {
+          [{ s: sPP, t: "P'", dx: -20 * fs, dy: -10 * fs }, { s: sNP, t: "Q'", dx: 20 * fs, dy: 12 * fs }].forEach(function (pt) {
             ctx.fillStyle = '#ffffff'; ctx.strokeStyle = '#dc2626'; ctx.lineWidth = 2.6;
             ctx.beginPath(); ctx.arc(pt.s.x, pt.s.y, 5.8 * fs, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
             drawLabelWithHalo(pt.t, pt.s.x + pt.dx, pt.s.y + pt.dy, { font: labelFont, color: '#dc2626' });
@@ -669,7 +669,7 @@
         drawLabelWithHalo('A', sA.x + 14 * fs, sA.y - 10 * fs, { font: labelFont, color: '#0f172a' });
         drawLabelWithHalo('B', sB.x, sB.y + 20 * fs, { font: labelFont, color: '#0f172a' });
 
-        [{ s: sP, t: 'P（起飛）', dx: 42 * fs, dy: -12 * fs }, { s: sN, t: 'N（歸巢）', dx: 44 * fs, dy: -12 * fs }].forEach(function (pt) {
+        [{ s: sP, t: 'P（起點）', dx: 42 * fs, dy: -12 * fs }, { s: sN, t: 'Q（終點）', dx: 44 * fs, dy: -12 * fs }].forEach(function (pt) {
           ctx.fillStyle = '#0f172a';
           ctx.beginPath(); ctx.arc(pt.s.x, pt.s.y, 5 * fs, 0, Math.PI * 2); ctx.fill();
           drawLabelWithHalo(pt.t, pt.s.x + pt.dx, pt.s.y + pt.dy, { font: `700 ${Math.round(14 * fs)}px "Noto Sans TC", sans-serif`, color: '#0f172a' });
@@ -679,7 +679,7 @@
         const pulse = 0.5 + 0.5 * Math.sin(state.pulseTime * 3.8);
         [
           { s: sM, name: 'M', dx: -20 * fs, dy: -12 * fs, col: opt ? '#dc2626' : '#1d4ed8' },
-          { s: sQ, name: 'Q', dx: 0, dy: 24 * fs, col: opt ? '#dc2626' : '#0f766e' }
+          { s: sQ, name: 'N', dx: 0, dy: 24 * fs, col: opt ? '#dc2626' : '#0f766e' }
         ].forEach(function (pt) {
           ctx.save();
           ctx.fillStyle = opt
@@ -716,27 +716,27 @@
           cy += Math.round(30 * fs);
           ctx.font = `700 ${Math.round(18 * fs)}px Georgia, serif`;
           ctx.fillStyle = opt ? '#dc2626' : '#0f172a';
-          ctx.fillText(`PM + MQ + QN = ${total.toFixed(2)} km`, px, cy);
+          ctx.fillText(`PM + MN + NQ = ${total.toFixed(2)} km`, px, cy);
 
           cy += Math.round(27 * fs);
           ctx.font = `600 ${Math.round(13.5 * fs)}px "Noto Sans TC", sans-serif`;
           ctx.fillStyle = '#334155';
-          ctx.fillText('轉化：P\'M + MQ + QN\' ≥ P\'N\'', px, cy);
+          ctx.fillText('轉化：P\'M + MN + NQ\' ≥ P\'Q\'', px, cy);
 
           cy += Math.round(26 * fs);
           ctx.fillStyle = '#0f766e';
-          ctx.fillText('OP\' = 3，ON\' = 5，∠P\'ON\' = 120°', px, cy);
+          ctx.fillText('OP\' = 3，OQ\' = 5，∠P\'OQ\' = 120°', px, cy);
 
           cy += Math.round(27 * fs);
           ctx.font = `700 ${Math.round(14 * fs)}px "Noto Sans TC", sans-serif`;
           ctx.fillStyle = '#dc2626';
-          ctx.fillText('最小值 P\'N\' = √(3²+5²+3×5) = 7 公里', px, cy);
+          ctx.fillText('最小值 P\'Q\' = √(3²+5²+3×5) = 7 公里', px, cy);
           ctx.restore();
         }
 
         // 8. 底部結論條
         if (state.conclusionAlpha > 0.01) {
-          const text = '素養題結論：作 P 關於 OA 對稱點 P\'、N 關於 OB 對稱點 N\'，由 ∠P\'ON\' = 120° 得最短航程 P\'N\' = 7 公里';
+          const text = '素養題結論：作 P 關於 OA 對稱點 P\'、Q 關於 OB 對稱點 Q\'，由 ∠P\'OQ\' = 120° 得最短航程 P\'Q\' = 7 公里';
           ctx.save();
           ctx.globalAlpha = state.conclusionAlpha;
           ctx.font = subFont;
