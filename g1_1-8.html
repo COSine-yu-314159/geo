@@ -1,0 +1,1522 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>例題 1.8 將軍飲馬與範圍個數動態演示</title>
+  <style>
+    /* =========================================================
+     * 教室白板與平板專用標準模板：完整保留標準樣式
+     * ========================================================= */
+    :root {
+      --bg-canvas: #ffffff;
+      --bg-bar: #f8fafc;
+      --ink-primary: #0f172a;
+      --ink-secondary: #334155;
+      --border-color: #cbd5e1;
+      --blue-primary: #1d4ed8;
+      --blue-hover: #1e40af;
+      --blue-soft: #eff6ff;
+      --red-primary: #dc2626;
+      --red-hover: #b91c1c;
+      --red-soft: #fef2f2;
+      --teal-primary: #0f766e;
+      --radius-md: 12px;
+      --radius-sm: 10px;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+
+    html, body {
+      width: 100%; height: 100%; height: 100dvh;
+      overflow: hidden; overscroll-behavior: none; touch-action: none;
+      user-select: none; -webkit-user-select: none;
+      background-color: var(--bg-canvas); color: var(--ink-primary);
+      font-family: "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+
+    .app-shell { display: flex; flex-direction: column; width: 100%; height: 100%; background: var(--bg-canvas); }
+
+    .top-bar {
+      flex: 0 0 auto; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+      gap: 8px 16px; padding: 10px 18px; background: var(--bg-bar); border-bottom: 1.5px solid var(--border-color);
+    }
+
+    .problem-text { font-size: clamp(0.95rem, 1.5vw, 1.2rem); font-weight: 700; color: var(--ink-primary); line-height: 1.45; }
+    .problem-badge {
+      display: inline-block; background: var(--ink-primary); color: #ffffff;
+      padding: 2px 10px; border-radius: 6px; margin-right: 8px;
+      font-size: 0.92em; font-weight: 700; letter-spacing: 0.02em; vertical-align: baseline;
+    }
+    .math-it { font-family: Georgia, "Times New Roman", serif; font-style: italic; font-weight: 700; }
+
+    .stage-pill {
+      display: inline-flex; align-items: center; gap: 6px; padding: 5px 14px; border-radius: 999px;
+      font-size: clamp(0.82rem, 1.08vw, 0.96rem); font-weight: 700; white-space: nowrap;
+      border: 1.5px solid #cbd5e1; background: #f1f5f9; color: #334155;
+      transition: background-color 0.2s, color 0.2s, border-color 0.2s;
+    }
+    .stage-pill.stage-2 { background: var(--blue-soft); color: var(--blue-primary); border-color: #93c5fd; }
+    .stage-pill.stage-optimal { background: var(--red-soft); color: var(--red-primary); border-color: #fca5a5; }
+
+    .stage-area { position: relative; flex: 1 1 auto; min-height: 0; width: 100%; background: #ffffff; touch-action: none; overflow: hidden; }
+    canvas { display: block; width: 100%; height: 100%; touch-action: none; cursor: grab; }
+    canvas.dragging { cursor: grabbing; }
+
+    .rec-badge {
+      position: absolute; top: 14px; left: 16px; display: none; align-items: center; gap: 10px;
+      padding: 8px 16px; border-radius: 999px; background: rgba(15, 23, 42, 0.9); color: #ffffff;
+      font-size: 0.95rem; font-weight: 700; pointer-events: none; box-shadow: 0 4px 14px rgba(0, 0, 0, 0.2); z-index: 10;
+    }
+    .rec-badge.active { display: inline-flex; }
+    .rec-dot { width: 11px; height: 11px; border-radius: 50%; background: #ef4444; animation: recPulse 1s infinite ease-in-out; }
+    @keyframes recPulse { 0%, 100% { opacity: 1; transform: scale(1); } 50% { opacity: 0.3; transform: scale(0.82); } }
+
+    .toast {
+      position: absolute; top: 14px; left: 50%; transform: translateX(-50%) translateY(-10px);
+      opacity: 0; pointer-events: none; padding: 10px 20px; border-radius: var(--radius-md);
+      background: rgba(15, 23, 42, 0.92); color: #ffffff; font-size: 0.95rem; font-weight: 600;
+      box-shadow: 0 8px 24px rgba(15, 23, 42, 0.25); transition: opacity 0.22s ease, transform 0.22s ease;
+      z-index: 20; max-width: 90%; text-align: center;
+    }
+    .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+    .toast.error { background: rgba(185, 28, 28, 0.95); }
+
+    .control-bar {
+      flex: 0 0 auto; display: flex; flex-wrap: wrap; align-items: center; justify-content: center;
+      gap: 10px; padding: 10px 14px calc(10px + env(safe-area-inset-bottom, 0px));
+      background: var(--bg-bar); border-top: 1.5px solid var(--border-color);
+    }
+    .control-group { display: inline-flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px; }
+    .divider { width: 1.5px; height: 30px; background: #cbd5e1; margin: 0 2px; }
+
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+      min-height: 48px; padding: 8px 16px; border-radius: var(--radius-sm);
+      border: 1.5px solid #94a3b8; background: #ffffff; color: var(--ink-primary);
+      font-family: inherit; font-size: 0.95rem; font-weight: 700; cursor: pointer;
+      touch-action: manipulation; transition: background-color 0.14s, border-color 0.14s, transform 0.08s; white-space: nowrap;
+    }
+    .btn:active:not(:disabled) { transform: scale(0.97); }
+    .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+    .btn-primary { background: var(--blue-primary); border-color: var(--blue-primary); color: #ffffff; }
+    .btn-primary:hover:not(:disabled) { background: var(--blue-hover); border-color: var(--blue-hover); }
+    .btn-optimal { background: var(--red-soft); border-color: #f87171; color: var(--red-primary); }
+    .btn-optimal:hover:not(:disabled) { background: #fee2e2; }
+    .btn-record { background: #fff1f2; border-color: #fda4af; color: #be123c; }
+    .btn-record.recording { background: var(--red-primary); border-color: var(--red-primary); color: #ffffff; }
+
+    .segmented { display: inline-flex; border: 1.5px solid #94a3b8; border-radius: var(--radius-sm); overflow: hidden; background: #ffffff; min-height: 48px; }
+    .seg-btn {
+      min-width: 48px; min-height: 45px; padding: 0 13px; border: none; background: transparent;
+      color: var(--ink-secondary); font-family: inherit; font-size: 0.95rem; font-weight: 700;
+      cursor: pointer; touch-action: manipulation; transition: background-color 0.14s, color 0.14s;
+    }
+    .seg-btn + .seg-btn { border-left: 1.5px solid #cbd5e1; }
+    .seg-btn.active { background: var(--ink-primary); color: #ffffff; }
+
+    .chip {
+      display: inline-flex; align-items: center; justify-content: center; gap: 7px;
+      min-height: 48px; padding: 8px 14px; border-radius: var(--radius-sm);
+      border: 1.5px solid #94a3b8; background: #ffffff; color: var(--ink-secondary);
+      font-family: inherit; font-size: 0.93rem; font-weight: 700; cursor: pointer;
+      touch-action: manipulation; transition: all 0.14s ease; white-space: nowrap;
+    }
+    .chip::before {
+      content: ""; width: 11px; height: 11px; border-radius: 50%; border: 2px solid #94a3b8;
+      background: transparent; flex-shrink: 0; transition: all 0.14s ease;
+    }
+    .chip.active { background: var(--blue-soft); border-color: var(--blue-primary); color: var(--blue-primary); }
+    .chip.active::before { border-color: var(--blue-primary); background: var(--blue-primary); }
+    .chip:disabled { opacity: 0.45; cursor: not-allowed; }
+
+    @media (max-width: 960px) {
+      .divider { display: none; }
+      .top-bar { padding: 8px 12px; }
+      .control-bar { gap: 7px; padding: 8px 10px calc(8px + env(safe-area-inset-bottom, 0px)); }
+      .btn, .chip { padding: 6px 12px; font-size: 0.9rem; }
+    }
+
+    .btn-more-ctrl { display: none; background: #f1f5f9; border-color: #64748b; color: #0f172a; }
+    .btn-more-ctrl.open { background: #0f172a; border-color: #0f172a; color: #ffffff; }
+    @media (max-width: 768px) {
+      .top-bar { padding: 6px 10px; gap: 4px 8px; }
+      .problem-text { font-size: clamp(0.78rem, 3.1vw, 0.95rem); line-height: 1.35; }
+      .stage-pill { padding: 3px 10px; font-size: 0.74rem; }
+      .control-bar { padding: 6px 8px calc(6px + env(safe-area-inset-bottom, 0px)); gap: 6px; }
+      .control-group { gap: 6px; }
+      .divider { display: none; }
+      .btn, .chip { min-height: 36px; padding: 5px 10px; font-size: 0.82rem; border-radius: 8px; }
+      .segmented { min-height: 36px; border-radius: 8px; }
+      .seg-btn { min-width: 36px; min-height: 34px; padding: 0 9px; font-size: 0.82rem; }
+      .btn-more-ctrl { display: inline-flex; }
+      .control-bar:not(.mobile-expanded) > *:not(:first-child) { display: none; }
+    }
+    @media (max-width: 480px) {
+      .problem-text { font-size: 0.76rem; }
+      .btn, .chip { min-height: 34px; padding: 4px 8px; font-size: 0.78rem; }
+    }
+
+    .back-home-btn {
+      display: inline-flex; align-items: center; justify-content: center;
+      padding: 4px 11px; margin-right: 8px; border-radius: 7px;
+      border: 1.5px solid #94a3b8; background: #ffffff; color: #0f172a;
+      text-decoration: none; font-size: 0.86em; font-weight: 700;
+      vertical-align: baseline; white-space: nowrap;
+      transition: background-color 0.14s, border-color 0.14s;
+    }
+    .back-home-btn:hover { background: #eff6ff; border-color: #1d4ed8; color: #1d4ed8; }
+  </style>
+</head>
+<body>
+  <div class="app-shell" id="appShell">
+    <header class="top-bar">
+      <div class="problem-text">
+        <a class="back-home-btn" href="index.html">← 目錄</a><span class="problem-badge">幾何1 例題 1.8</span>在正方形 <span class="math-it">ABCD</span> 中，點 <span class="math-it">E</span>、<span class="math-it">F</span> 將對角線 <span class="math-it">AC</span> 三等分，且 <span class="math-it">AC</span> = 12，點 <span class="math-it">P</span> 在正方形的邊上，則滿足 <span class="math-it">PE</span> + <span class="math-it">PF</span> = 9 的點 <span class="math-it">P</span> 有多少個？（並分析各範圍個數）
+      </div>
+      <div id="stagePill" class="stage-pill">思考模式：按「播放」或拖曳點 P 感受變化</div>
+    </header>
+
+    <main class="stage-area" id="stageArea">
+      <canvas id="geoCanvas"></canvas>
+      <div id="recBadge" class="rec-badge">
+        <span class="rec-dot"></span>
+        <span>錄製中：階段一 → 階段二（完成後自動下載）</span>
+      </div>
+      <div id="toast" class="toast" role="status" aria-live="polite"></div>
+    </main>
+
+    <footer class="control-bar" id="controlBar" aria-label="動畫控制列">
+      <div class="control-group">
+        <button id="btnPlayPause" class="btn btn-primary" type="button">播放</button>
+        <button id="btnReplay" class="btn" type="button">重設初始畫面</button>
+        <button id="btnJumpOptimal" class="btn btn-optimal" type="button">跳至極值結論</button>
+        <button id="btnMoreCtrl" class="btn btn-more-ctrl" type="button" aria-expanded="false">輔助／設定</button>
+      </div>
+
+      <div class="divider" aria-hidden="true"></div>
+
+      <div class="segmented" role="group" aria-label="播放速度">
+        <button class="seg-btn" data-speed="0.55" type="button">慢</button>
+        <button class="seg-btn active" data-speed="1.0" type="button">中</button>
+        <button class="seg-btn" data-speed="1.65" type="button">快</button>
+      </div>
+
+      <div class="divider" aria-hidden="true"></div>
+
+      <div class="control-group" role="group" aria-label="輔助線顯示開關">
+        <button id="chipAux1" class="chip" type="button" aria-pressed="false">將軍飲馬對稱</button>
+        <button id="chipAux2" class="chip" type="button" aria-pressed="false">四邊等值點</button>
+        <button id="chipHud" class="chip" type="button" aria-pressed="false">範圍與個數表</button>
+      </div>
+
+      <div class="divider" aria-hidden="true"></div>
+
+      <div class="control-group">
+        <button id="btnFullscreen" class="btn" type="button">全螢幕</button>
+        <button id="btnRecord" class="btn btn-record" type="button">錄製影片 (WebM)</button>
+      </div>
+    </footer>
+  </div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      /* =========================================================
+       * 1. 精確解析幾何模型（正方形 ABCD，對角線 AC = 12）
+       *    半邊長 h = 3√2，中心 O(0, 0)
+       *    A(-h, h), B(-h, -h), C(h, -h), D(h, h)
+       *    E(-√2, √2), F(√2, -√2)，三等分 AC（AE = EF = FC = 4）
+       * ========================================================= */
+      const SQRT2 = Math.SQRT2;
+      const H = 3 * SQRT2; // 4.242640687...
+      const K_MIN = 4 * Math.sqrt(5); // 8.94427191...
+      const K_TARGET = 9.0;
+      const K_VERTEX_AC = 12.0;
+      const K_MAX = 4 * Math.sqrt(10); // 12.64911064...
+
+      const PT_A = { x: -H, y: H };
+      const PT_B = { x: -H, y: -H };
+      const PT_C = { x: H, y: -H };
+      const PT_D = { x: H, y: H };
+      const PT_E = { x: -SQRT2, y: SQRT2 };
+      const PT_F = { x: SQRT2, y: -SQRT2 };
+
+      // 沿四邊周界參數 s ∈ [0, 4)：
+      // [0, 1): CD（從 D(h, h) 到 C(h, -h)）
+      // [1, 2): BC（從 C(h, -h) 到 B(-h, -h)）
+      // [2, 3): AB（從 B(-h, -h) 到 A(-h, h)）
+      // [3, 4): AD（從 A(-h, h) 到 D(h, h)）
+      function dist(p, q) {
+        return Math.hypot(p.x - q.x, p.y - q.y);
+      }
+
+      function sumPEPF(p) {
+        return dist(p, PT_E) + dist(p, PT_F);
+      }
+
+      function perimeterPoint(s) {
+        let u = ((s % 4) + 4) % 4;
+        if (u < 1) {
+          return { x: H, y: H - 2 * H * u, edge: 0 }; // CD: D -> C
+        } else if (u < 2) {
+          const t = u - 1;
+          return { x: H - 2 * H * t, y: -H, edge: 1 }; // BC: C -> B
+        } else if (u < 3) {
+          const t = u - 2;
+          return { x: -H, y: -H + 2 * H * t, edge: 2 }; // AB: B -> A
+        } else {
+          const t = u - 3;
+          return { x: -H + 2 * H * t, y: H, edge: 3 }; // AD: A -> D
+        }
+      }
+
+      // 單邊 CD（t ∈ [0, 1]，從 D 到 C）的關鍵參數值
+      // y = H(1 - 2t)；極小值 P_min 在 y = -H/9 => 1 - 2t = -1/9 => t_min = 5/9
+      const T_MIN_CD = 5 / 9;
+
+      function cdSum(t) {
+        return sumPEPF({ x: H, y: H * (1 - 2 * t) });
+      }
+
+      // 二分法求 CD 邊上 [lo, hi] 區間內使 PE+PF = targetK 的 t 值
+      function solveCDOnInterval(targetK, lo, hi, increasing) {
+        let a = lo, b = hi;
+        for (let i = 0; i < 55; i++) {
+          const mid = 0.5 * (a + b);
+          const val = cdSum(mid);
+          if (increasing) {
+            if (val < targetK) a = mid; else b = mid;
+          } else {
+            if (val > targetK) a = mid; else b = mid;
+          }
+        }
+        return 0.5 * (a + b);
+      }
+
+      const T_CD_12_UPPER = solveCDOnInterval(12.0, 0, T_MIN_CD, false);
+      const T_CD_9_UPPER = solveCDOnInterval(9.0, 0, T_MIN_CD, false);
+      const T_CD_9_LOWER = solveCDOnInterval(9.0, T_MIN_CD, 1.0, true);
+      const T_CD_123_UPPER = solveCDOnInterval(12.3, 0, T_MIN_CD, false);
+
+      // 給定 k 值，求正方形四邊上所有滿足 PE + PF = k 的點（已去重）
+      function findAllEqualPoints(k) {
+        const eps = 1e-3;
+        if (k < K_MIN - eps || k > K_MAX + eps) return [];
+
+        const cdYValues = [];
+        if (Math.abs(k - K_MIN) <= eps) {
+          cdYValues.push(-H / 9);
+        } else if (Math.abs(k - K_MAX) <= eps) {
+          cdYValues.push(H);
+        } else if (Math.abs(k - K_VERTEX_AC) <= eps) {
+          cdYValues.push(H * (1 - 2 * T_CD_12_UPPER));
+          cdYValues.push(-H);
+        } else if (k > K_MIN && k < K_VERTEX_AC) {
+          const t1 = solveCDOnInterval(k, 0, T_MIN_CD, false);
+          const t2 = solveCDOnInterval(k, T_MIN_CD, 1, true);
+          cdYValues.push(H * (1 - 2 * t1));
+          cdYValues.push(H * (1 - 2 * t2));
+        } else if (k > K_VERTEX_AC && k < K_MAX) {
+          const t1 = solveCDOnInterval(k, 0, T_MIN_CD, false);
+          cdYValues.push(H * (1 - 2 * t1));
+        }
+
+        const raw = [];
+        for (let i = 0; i < cdYValues.length; i++) {
+          const y = cdYValues[i];
+          raw.push({ x: H, y: y });     // CD
+          raw.push({ x: -y, y: -H });   // BC（關於 AC 對稱）
+          raw.push({ x: -H, y: -y });   // AB（中心對稱）
+          raw.push({ x: y, y: H });     // AD（關於 BD 對稱）
+        }
+
+        const unique = [];
+        for (let i = 0; i < raw.length; i++) {
+          let dup = false;
+          for (let j = 0; j < unique.length; j++) {
+            if (dist(raw[i], unique[j]) < 1e-2) {
+              dup = true;
+              break;
+            }
+          }
+          if (!dup) unique.push(raw[i]);
+        }
+        return unique;
+      }
+
+      // 依目前邊別取得將軍飲馬對稱構造資訊
+      function getSymmetryInfo(edgeIdx) {
+        if (edgeIdx === 0) {
+          // CD：作 F 關於 CD (x = H) 的對稱點 F'
+          return {
+            edgeName: 'CD',
+            fixedPt: PT_E, fixedLabel: 'E',
+            refSrc: PT_F, refSrcLabel: 'F',
+            refPt: { x: 2 * H - PT_F.x, y: PT_F.y }, refLabel: "F'",
+            foot: { x: H, y: PT_F.y },
+            corner: PT_C, cornerLabel: 'C',
+            minPt: { x: H, y: -H / 9 }
+          };
+        } else if (edgeIdx === 1) {
+          // BC：作 F 關於 BC (y = -H) 的對稱點 F'
+          return {
+            edgeName: 'BC',
+            fixedPt: PT_E, fixedLabel: 'E',
+            refSrc: PT_F, refSrcLabel: 'F',
+            refPt: { x: PT_F.x, y: -2 * H - PT_F.y }, refLabel: "F'",
+            foot: { x: PT_F.x, y: -H },
+            corner: PT_C, cornerLabel: 'C',
+            minPt: { x: H / 9, y: -H }
+          };
+        } else if (edgeIdx === 2) {
+          // AB：作 E 關於 AB (x = -H) 的對稱點 E'
+          return {
+            edgeName: 'AB',
+            fixedPt: PT_F, fixedLabel: 'F',
+            refSrc: PT_E, refSrcLabel: 'E',
+            refPt: { x: -2 * H - PT_E.x, y: PT_E.y }, refLabel: "E'",
+            foot: { x: -H, y: PT_E.y },
+            corner: PT_A, cornerLabel: 'A',
+            minPt: { x: -H, y: H / 9 }
+          };
+        } else {
+          // AD：作 E 關於 AD (y = H) 的對稱點 E'
+          return {
+            edgeName: 'AD',
+            fixedPt: PT_F, fixedLabel: 'F',
+            refSrc: PT_E, refSrcLabel: 'E',
+            refPt: { x: PT_E.x, y: 2 * H - PT_E.y }, refLabel: "E'",
+            foot: { x: PT_E.x, y: H },
+            corner: PT_A, cornerLabel: 'A',
+            minPt: { x: -H / 9, y: H }
+          };
+        }
+      }
+
+      // 判斷目前 k 屬於哪個區間（0~6）
+      function classifyRange(k) {
+        const eps = 0.012;
+        if (k < K_MIN - eps) return { idx: 0, count: 0, exact: null, desc: '小於最小值，無符合點' };
+        if (Math.abs(k - K_MIN) <= eps) return { idx: 1, count: 4, exact: '4√5', desc: '四邊各 1 個將軍飲馬極小點' };
+        if (Math.abs(k - K_VERTEX_AC) <= eps) return { idx: 3, count: 6, exact: '12', desc: '頂點 A、C 加四邊內部各 1 點' };
+        if (k < K_VERTEX_AC - eps) {
+          const isNine = Math.abs(k - 9.0) <= 0.015;
+          return { idx: 2, count: 8, exact: isNine ? '9' : null, desc: isNine ? '本題所求：每邊 2 點，共 8 個點' : '四邊各 2 個內部點，共 8 個點' };
+        }
+        if (Math.abs(k - K_MAX) <= eps) return { idx: 5, count: 2, exact: '4√10', desc: '僅頂點 B、D 達到最大值' };
+        if (k < K_MAX - eps) return { idx: 4, count: 4, exact: null, desc: '四邊靠近 B、D 側各 1 個點' };
+        return { idx: 6, count: 0, exact: null, desc: '超過最大值，無符合點' };
+      }
+
+      /* =========================================================
+       * 2. DOM 與狀態管理
+       * ========================================================= */
+      const canvas = document.getElementById('geoCanvas');
+      const ctx = canvas.getContext('2d');
+      const stageArea = document.getElementById('stageArea');
+      const stagePill = document.getElementById('stagePill');
+      const recBadge = document.getElementById('recBadge');
+      const toastEl = document.getElementById('toast');
+      const controlBar = document.getElementById('controlBar');
+
+      const btnPlayPause = document.getElementById('btnPlayPause');
+      const btnReplay = document.getElementById('btnReplay');
+      const btnJumpOptimal = document.getElementById('btnJumpOptimal');
+      const btnMoreCtrl = document.getElementById('btnMoreCtrl');
+      const btnFullscreen = document.getElementById('btnFullscreen');
+      const btnRecord = document.getElementById('btnRecord');
+      const chipAux1 = document.getElementById('chipAux1');
+      const chipAux2 = document.getElementById('chipAux2');
+      const chipHud = document.getElementById('chipHud');
+      const speedBtns = Array.from(document.querySelectorAll('.seg-btn'));
+
+      const INITIAL_S = 0.22; // 初始點 P 在 CD 上半段，讓學生先觀察思考
+
+      const state = {
+        s: INITIAL_S,
+        isPlaying: false,
+        stage: 0, // 0: 初始思考, 1: 階段一純移動觀察, 2: 階段二將軍飲馬與範圍分析
+        animTime: 0,
+        speed: 1.0,
+        showSymmetry: false,
+        showSymPoints: false,
+        showHud: false,
+        symAlpha: 0,
+        symPtsAlpha: 0,
+        hudAlpha: 0,
+        conclusionAlpha: 0,
+        isDragging: false,
+        activePointerId: null,
+        pulseTime: 0,
+        jumpToggleNine: false,
+        isRecording: false
+      };
+
+      // HUD 表格可點擊列區域（供老師在白板直接點擊跳至該範圍）
+      let hudHitRows = [];
+
+      const view = {
+        cssW: 900,
+        cssH: 600,
+        dpr: 1,
+        scale: 30,
+        originX: 400,
+        originY: 300,
+        fontScale: 1,
+        hudRect: { x: 0, y: 0, w: 0, h: 0 }
+      };
+
+      const HIT_RADIUS_PX = 54;
+
+      function showToast(msg, isError) {
+        toastEl.textContent = msg;
+        toastEl.className = 'toast show' + (isError ? ' error' : '');
+        clearTimeout(showToast._tid);
+        showToast._tid = setTimeout(function () {
+          toastEl.className = 'toast';
+        }, 2800);
+      }
+
+      /* =========================================================
+       * 3. 座標轉換與標準繪圖輔助函式
+       * ========================================================= */
+      function resizeCanvas() {
+        const rect = stageArea.getBoundingClientRect();
+        view.cssW = Math.max(300, rect.width);
+        view.cssH = Math.max(240, rect.height);
+        view.dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+        canvas.width = Math.round(view.cssW * view.dpr);
+        canvas.height = Math.round(view.cssH * view.dpr);
+        canvas.style.width = view.cssW + 'px';
+        canvas.style.height = view.cssH + 'px';
+
+        view.fontScale = Math.max(0.8, Math.min(1.2, Math.min(view.cssW, view.cssH) / 620));
+
+        const fs = view.fontScale;
+        const isWide = view.cssW >= 780;
+        const hudW = isWide ? Math.min(Math.round(310 * fs), Math.round(view.cssW * 0.36)) : Math.min(Math.round(256 * fs), Math.round(view.cssW * 0.48));
+        const hudH = isWide ? Math.round(344 * fs) : Math.round(268 * fs);
+        const pad = Math.round(14 * fs);
+        view.hudRect = { x: view.cssW - hudW - pad, y: pad, w: hudW, h: hudH };
+
+        // 為正方形與四方向對稱點預留完整空間（世界座標 [-7.6, 7.6]）
+        const bottomReserve = Math.round(64 * fs);
+        const availW = isWide ? (view.cssW - hudW - pad * 3) : (view.cssW - pad * 2);
+        const availH = view.cssH - bottomReserve - pad * 2;
+        const worldSpan = 15.6;
+        view.scale = Math.max(12, Math.min(availW / worldSpan, availH / worldSpan));
+        view.originX = isWide ? (pad + availW * 0.5) : (view.cssW * 0.45);
+        view.originY = pad + availH * 0.5;
+      }
+
+      function toScreen(pt) {
+        return {
+          x: view.originX + pt.x * view.scale,
+          y: view.originY - pt.y * view.scale
+        };
+      }
+
+      function toWorld(sx, sy) {
+        return {
+          x: (sx - view.originX) / view.scale,
+          y: (view.originY - sy) / view.scale
+        };
+      }
+
+      function drawRoundedRectPath(x, y, w, h, r) {
+        const rad = Math.min(r, w / 2, h / 2);
+        ctx.beginPath();
+        ctx.moveTo(x + rad, y);
+        ctx.arcTo(x + w, y, x + w, y + h, rad);
+        ctx.arcTo(x + w, y + h, x, y + h, rad);
+        ctx.arcTo(x, y + h, x, y, rad);
+        ctx.arcTo(x, y, x + w, y, rad);
+        ctx.closePath();
+      }
+
+      function drawLabelWithHalo(text, x, y, opts) {
+        const font = opts.font || `700 ${Math.round(17 * view.fontScale)}px Georgia, "Times New Roman", serif`;
+        const color = opts.color || '#0f172a';
+        const align = opts.align || 'center';
+        const baseline = opts.baseline || 'middle';
+        const halo = opts.halo !== undefined ? opts.halo : 5;
+        ctx.save();
+        ctx.font = font;
+        ctx.textAlign = align;
+        ctx.textBaseline = baseline;
+        ctx.lineJoin = 'round';
+        ctx.lineWidth = halo;
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.94)';
+        ctx.strokeText(text, x, y);
+        ctx.fillStyle = color;
+        ctx.fillText(text, x, y);
+        ctx.restore();
+      }
+
+      function drawRightAngleMark(vertex, p1, p2, size, color, lineWidth) {
+        const v = toScreen(vertex);
+        const s1 = toScreen(p1);
+        const s2 = toScreen(p2);
+        const d1x = s1.x - v.x, d1y = s1.y - v.y;
+        const d2x = s2.x - v.x, d2y = s2.y - v.y;
+        const l1 = Math.hypot(d1x, d1y) || 1;
+        const l2 = Math.hypot(d2x, d2y) || 1;
+        const u1x = (d1x / l1) * size, u1y = (d1y / l1) * size;
+        const u2x = (d2x / l2) * size, u2y = (d2y / l2) * size;
+
+        ctx.save();
+        ctx.strokeStyle = color || '#0f172a';
+        ctx.lineWidth = lineWidth || 1.8;
+        ctx.beginPath();
+        ctx.moveTo(v.x + u1x, v.y + u1y);
+        ctx.lineTo(v.x + u1x + u2x, v.y + u1y + u2y);
+        ctx.lineTo(v.x + u2x, v.y + u2y);
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      function drawTickMark(p1, p2, count, color, size) {
+        const a = toScreen(p1);
+        const b = toScreen(p2);
+        const mx = (a.x + b.x) * 0.5;
+        const my = (a.y + b.y) * 0.5;
+        const dx = b.x - a.x, dy = b.y - a.y;
+        const len = Math.hypot(dx, dy) || 1;
+        const tx = dx / len, ty = dy / len;
+        const nx = -ty, ny = tx;
+        const half = size || 5.5;
+        const gap = 4.5;
+
+        ctx.save();
+        ctx.strokeStyle = color || '#475569';
+        ctx.lineWidth = 1.8;
+        for (let i = 0; i < count; i++) {
+          const offset = (i - (count - 1) * 0.5) * gap;
+          const cx = mx + tx * offset;
+          const cy = my + ty * offset;
+          ctx.beginPath();
+          ctx.moveTo(cx - nx * half, cy - ny * half);
+          ctx.lineTo(cx + nx * half, cy + ny * half);
+          ctx.stroke();
+        }
+        ctx.restore();
+      }
+
+      /* =========================================================
+       * 4. 兩階段動畫時間軸
+       *    階段一 (0 ~ 6.0s)：純題目觀察（P 沿 CD 從 D 移到 C 再回掃）
+       *    階段二 (6.0 ~ 21.5s)：淡入將軍飲馬對稱、四邊等值點與範圍表，
+       *    依序停頓展示 D(4√10,2個) -> 12(6個) -> 9(8個) -> 4√5(4個,停頓2.5s) -> 9(8個) -> C(12,6個)
+       * ========================================================= */
+      const STAGE1_END = 6.0;
+      const STAGE2_END = 22.0;
+
+      function smoothstep(t) {
+        const c = Math.max(0, Math.min(1, t));
+        return c * c * (3 - 2 * c);
+      }
+
+      function evalTimeline(t) {
+        if (t <= STAGE1_END) {
+          // 階段一：在 CD 邊上平滑來回移動
+          const u = t / STAGE1_END;
+          const s = u < 0.72
+            ? 0.04 + 0.92 * smoothstep(u / 0.72)
+            : 0.96 - 0.96 * smoothstep((u - 0.72) / 0.28);
+          return { stage: 1, s: s, sym: false, symPts: false, hud: false, showBanner: false };
+        }
+
+        // 階段二：分段關鍵點停頓演示
+        const r = t - STAGE1_END; // 0 ~ 16.0s
+        // 關鍵幀：[時間, s座標]
+        const kf = [
+          [0.0, 0.0],             // D: 4√10 (2個)
+          [1.6, 0.0],             // 停頓 D
+          [3.0, T_CD_12_UPPER],   // 移至上側 k=12 (6個)
+          [4.4, T_CD_12_UPPER],   // 停頓 k=12
+          [5.8, T_CD_9_UPPER],    // 移至上側 k=9 (8個)
+          [7.4, T_CD_9_UPPER],    // 停頓 k=9（題目所求）
+          [8.8, T_MIN_CD],        // 移至將軍飲馬極小值 4√5 (4個)
+          [11.3, T_MIN_CD],       // 極值停頓 2.5 秒
+          [12.7, T_CD_9_LOWER],   // 移至下側 k=9 (8個)
+          [14.2, T_CD_9_LOWER],   // 停頓下側 k=9
+          [15.4, 1.0],            // 移至 C: k=12 (6個)
+          [16.0, 1.0]
+        ];
+
+        let sVal = 1.0;
+        for (let i = 0; i < kf.length - 1; i++) {
+          const t0 = kf[i][0], s0 = kf[i][1];
+          const t1 = kf[i + 1][0], s1 = kf[i + 1][1];
+          if (r >= t0 && r <= t1) {
+            const frac = (t1 === t0) ? 1 : smoothstep((r - t0) / (t1 - t0));
+            sVal = s0 + (s1 - s0) * frac;
+            break;
+          }
+        }
+        return {
+          stage: 2,
+          s: sVal,
+          sym: true,
+          symPts: true,
+          hud: true,
+          showBanner: r >= 8.6
+        };
+      }
+
+      /* =========================================================
+       * 5. 互動拖曳與磁性吸附（支援手指、觸控筆與滑鼠）
+       * ========================================================= */
+      function projectToSquarePerimeter(worldPt) {
+        const candidates = [
+          { edge: 0, x: H, y: Math.max(-H, Math.min(H, worldPt.y)) },
+          { edge: 1, x: Math.max(-H, Math.min(H, worldPt.x)), y: -H },
+          { edge: 2, x: -H, y: Math.max(-H, Math.min(H, worldPt.y)) },
+          { edge: 3, x: Math.max(-H, Math.min(H, worldPt.x)), y: H }
+        ];
+        let best = candidates[0];
+        let bestD = Infinity;
+        for (let i = 0; i < candidates.length; i++) {
+          const d = dist(worldPt, candidates[i]);
+          if (d < bestD) {
+            bestD = d;
+            best = candidates[i];
+          }
+        }
+        let s = 0;
+        if (best.edge === 0) s = (H - best.y) / (2 * H);
+        else if (best.edge === 1) s = 1 + (H - best.x) / (2 * H);
+        else if (best.edge === 2) s = 2 + (best.y + H) / (2 * H);
+        else s = 3 + (best.x + H) / (2 * H);
+
+        // 磁性吸附到每條邊的關鍵值（頂點、k=12 內部點、k=9 兩點、將軍飲馬極小點）
+        const edgeIdx = Math.floor(s) % 4;
+        const localT = s - edgeIdx;
+        // CD 與 AB 為從 B/D 走向 C/A（t_min = 5/9），BC 與 AD 為從 C/A 走向 B/D（t_min = 4/9）
+        const isFromBD = (edgeIdx === 0 || edgeIdx === 2);
+        const snapTs = isFromBD
+          ? [0, T_CD_12_UPPER, T_CD_9_UPPER, T_MIN_CD, T_CD_9_LOWER, 1]
+          : [0, 1 - T_CD_9_LOWER, 1 - T_MIN_CD, 1 - T_CD_9_UPPER, 1 - T_CD_12_UPPER, 1];
+        const snapRadPx = [14, 11, 9, 12, 9, 14];
+        const edgeLenPx = 2 * H * view.scale;
+
+        let snappedT = localT;
+        let bestSnapDist = Infinity;
+        for (let i = 0; i < snapTs.length; i++) {
+          const dp = Math.abs(localT - snapTs[i]) * edgeLenPx;
+          if (dp <= snapRadPx[i] && dp < bestSnapDist) {
+            bestSnapDist = dp;
+            snappedT = snapTs[i];
+          }
+        }
+        return ((edgeIdx + snappedT) % 4 + 4) % 4;
+      }
+
+      function getCanvasPointerPos(e) {
+        const rect = canvas.getBoundingClientRect();
+        return { x: e.clientX - rect.left, y: e.clientY - rect.top };
+      }
+
+      canvas.addEventListener('pointerdown', function (e) {
+        const pos = getCanvasPointerPos(e);
+
+        // 優先檢查是否點擊 HUD 中的範圍對照列
+        if (state.hudAlpha > 0.5 && hudHitRows.length > 0) {
+          for (let i = 0; i < hudHitRows.length; i++) {
+            const row = hudHitRows[i];
+            if (pos.x >= row.x && pos.x <= row.x + row.w && pos.y >= row.y && pos.y <= row.y + row.h) {
+              state.isPlaying = false;
+              state.stage = 2;
+              state.s = row.targetS;
+              state.showSymmetry = true;
+              state.showSymPoints = true;
+              state.showHud = true;
+              state.conclusionAlpha = 1;
+              syncUI();
+              showToast('已跳至：' + row.toastText);
+              return;
+            }
+          }
+        }
+
+        const pWorld = perimeterPoint(state.s);
+        const pScr = toScreen(pWorld);
+        const hitDist = Math.hypot(pos.x - pScr.x, pos.y - pScr.y);
+
+        // 允許直接抓點 P 或點在正方形邊框附近直接跳過去拖曳
+        const wPt = toWorld(pos.x, pos.y);
+        const projS = projectToSquarePerimeter(wPt);
+        const projScr = toScreen(perimeterPoint(projS));
+        const edgeDist = Math.hypot(pos.x - projScr.x, pos.y - projScr.y);
+
+        if (hitDist <= HIT_RADIUS_PX || edgeDist <= 34) {
+          state.isPlaying = false;
+          state.isDragging = true;
+          state.activePointerId = e.pointerId;
+          state.s = projS;
+          canvas.classList.add('dragging');
+          if (canvas.setPointerCapture) canvas.setPointerCapture(e.pointerId);
+          syncUI();
+        }
+      });
+
+      canvas.addEventListener('pointermove', function (e) {
+        if (!state.isDragging || e.pointerId !== state.activePointerId) return;
+        const pos = getCanvasPointerPos(e);
+        state.s = projectToSquarePerimeter(toWorld(pos.x, pos.y));
+        updateStagePill();
+      });
+
+      function endDrag(e) {
+        if (!state.isDragging || e.pointerId !== state.activePointerId) return;
+        state.isDragging = false;
+        state.activePointerId = null;
+        canvas.classList.remove('dragging');
+        if (canvas.releasePointerCapture) {
+          try { canvas.releasePointerCapture(e.pointerId); } catch (_) {}
+        }
+      }
+      canvas.addEventListener('pointerup', endDrag);
+      canvas.addEventListener('pointercancel', endDrag);
+
+      /* =========================================================
+       * 6. UI 狀態同步與按鈕事件
+       * ========================================================= */
+      function updateStagePill() {
+        const p = perimeterPoint(state.s);
+        const k = sumPEPF(p);
+        const info = classifyRange(k);
+
+        stagePill.className = 'stage-pill';
+        if (state.stage === 0 && !state.isDragging && !state.showSymmetry && !state.showSymPoints && !state.showHud) {
+          stagePill.textContent = '思考模式：按「播放」或拖曳點 P 感受變化';
+        } else if (info.exact === '4√5') {
+          stagePill.classList.add('stage-optimal');
+          stagePill.textContent = '將軍飲馬極小值：PE + PF = 4√5 ≈ 8.94（共 4 個點）';
+        } else if (info.exact === '9') {
+          stagePill.classList.add('stage-optimal');
+          stagePill.textContent = '本題目標：PE + PF = 9（每邊 2 點，共 8 個點）';
+        } else if (info.exact === '12') {
+          stagePill.classList.add('stage-2');
+          stagePill.textContent = '臨界值 PE + PF = 12（A、C 與四邊各 1 點，共 6 個）';
+        } else if (info.exact === '4√10') {
+          stagePill.classList.add('stage-2');
+          stagePill.textContent = '最大值：PE + PF = 4√10 ≈ 12.65（僅 B、D 共 2 個點）';
+        } else if (state.stage === 1 && !state.showSymmetry) {
+          stagePill.textContent = '階段一：移動點 P 觀察 PE + PF 變小再變大';
+        } else {
+          stagePill.classList.add('stage-2');
+          stagePill.textContent = `PE + PF ≈ ${k.toFixed(2)}（目前正方形邊上共 ${info.count} 個點）`;
+        }
+      }
+
+      function syncUI() {
+        btnPlayPause.textContent = state.isPlaying ? '暫停' : '播放';
+        chipAux1.classList.toggle('active', state.showSymmetry);
+        chipAux1.setAttribute('aria-pressed', String(state.showSymmetry));
+        chipAux2.classList.toggle('active', state.showSymPoints);
+        chipAux2.setAttribute('aria-pressed', String(state.showSymPoints));
+        chipHud.classList.toggle('active', state.showHud);
+        chipHud.setAttribute('aria-pressed', String(state.showHud));
+        updateStagePill();
+      }
+
+      btnPlayPause.addEventListener('click', function () {
+        if (state.isPlaying) {
+          state.isPlaying = false;
+        } else {
+          if (state.animTime >= STAGE2_END - 0.05) {
+            state.animTime = 0;
+          }
+          state.isPlaying = true;
+          if (state.stage === 0) state.stage = 1;
+        }
+        syncUI();
+      });
+
+      btnReplay.addEventListener('click', function () {
+        state.isPlaying = false;
+        state.stage = 0;
+        state.animTime = 0;
+        state.s = INITIAL_S;
+        state.showSymmetry = false;
+        state.showSymPoints = false;
+        state.showHud = false;
+        state.symAlpha = 0;
+        state.symPtsAlpha = 0;
+        state.hudAlpha = 0;
+        state.conclusionAlpha = 0;
+        state.jumpToggleNine = false;
+        syncUI();
+      });
+
+      btnJumpOptimal.addEventListener('click', function () {
+        state.isPlaying = false;
+        state.stage = 2;
+        state.showSymmetry = true;
+        state.showSymPoints = true;
+        state.showHud = true;
+        state.symAlpha = 1;
+        state.symPtsAlpha = 1;
+        state.hudAlpha = 1;
+        state.conclusionAlpha = 1;
+
+        if (!state.jumpToggleNine) {
+          state.s = T_MIN_CD;
+          state.jumpToggleNine = true;
+          showToast('將軍飲馬極小值 4√5 ≈ 8.94（再按一次切換至 PE+PF = 9）');
+        } else {
+          state.s = T_CD_9_UPPER;
+          state.jumpToggleNine = false;
+          showToast('本題目標 PE + PF = 9：四邊各 2 點，共 8 個點');
+        }
+        syncUI();
+      });
+
+      chipAux1.addEventListener('click', function () {
+        state.showSymmetry = !state.showSymmetry;
+        if (state.showSymmetry && state.stage === 0) state.stage = 2;
+        syncUI();
+      });
+
+      chipAux2.addEventListener('click', function () {
+        state.showSymPoints = !state.showSymPoints;
+        if (state.showSymPoints && state.stage === 0) state.stage = 2;
+        syncUI();
+      });
+
+      chipHud.addEventListener('click', function () {
+        state.showHud = !state.showHud;
+        if (state.showHud && state.stage === 0) state.stage = 2;
+        syncUI();
+      });
+
+      speedBtns.forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          state.speed = parseFloat(btn.getAttribute('data-speed')) || 1.0;
+          speedBtns.forEach(function (b) { b.classList.toggle('active', b === btn); });
+        });
+      });
+
+      btnMoreCtrl.addEventListener('click', function () {
+        const expanded = controlBar.classList.toggle('mobile-expanded');
+        btnMoreCtrl.classList.toggle('open', expanded);
+        btnMoreCtrl.setAttribute('aria-expanded', String(expanded));
+        resizeCanvas();
+      });
+
+      btnFullscreen.addEventListener('click', function () {
+        const docEl = document.documentElement;
+        if (!document.fullscreenElement) {
+          if (docEl.requestFullscreen) {
+            docEl.requestFullscreen().catch(function () {
+              showToast('目前瀏覽器環境不支援全螢幕模式', true);
+            });
+          } else {
+            showToast('目前瀏覽器環境不支援全螢幕模式', true);
+          }
+        } else if (document.exitFullscreen) {
+          document.exitFullscreen().catch(function () {});
+        }
+      });
+
+      /* =========================================================
+       * 7. WebM 影片錄製（自動播放階段一 → 階段二並下載）
+       * ========================================================= */
+      let mediaRecorder = null;
+      let recordedChunks = [];
+
+      function stopRecording() {
+        if (mediaRecorder && mediaRecorder.state !== 'inactive') {
+          mediaRecorder.stop();
+        }
+        state.isRecording = false;
+        recBadge.classList.remove('active');
+        btnRecord.classList.remove('recording');
+        btnRecord.textContent = '錄製影片 (WebM)';
+      }
+
+      btnRecord.addEventListener('click', function () {
+        if (state.isRecording) {
+          stopRecording();
+          return;
+        }
+        if (typeof MediaRecorder === 'undefined' || !canvas.captureStream) {
+          showToast('此瀏覽器不支援畫布錄製，建議使用桌面版 Chrome 或 Edge', true);
+          return;
+        }
+        try {
+          const stream = canvas.captureStream(30);
+          const mime = MediaRecorder.isTypeSupported('video/webm;codecs=vp9')
+            ? 'video/webm;codecs=vp9'
+            : (MediaRecorder.isTypeSupported('video/webm') ? 'video/webm' : '');
+          mediaRecorder = mime ? new MediaRecorder(stream, { mimeType: mime }) : new MediaRecorder(stream);
+          recordedChunks = [];
+
+          mediaRecorder.ondataavailable = function (ev) {
+            if (ev.data && ev.data.size > 0) recordedChunks.push(ev.data);
+          };
+          mediaRecorder.onstop = function () {
+            if (recordedChunks.length === 0) return;
+            const blob = new Blob(recordedChunks, { type: 'video/webm' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = '幾何例題1.8_將軍飲馬動態演示.webm';
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            setTimeout(function () { URL.revokeObjectURL(url); }, 2000);
+            showToast('錄製完成，已開始下載 WebM 影片');
+          };
+
+          state.animTime = 0;
+          state.stage = 1;
+          state.isPlaying = true;
+          state.isRecording = true;
+          recBadge.classList.add('active');
+          btnRecord.classList.add('recording');
+          btnRecord.textContent = '停止錄製';
+          syncUI();
+          mediaRecorder.start();
+        } catch (err) {
+          showToast('無法啟動錄影功能，請改用本機 Chrome 或 Edge 開啟', true);
+        }
+      });
+
+      /* =========================================================
+       * 8. 主繪圖函式（標準白板字型、將軍飲馬對稱、四邊等值點、HUD）
+       * ========================================================= */
+      function drawScene() {
+        const fs = view.fontScale;
+        const labelFont = `italic 700 ${Math.round(24 * fs)}px Georgia, "Times New Roman", serif`;
+        const numFont = `700 ${Math.round(17 * fs)}px Georgia, "Times New Roman", serif`;
+        const subFont = `700 ${Math.round(14 * fs)}px "Noto Sans TC", "Microsoft JhengHei", sans-serif`;
+
+        ctx.save();
+        ctx.scale(view.dpr, view.dpr);
+        ctx.clearRect(0, 0, view.cssW, view.cssH);
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(0, 0, view.cssW, view.cssH);
+
+        const pWorld = perimeterPoint(state.s);
+        const k = sumPEPF(pWorld);
+        const peLen = dist(pWorld, PT_E);
+        const pfLen = dist(pWorld, PT_F);
+        const sym = getSymmetryInfo(pWorld.edge);
+        const rangeInfo = classifyRange(k);
+
+        const sA = toScreen(PT_A);
+        const sB = toScreen(PT_B);
+        const sC = toScreen(PT_C);
+        const sD = toScreen(PT_D);
+        const sE = toScreen(PT_E);
+        const sF = toScreen(PT_F);
+        const sP = toScreen(pWorld);
+
+        // 1. 正方形底色與邊線
+        ctx.save();
+        ctx.fillStyle = 'rgba(248, 250, 252, 0.72)';
+        ctx.beginPath();
+        ctx.moveTo(sA.x, sA.y);
+        ctx.lineTo(sD.x, sD.y);
+        ctx.lineTo(sC.x, sC.y);
+        ctx.lineTo(sB.x, sB.y);
+        ctx.closePath();
+        ctx.fill();
+
+        ctx.strokeStyle = '#0f172a';
+        ctx.lineWidth = 2.8;
+        ctx.lineJoin = 'round';
+        ctx.stroke();
+
+        // 正方形直角記號（左下 B 與右上 D，避免與對角線重疊）
+        drawRightAngleMark(PT_B, PT_A, PT_C, Math.round(12 * fs), '#64748b', 1.6);
+        drawRightAngleMark(PT_D, PT_A, PT_C, Math.round(12 * fs), '#64748b', 1.6);
+        ctx.restore();
+
+        // 2. 對角線 AC 與三等分記號（AE = EF = FC = 4）
+        ctx.save();
+        ctx.strokeStyle = '#334155';
+        ctx.lineWidth = 2.1;
+        ctx.beginPath();
+        ctx.moveTo(sA.x, sA.y);
+        ctx.lineTo(sC.x, sC.y);
+        ctx.stroke();
+        drawTickMark(PT_A, PT_E, 1, '#64748b', 5 * fs);
+        drawTickMark(PT_E, PT_F, 1, '#64748b', 5 * fs);
+        drawTickMark(PT_F, PT_C, 1, '#64748b', 5 * fs);
+        ctx.restore();
+
+        // 3. 將軍飲馬對稱輔助構造（隨 symAlpha 平滑淡入）
+        if (state.symAlpha > 0.01) {
+          ctx.save();
+          ctx.globalAlpha = state.symAlpha;
+
+          const sFixed = toScreen(sym.fixedPt);
+          const sRefSrc = toScreen(sym.refSrc);
+          const sRefPt = toScreen(sym.refPt);
+          const sCorner = toScreen(sym.corner);
+          const sMinPt = toScreen(sym.minPt);
+
+          // 直角三角形填充（△ECF' 或 △FAE'，直角在 C 或 A）
+          ctx.fillStyle = 'rgba(254, 226, 226, 0.36)';
+          ctx.beginPath();
+          ctx.moveTo(sFixed.x, sFixed.y);
+          ctx.lineTo(sCorner.x, sCorner.y);
+          ctx.lineTo(sRefPt.x, sRefPt.y);
+          ctx.closePath();
+          ctx.fill();
+
+          // 反射垂線段（FF' 或 EE'）
+          ctx.strokeStyle = '#64748b';
+          ctx.lineWidth = 1.7;
+          ctx.setLineDash([6, 5]);
+          ctx.beginPath();
+          ctx.moveTo(sRefSrc.x, sRefSrc.y);
+          ctx.lineTo(sRefPt.x, sRefPt.y);
+          ctx.stroke();
+          ctx.setLineDash([]);
+
+          // 對稱垂足直角記號與等距記號
+          drawRightAngleMark(sym.foot, sym.refPt, sym.corner, Math.round(10 * fs), '#64748b', 1.5);
+          drawTickMark(sym.refSrc, sym.foot, 2, '#64748b', 4.5 * fs);
+          drawTickMark(sym.foot, sym.refPt, 2, '#64748b', 4.5 * fs);
+
+          // 直角邊 CF'（或 AE'）= 4，以及直角記號 ∠ECF' = 90°
+          ctx.strokeStyle = '#0f766e';
+          ctx.lineWidth = 2.2;
+          ctx.beginPath();
+          ctx.moveTo(sCorner.x, sCorner.y);
+          ctx.lineTo(sRefPt.x, sRefPt.y);
+          ctx.stroke();
+          drawRightAngleMark(sym.corner, sym.fixedPt, sym.refPt, Math.round(13 * fs), '#dc2626', 2.0);
+
+          // 標註直角三角形兩股長 8 與 4
+          const midLeg4 = { x: (sCorner.x + sRefPt.x) * 0.5, y: (sCorner.y + sRefPt.y) * 0.5 };
+          const off4x = (sym.edgeName === 'CD' || sym.edgeName === 'AD') ? 14 * fs : -14 * fs;
+          const off4y = (sym.edgeName === 'BC' || sym.edgeName === 'CD') ? 14 * fs : -14 * fs;
+          drawLabelWithHalo('4', midLeg4.x + off4x, midLeg4.y + off4y, { font: numFont, color: '#0f766e' });
+
+          const midLeg8 = { x: (sFixed.x + sCorner.x) * 0.5, y: (sFixed.y + sCorner.y) * 0.5 };
+          drawLabelWithHalo('8', midLeg8.x - 16 * fs, midLeg8.y + 16 * fs, { font: numFont, color: '#334155' });
+
+          // 最短直線段 EF'（或 FE'）= 4√5
+          const isAtMin = Math.abs(k - K_MIN) <= 0.015;
+          ctx.strokeStyle = isAtMin ? '#dc2626' : 'rgba(220, 38, 38, 0.72)';
+          ctx.lineWidth = isAtMin ? 3.4 : 2.3;
+          ctx.setLineDash(isAtMin ? [] : [8, 6]);
+          ctx.beginPath();
+          ctx.moveTo(sFixed.x, sFixed.y);
+          ctx.lineTo(sRefPt.x, sRefPt.y);
+          ctx.stroke();
+          ctx.setLineDash([]);
+
+          // 動點 P 連至對稱點 PF'（或 PE'），呈現「折線拉直」過程
+          ctx.strokeStyle = '#0f766e';
+          ctx.lineWidth = 2.6;
+          ctx.setLineDash([7, 4]);
+          ctx.beginPath();
+          ctx.moveTo(sP.x, sP.y);
+          ctx.lineTo(sRefPt.x, sRefPt.y);
+          ctx.stroke();
+          ctx.setLineDash([]);
+
+          // 單邊極小點標記
+          ctx.fillStyle = '#dc2626';
+          ctx.beginPath();
+          ctx.arc(sMinPt.x, sMinPt.y, 4.5 * fs, 0, Math.PI * 2);
+          ctx.fill();
+
+          // 對稱點 F' / E' 圓點與標籤
+          ctx.fillStyle = '#ffffff';
+          ctx.strokeStyle = '#dc2626';
+          ctx.lineWidth = 2.6;
+          ctx.beginPath();
+          ctx.arc(sRefPt.x, sRefPt.y, 6 * fs, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+
+          const refLabOffX = (sym.edgeName === 'CD') ? 20 * fs : (sym.edgeName === 'AB' ? -22 * fs : 16 * fs);
+          const refLabOffY = (sym.edgeName === 'BC') ? 22 * fs : (sym.edgeName === 'AD' ? -22 * fs : -14 * fs);
+          drawLabelWithHalo(sym.refLabel, sRefPt.x + refLabOffX, sRefPt.y + refLabOffY, { font: labelFont, color: '#dc2626' });
+
+          // 斜邊長 4√5 標註
+          const midHyp = { x: (sFixed.x + sRefPt.x) * 0.5, y: (sFixed.y + sRefPt.y) * 0.5 };
+          const hypOffY = (sym.edgeName === 'BC') ? 18 * fs : -18 * fs;
+          drawLabelWithHalo('4√5', midHyp.x + 12 * fs, midHyp.y + hypOffY, { font: numFont, color: '#dc2626' });
+
+          ctx.restore();
+        }
+
+        // 4. 線段 PE 與 PF
+        ctx.save();
+        const isTarget9 = Math.abs(k - 9.0) <= 0.015;
+        const isAtMin2 = Math.abs(k - K_MIN) <= 0.015;
+        ctx.lineCap = 'round';
+
+        ctx.strokeStyle = (isTarget9 || isAtMin2) ? '#dc2626' : '#1d4ed8';
+        ctx.lineWidth = 3.2;
+        ctx.beginPath();
+        ctx.moveTo(sP.x, sP.y);
+        ctx.lineTo(sE.x, sE.y);
+        ctx.stroke();
+
+        ctx.strokeStyle = (isTarget9 || isAtMin2) ? '#b91c1c' : '#0f766e';
+        ctx.lineWidth = 3.2;
+        ctx.beginPath();
+        ctx.moveTo(sP.x, sP.y);
+        ctx.lineTo(sF.x, sF.y);
+        ctx.stroke();
+
+        // 標註 PE 與 PF 數值
+        const midPE = { x: (sP.x + sE.x) * 0.5, y: (sP.y + sE.y) * 0.5 };
+        const midPF = { x: (sP.x + sF.x) * 0.5, y: (sP.y + sF.y) * 0.5 };
+        drawLabelWithHalo(peLen.toFixed(2), midPE.x, midPE.y - 14 * fs, {
+          font: `700 ${Math.round(15 * fs)}px Georgia, "Times New Roman", serif`,
+          color: (isTarget9 || isAtMin2) ? '#dc2626' : '#1d4ed8'
+        });
+        drawLabelWithHalo(pfLen.toFixed(2), midPF.x, midPF.y + 16 * fs, {
+          font: `700 ${Math.round(15 * fs)}px Georgia, "Times New Roman", serif`,
+          color: (isTarget9 || isAtMin2) ? '#b91c1c' : '#0f766e'
+        });
+        ctx.restore();
+
+        // 5. 四邊所有等值點（同一個 PE + PF 值的所有點 P）
+        if (state.symPtsAlpha > 0.01) {
+          const allPts = findAllEqualPoints(k);
+          ctx.save();
+          ctx.globalAlpha = state.symPtsAlpha;
+          for (let i = 0; i < allPts.length; i++) {
+            const q = allPts[i];
+            if (dist(q, pWorld) < 0.08) continue; // 主拖曳點 P 另外畫
+            const sq = toScreen(q);
+
+            // 淡淡連線提示其到 E, F 之和相等
+            ctx.strokeStyle = 'rgba(220, 38, 38, 0.16)';
+            ctx.lineWidth = 1.3;
+            ctx.beginPath();
+            ctx.moveTo(sq.x, sq.y);
+            ctx.lineTo(sE.x, sE.y);
+            ctx.moveTo(sq.x, sq.y);
+            ctx.lineTo(sF.x, sF.y);
+            ctx.stroke();
+
+            // 紅色空心光環 + 實心圓點
+            ctx.fillStyle = 'rgba(220, 38, 38, 0.18)';
+            ctx.beginPath();
+            ctx.arc(sq.x, sq.y, 11 * fs, 0, Math.PI * 2);
+            ctx.fill();
+
+            ctx.fillStyle = '#dc2626';
+            ctx.strokeStyle = '#ffffff';
+            ctx.lineWidth = 2.2;
+            ctx.beginPath();
+            ctx.arc(sq.x, sq.y, 6.2 * fs, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.stroke();
+          }
+
+          // 在正方形上方提示目前亮起的總點數
+          const countColor = (rangeInfo.count === 8) ? '#dc2626' : '#1d4ed8';
+          drawLabelWithHalo(`同值對稱點：共 ${rangeInfo.count} 個`, view.originX, sA.y - 34 * fs, {
+            font: `700 ${Math.round(16 * fs)}px "Noto Sans TC", "Microsoft JhengHei", sans-serif`,
+            color: countColor
+          });
+          ctx.restore();
+        }
+
+        // 6. 固定點 A, B, C, D, E, F
+        const fixedVerts = [
+          { s: sA, name: 'A', dx: -18 * fs, dy: -16 * fs },
+          { s: sB, name: 'B', dx: -18 * fs, dy: 20 * fs },
+          { s: sC, name: 'C', dx: 18 * fs, dy: 20 * fs },
+          { s: sD, name: 'D', dx: 18 * fs, dy: -16 * fs }
+        ];
+        for (let i = 0; i < fixedVerts.length; i++) {
+          const v = fixedVerts[i];
+          ctx.fillStyle = '#0f172a';
+          ctx.beginPath();
+          ctx.arc(v.s.x, v.s.y, 4.2 * fs, 0, Math.PI * 2);
+          ctx.fill();
+          drawLabelWithHalo(v.name, v.s.x + v.dx, v.s.y + v.dy, { font: labelFont, color: '#0f172a' });
+        }
+
+        // 點 E 與 F
+        [{ s: sE, name: 'E', dx: -18 * fs, dy: 18 * fs }, { s: sF, name: 'F', dx: -16 * fs, dy: 20 * fs }].forEach(function (pt) {
+          ctx.fillStyle = '#0f172a';
+          ctx.strokeStyle = '#ffffff';
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.arc(pt.s.x, pt.s.y, 5.2 * fs, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+          drawLabelWithHalo(pt.name, pt.s.x + pt.dx, pt.s.y + pt.dy, { font: labelFont, color: '#0f172a' });
+        });
+
+        // 初始與階段一時標示三等分長度 4
+        if (state.symAlpha < 0.4) {
+          const mAE = { x: (sA.x + sE.x) * 0.5, y: (sA.y + sE.y) * 0.5 };
+          const mEF = { x: (sE.x + sF.x) * 0.5, y: (sE.y + sF.y) * 0.5 };
+          const mFC = { x: (sF.x + sC.x) * 0.5, y: (sF.y + sC.y) * 0.5 };
+          drawLabelWithHalo('4', mAE.x - 14 * fs, mAE.y + 14 * fs, { font: numFont, color: '#475569' });
+          drawLabelWithHalo('4', mEF.x - 14 * fs, mEF.y + 14 * fs, { font: numFont, color: '#475569' });
+          drawLabelWithHalo('4', mFC.x - 14 * fs, mFC.y + 14 * fs, { font: numFont, color: '#475569' });
+        }
+
+        // 7. 可拖曳動點 P（雙層圓點 + 呼吸光圈）
+        const pulse = 0.5 + 0.5 * Math.sin(state.pulseTime * 3.8);
+        const pColor = (isTarget9 || isAtMin2) ? '#dc2626' : '#1d4ed8';
+        ctx.save();
+        ctx.fillStyle = (isTarget9 || isAtMin2)
+          ? `rgba(220, 38, 38, ${(0.14 + 0.14 * pulse).toFixed(3)})`
+          : `rgba(29, 78, 216, ${(0.14 + 0.14 * pulse).toFixed(3)})`;
+        ctx.beginPath();
+        ctx.arc(sP.x, sP.y, (13 + 6 * pulse) * fs, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = '#ffffff';
+        ctx.strokeStyle = pColor;
+        ctx.lineWidth = 3.2;
+        ctx.beginPath();
+        ctx.arc(sP.x, sP.y, 8.2 * fs, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.fillStyle = pColor;
+        ctx.beginPath();
+        ctx.arc(sP.x, sP.y, 4.4 * fs, 0, Math.PI * 2);
+        ctx.fill();
+
+        // P 標籤自動往正方形外側偏移
+        const pLabX = pWorld.edge === 0 ? 22 * fs : (pWorld.edge === 2 ? -22 * fs : 0);
+        const pLabY = pWorld.edge === 1 ? 24 * fs : (pWorld.edge === 3 ? -24 * fs : -16 * fs);
+        drawLabelWithHalo('P', sP.x + pLabX, sP.y + pLabY, { font: labelFont, color: pColor });
+        ctx.restore();
+
+        // 8. 右上角 HUD 面板（即時數值 + 範圍與個數對照表，支援點擊跳轉）
+        hudHitRows = [];
+        if (state.hudAlpha > 0.01) {
+          drawHudPanel(k, peLen, pfLen, rangeInfo, fs);
+        }
+
+        // 9. 底部結論解說條
+        if (state.conclusionAlpha > 0.01) {
+          drawConclusionBanner(fs, subFont);
+        }
+
+        ctx.restore();
+      }
+
+      function drawHudPanel(k, peLen, pfLen, rangeInfo, fs) {
+        const r = view.hudRect;
+        const isCompact = view.cssW < 780;
+        ctx.save();
+        ctx.globalAlpha = state.hudAlpha;
+
+        // 卡片陰影與白底
+        ctx.shadowColor = 'rgba(15, 23, 42, 0.12)';
+        ctx.shadowBlur = 16;
+        ctx.shadowOffsetY = 4;
+        drawRoundedRectPath(r.x, r.y, r.w, r.h, 14);
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.96)';
+        ctx.fill();
+        ctx.shadowColor = 'transparent';
+        ctx.lineWidth = 1.6;
+        ctx.strokeStyle = '#cbd5e1';
+        ctx.stroke();
+
+        const padX = Math.round(14 * fs);
+        let curY = r.y + Math.round(22 * fs);
+
+        // 標題與即時總和
+        ctx.font = `700 ${Math.round((isCompact ? 13 : 15) * fs)}px "Noto Sans TC", "Microsoft JhengHei", sans-serif`;
+        ctx.fillStyle = '#334155';
+        ctx.textAlign = 'left';
+        ctx.textBaseline = 'middle';
+        ctx.fillText('即時數值與範圍分析', r.x + padX, curY);
+
+        // 個數膠囊
+        const badgeText = `共 ${rangeInfo.count} 個點`;
+        const bw = Math.round((isCompact ? 68 : 78) * fs);
+        const bh = Math.round((isCompact ? 22 : 25) * fs);
+        drawRoundedRectPath(r.x + r.w - padX - bw, curY - bh / 2, bw, bh, 999);
+        ctx.fillStyle = rangeInfo.count === 8 ? '#fef2f2' : '#eff6ff';
+        ctx.fill();
+        ctx.strokeStyle = rangeInfo.count === 8 ? '#f87171' : '#93c5fd';
+        ctx.lineWidth = 1.3;
+        ctx.stroke();
+        ctx.fillStyle = rangeInfo.count === 8 ? '#dc2626' : '#1d4ed8';
+        ctx.font = `700 ${Math.round((isCompact ? 12 : 13) * fs)}px "Noto Sans TC", "Microsoft JhengHei", sans-serif`;
+        ctx.textAlign = 'center';
+        ctx.fillText(badgeText, r.x + r.w - padX - bw / 2, curY);
+
+        curY += Math.round((isCompact ? 24 : 28) * fs);
+        ctx.textAlign = 'left';
+        const exactTag = rangeInfo.exact ? `（= ${rangeInfo.exact}）` : '';
+        ctx.font = `700 ${Math.round((isCompact ? 15 : 18) * fs)}px Georgia, "Times New Roman", serif`;
+        ctx.fillStyle = (rangeInfo.exact === '4√5' || rangeInfo.exact === '9') ? '#dc2626' : '#0f172a';
+        ctx.fillText(`PE + PF = ${k.toFixed(2)}${exactTag}`, r.x + padX, curY);
+
+        curY += Math.round((isCompact ? 18 : 22) * fs);
+        ctx.font = `600 ${Math.round((isCompact ? 11.5 : 13) * fs)}px "Noto Sans TC", "Microsoft JhengHei", sans-serif`;
+        ctx.fillStyle = '#475569';
+        ctx.fillText(`PE = ${peLen.toFixed(2)}，PF = ${pfLen.toFixed(2)}`, r.x + padX, curY);
+
+        // 範圍數線條（4√5 ≈ 8.94 到 4√10 ≈ 12.65）
+        curY += Math.round((isCompact ? 18 : 22) * fs);
+        const barX = r.x + padX;
+        const barW = r.w - padX * 2;
+        const barH = Math.round(7 * fs);
+        drawRoundedRectPath(barX, curY, barW, barH, 4);
+        ctx.fillStyle = '#e2e8f0';
+        ctx.fill();
+
+        const ratio = Math.max(0, Math.min(1, (k - K_MIN) / (K_MAX - K_MIN)));
+        drawRoundedRectPath(barX, curY, Math.max(barH, barW * ratio), barH, 4);
+        ctx.fillStyle = (rangeInfo.exact === '4√5' || rangeInfo.exact === '9') ? '#dc2626' : '#1d4ed8';
+        ctx.fill();
+
+        // 標記 k = 12 位置
+        const r12 = (12.0 - K_MIN) / (K_MAX - K_MIN);
+        ctx.fillStyle = '#0f172a';
+        ctx.fillRect(barX + barW * r12 - 1, curY - 2, 2, barH + 4);
+
+        curY += Math.round((isCompact ? 20 : 24) * fs);
+        ctx.font = `700 ${Math.round((isCompact ? 11 : 12.5) * fs)}px "Noto Sans TC", "Microsoft JhengHei", sans-serif`;
+        ctx.fillStyle = '#64748b';
+        ctx.fillText('點選下方區間可直接跳轉：', r.x + padX, curY);
+
+        // 7 個範圍與個數表（其中 5 個可點擊跳轉至該區間代表點）
+        const rows = [
+          { id: 0, label: 'k < 4√5 (≈ 8.94)', cnt: '0 個', targetS: null, toastText: '' },
+          { id: 1, label: 'k = 4√5（極小值）', cnt: '4 個', targetS: T_MIN_CD, toastText: 'k = 4√5（將軍飲馬極小值，4 個點）' },
+          { id: 2, label: '4√5 < k < 12（含 9）', cnt: '8 個', targetS: T_CD_9_UPPER, toastText: 'k = 9（每邊 2 點，共 8 個點）' },
+          { id: 3, label: 'k = 12（過 A、C）', cnt: '6 個', targetS: T_CD_12_UPPER, toastText: 'k = 12（過頂點 A、C 與四邊各 1 點，共 6 個）' },
+          { id: 4, label: '12 < k < 4√10', cnt: '4 個', targetS: T_CD_123_UPPER, toastText: '12 < k < 4√10（四邊各 1 點，共 4 個）' },
+          { id: 5, label: 'k = 4√10（過 B、D）', cnt: '2 個', targetS: 0.0, toastText: 'k = 4√10（最大值，僅頂點 B、D 共 2 個）' },
+          { id: 6, label: 'k > 4√10 (≈ 12.65)', cnt: '0 個', targetS: null, toastText: '' }
+        ];
+
+        const rowH = Math.round((isCompact ? 21 : 27) * fs);
+        curY += Math.round((isCompact ? 10 : 12) * fs);
+
+        for (let i = 0; i < rows.length; i++) {
+          const item = rows[i];
+          const ry = curY + i * rowH;
+          const isActive = rangeInfo.idx === item.id;
+
+          if (isActive) {
+            drawRoundedRectPath(r.x + 8, ry, r.w - 16, rowH - 2, 6);
+            ctx.fillStyle = (item.id === 2 || item.id === 1) ? '#fef2f2' : '#eff6ff';
+            ctx.fill();
+            ctx.strokeStyle = (item.id === 2 || item.id === 1) ? '#fca5a5' : '#93c5fd';
+            ctx.lineWidth = 1.2;
+            ctx.stroke();
+          }
+
+          ctx.font = `${isActive ? 700 : 600} ${Math.round((isCompact ? 11 : 13) * fs)}px "Noto Sans TC", "Microsoft JhengHei", sans-serif`;
+          ctx.fillStyle = isActive ? ((item.id === 2 || item.id === 1) ? '#b91c1c' : '#1d4ed8') : (item.targetS === null ? '#94a3b8' : '#334155');
+          ctx.textAlign = 'left';
+          ctx.textBaseline = 'middle';
+          ctx.fillText(item.label, r.x + padX, ry + (rowH - 2) / 2);
+
+          ctx.textAlign = 'right';
+          ctx.fillText(item.cnt, r.x + r.w - padX, ry + (rowH - 2) / 2);
+
+          if (item.targetS !== null) {
+            hudHitRows.push({
+              x: r.x + 8,
+              y: ry,
+              w: r.w - 16,
+              h: rowH - 2,
+              targetS: item.targetS,
+              toastText: item.toastText
+            });
+          }
+        }
+
+        ctx.restore();
+      }
+
+      function drawConclusionBanner(fs, subFont) {
+        const text = '將軍飲馬：PE + PF 範圍 [4√5, 4√10]（約 8.94 ～ 12.65）；因 4√5 < 9 < 12，每邊 2 點，共 8 個點';
+        ctx.save();
+        ctx.globalAlpha = state.conclusionAlpha;
+        ctx.font = subFont;
+        const maxW = view.cssW - 28;
+        const tw = Math.min(maxW, ctx.measureText(text).width + Math.round(34 * fs));
+        const bh = Math.round(40 * fs);
+        const bx = (view.cssW - tw) * 0.5;
+        const by = view.cssH - bh - Math.round(12 * fs);
+
+        drawRoundedRectPath(bx, by, tw, bh, 12);
+        ctx.fillStyle = 'rgba(254, 242, 242, 0.97)';
+        ctx.fill();
+        ctx.lineWidth = 2.2;
+        ctx.strokeStyle = '#dc2626';
+        ctx.stroke();
+
+        ctx.fillStyle = '#991b1b';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(text, view.cssW * 0.5, by + bh * 0.5, tw - 16);
+        ctx.restore();
+      }
+
+      /* =========================================================
+       * 9. 主動畫迴圈
+       * ========================================================= */
+      let lastTs = 0;
+
+      function tick(ts) {
+        if (!lastTs) lastTs = ts;
+        const dt = Math.min(0.05, (ts - lastTs) / 1000);
+        lastTs = ts;
+        state.pulseTime += dt;
+
+        if (state.isPlaying) {
+          state.animTime += dt * state.speed;
+          if (state.animTime >= STAGE2_END) {
+            state.animTime = STAGE2_END;
+            state.isPlaying = false;
+            if (state.isRecording) stopRecording();
+          }
+          const tl = evalTimeline(state.animTime);
+          state.stage = tl.stage;
+          state.s = tl.s;
+          state.showSymmetry = tl.sym;
+          state.showSymPoints = tl.symPts;
+          state.showHud = tl.hud;
+          if (tl.showBanner) state.conclusionAlpha = Math.min(1, state.conclusionAlpha + dt * 2.5);
+          syncUI();
+        }
+
+        // 平滑淡入／淡出各輔助圖層
+        const fadeSpeed = dt * 4.2;
+        state.symAlpha += ((state.showSymmetry ? 1 : 0) - state.symAlpha) * Math.min(1, fadeSpeed);
+        state.symPtsAlpha += ((state.showSymPoints ? 1 : 0) - state.symPtsAlpha) * Math.min(1, fadeSpeed);
+        state.hudAlpha += ((state.showHud ? 1 : 0) - state.hudAlpha) * Math.min(1, fadeSpeed);
+        if (!state.isPlaying && !state.showSymmetry && !state.showHud) {
+          state.conclusionAlpha = Math.max(0, state.conclusionAlpha - fadeSpeed);
+        }
+
+        drawScene();
+        requestAnimationFrame(tick);
+      }
+
+      window.addEventListener('resize', resizeCanvas);
+      window.addEventListener('orientationchange', function () {
+        setTimeout(resizeCanvas, 150);
+      });
+
+      resizeCanvas();
+      syncUI();
+      requestAnimationFrame(tick);
+    })();
+  </script>
+</body>
+</html>

@@ -1,0 +1,813 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>例題 1.13 △PMN 周長最小值動態演示</title>
+  <style>
+    :root {
+      --bg-canvas: #ffffff;
+      --bg-bar: #f8fafc;
+      --ink-primary: #0f172a;
+      --ink-secondary: #334155;
+      --border-color: #cbd5e1;
+      --blue-primary: #1d4ed8;
+      --blue-hover: #1e40af;
+      --blue-soft: #eff6ff;
+      --red-primary: #dc2626;
+      --red-hover: #b91c1c;
+      --red-soft: #fef2f2;
+      --teal-primary: #0f766e;
+      --radius-md: 12px;
+      --radius-sm: 10px;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+
+    html, body {
+      width: 100%; height: 100%; height: 100dvh;
+      overflow: hidden; overscroll-behavior: none; touch-action: none;
+      user-select: none; -webkit-user-select: none;
+      background-color: var(--bg-canvas); color: var(--ink-primary);
+      font-family: "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+
+    .app-shell { display: flex; flex-direction: column; width: 100%; height: 100%; background: var(--bg-canvas); }
+
+    .top-bar {
+      flex: 0 0 auto; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+      gap: 8px 16px; padding: 10px 18px; background: var(--bg-bar); border-bottom: 1.5px solid var(--border-color);
+    }
+
+    .problem-text { font-size: clamp(0.95rem, 1.5vw, 1.2rem); font-weight: 700; color: var(--ink-primary); line-height: 1.45; }
+    .problem-badge {
+      display: inline-block; background: var(--ink-primary); color: #ffffff;
+      padding: 2px 10px; border-radius: 6px; margin-right: 8px;
+      font-size: 0.92em; font-weight: 700; letter-spacing: 0.02em; vertical-align: baseline;
+    }
+    .math-it { font-family: Georgia, "Times New Roman", serif; font-style: italic; font-weight: 700; }
+
+    .stage-pill {
+      display: inline-flex; align-items: center; gap: 6px; padding: 5px 14px; border-radius: 999px;
+      font-size: clamp(0.82rem, 1.08vw, 0.96rem); font-weight: 700; white-space: nowrap;
+      border: 1.5px solid #cbd5e1; background: #f1f5f9; color: #334155;
+      transition: background-color 0.2s, color 0.2s, border-color 0.2s;
+    }
+    .stage-pill.stage-2 { background: var(--blue-soft); color: var(--blue-primary); border-color: #93c5fd; }
+    .stage-pill.stage-optimal { background: var(--red-soft); color: var(--red-primary); border-color: #fca5a5; }
+
+    .stage-area { position: relative; flex: 1 1 auto; min-height: 0; width: 100%; background: #ffffff; touch-action: none; overflow: hidden; }
+    canvas { display: block; width: 100%; height: 100%; touch-action: none; cursor: grab; }
+    canvas.dragging { cursor: grabbing; }
+
+    .rec-badge {
+      position: absolute; top: 14px; left: 16px; display: none; align-items: center; gap: 10px;
+      padding: 8px 16px; border-radius: 999px; background: rgba(15, 23, 42, 0.9); color: #ffffff;
+      font-size: 0.95rem; font-weight: 700; pointer-events: none; box-shadow: 0 4px 14px rgba(0, 0, 0, 0.2); z-index: 10;
+    }
+    .rec-badge.active { display: inline-flex; }
+    .rec-dot { width: 11px; height: 11px; border-radius: 50%; background: #ef4444; animation: recPulse 1s infinite ease-in-out; }
+    @keyframes recPulse { 0%, 100% { opacity: 1; transform: scale(1); } 50% { opacity: 0.3; transform: scale(0.82); } }
+
+    .toast {
+      position: absolute; top: 14px; left: 50%; transform: translateX(-50%) translateY(-10px);
+      opacity: 0; pointer-events: none; padding: 10px 20px; border-radius: var(--radius-md);
+      background: rgba(15, 23, 42, 0.92); color: #ffffff; font-size: 0.95rem; font-weight: 600;
+      box-shadow: 0 8px 24px rgba(15, 23, 42, 0.25); transition: opacity 0.22s ease, transform 0.22s ease;
+      z-index: 20; max-width: 90%; text-align: center;
+    }
+    .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+    .toast.error { background: rgba(185, 28, 28, 0.95); }
+
+    .control-bar {
+      flex: 0 0 auto; display: flex; flex-wrap: wrap; align-items: center; justify-content: center;
+      gap: 10px; padding: 10px 14px calc(10px + env(safe-area-inset-bottom, 0px));
+      background: var(--bg-bar); border-top: 1.5px solid var(--border-color);
+    }
+    .control-group { display: inline-flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px; }
+    .divider { width: 1.5px; height: 30px; background: #cbd5e1; margin: 0 2px; }
+
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+      min-height: 48px; padding: 8px 16px; border-radius: var(--radius-sm);
+      border: 1.5px solid #94a3b8; background: #ffffff; color: var(--ink-primary);
+      font-family: inherit; font-size: 0.95rem; font-weight: 700; cursor: pointer;
+      touch-action: manipulation; transition: background-color 0.14s, border-color 0.14s, transform 0.08s; white-space: nowrap;
+    }
+    .btn:active:not(:disabled) { transform: scale(0.97); }
+    .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+    .btn-primary { background: var(--blue-primary); border-color: var(--blue-primary); color: #ffffff; }
+    .btn-primary:hover:not(:disabled) { background: var(--blue-hover); border-color: var(--blue-hover); }
+    .btn-optimal { background: var(--red-soft); border-color: #f87171; color: var(--red-primary); }
+    .btn-optimal:hover:not(:disabled) { background: #fee2e2; }
+    .btn-record { background: #fff1f2; border-color: #fda4af; color: #be123c; }
+    .btn-record.recording { background: var(--red-primary); border-color: var(--red-primary); color: #ffffff; }
+
+    .segmented { display: inline-flex; border: 1.5px solid #94a3b8; border-radius: var(--radius-sm); overflow: hidden; background: #ffffff; min-height: 48px; }
+    .seg-btn {
+      min-width: 48px; min-height: 45px; padding: 0 13px; border: none; background: transparent;
+      color: var(--ink-secondary); font-family: inherit; font-size: 0.95rem; font-weight: 700;
+      cursor: pointer; touch-action: manipulation; transition: background-color 0.14s, color 0.14s;
+    }
+    .seg-btn + .seg-btn { border-left: 1.5px solid #cbd5e1; }
+    .seg-btn.active { background: var(--ink-primary); color: #ffffff; }
+
+    .chip {
+      display: inline-flex; align-items: center; justify-content: center; gap: 7px;
+      min-height: 48px; padding: 8px 14px; border-radius: var(--radius-sm);
+      border: 1.5px solid #94a3b8; background: #ffffff; color: var(--ink-secondary);
+      font-family: inherit; font-size: 0.93rem; font-weight: 700; cursor: pointer;
+      touch-action: manipulation; transition: all 0.14s ease; white-space: nowrap;
+    }
+    .chip::before {
+      content: ""; width: 11px; height: 11px; border-radius: 50%; border: 2px solid #94a3b8;
+      background: transparent; flex-shrink: 0; transition: all 0.14s ease;
+    }
+    .chip.active { background: var(--blue-soft); border-color: var(--blue-primary); color: var(--blue-primary); }
+    .chip.active::before { border-color: var(--blue-primary); background: var(--blue-primary); }
+    .chip:disabled { opacity: 0.45; cursor: not-allowed; }
+
+    @media (max-width: 960px) {
+      .divider { display: none; }
+      .top-bar { padding: 8px 12px; }
+      .control-bar { gap: 7px; padding: 8px 10px calc(8px + env(safe-area-inset-bottom, 0px)); }
+      .btn, .chip { padding: 6px 12px; font-size: 0.9rem; }
+    }
+
+    .btn-more-ctrl { display: none; background: #f1f5f9; border-color: #64748b; color: #0f172a; }
+    .btn-more-ctrl.open { background: #0f172a; border-color: #0f172a; color: #ffffff; }
+    @media (max-width: 768px) {
+      .top-bar { padding: 6px 10px; gap: 4px 8px; }
+      .problem-text { font-size: clamp(0.78rem, 3.1vw, 0.95rem); line-height: 1.35; }
+      .stage-pill { padding: 3px 10px; font-size: 0.74rem; }
+      .control-bar { padding: 6px 8px calc(6px + env(safe-area-inset-bottom, 0px)); gap: 6px; }
+      .control-group { gap: 6px; }
+      .divider { display: none; }
+      .btn, .chip { min-height: 36px; padding: 5px 10px; font-size: 0.82rem; border-radius: 8px; }
+      .segmented { min-height: 36px; border-radius: 8px; }
+      .seg-btn { min-width: 36px; min-height: 34px; padding: 0 9px; font-size: 0.82rem; }
+      .btn-more-ctrl { display: inline-flex; }
+      .control-bar:not(.mobile-expanded) > *:not(:first-child) { display: none; }
+    }
+    @media (max-width: 480px) {
+      .problem-text { font-size: 0.76rem; }
+      .btn, .chip { min-height: 34px; padding: 4px 8px; font-size: 0.78rem; }
+    }
+
+    .back-home-btn {
+      display: inline-flex; align-items: center; justify-content: center;
+      padding: 4px 11px; margin-right: 8px; border-radius: 7px;
+      border: 1.5px solid #94a3b8; background: #ffffff; color: #0f172a;
+      text-decoration: none; font-size: 0.86em; font-weight: 700;
+      vertical-align: baseline; white-space: nowrap;
+      transition: background-color 0.14s, border-color 0.14s;
+    }
+    .back-home-btn:hover { background: #eff6ff; border-color: #1d4ed8; color: #1d4ed8; }
+  </style>
+</head>
+<body>
+  <div class="app-shell" id="appShell">
+    <header class="top-bar">
+      <div class="problem-text">
+        <a class="back-home-btn" href="index.html">← 目錄</a><span class="problem-badge">幾何1 例題 1.13</span>已知 ∠<span class="math-it">AOB</span> = 60° 在平面直角坐標系中，內部一點 <span class="math-it">P</span>(4, 3)，<span class="math-it">M</span>、<span class="math-it">N</span> 分別是 <span class="math-it">OA</span>、<span class="math-it">OB</span> 邊上的動點，求 △<span class="math-it">PMN</span> 周長的最小值。
+      </div>
+      <div id="stagePill" class="stage-pill">思考模式：按「播放」或拖曳點 M、N 開始演示</div>
+    </header>
+
+    <main class="stage-area" id="stageArea">
+      <canvas id="geoCanvas"></canvas>
+      <div id="recBadge" class="rec-badge">
+        <span class="rec-dot"></span>
+        <span>錄製中：階段一 → 階段二（完成後自動下載）</span>
+      </div>
+      <div id="toast" class="toast" role="status" aria-live="polite"></div>
+    </main>
+
+    <footer class="control-bar" id="controlBar" aria-label="動畫控制列">
+      <div class="control-group">
+        <button id="btnPlayPause" class="btn btn-primary" type="button">播放</button>
+        <button id="btnReplay" class="btn" type="button">重設初始畫面</button>
+        <button id="btnJumpOptimal" class="btn btn-optimal" type="button">跳至極值結論</button>
+        <button id="btnMoreCtrl" class="btn btn-more-ctrl" type="button" aria-expanded="false">輔助／設定</button>
+      </div>
+
+      <div class="divider" aria-hidden="true"></div>
+
+      <div class="segmented" role="group" aria-label="播放速度">
+        <button class="seg-btn" data-speed="0.55" type="button">慢</button>
+        <button class="seg-btn active" data-speed="1.0" type="button">中</button>
+        <button class="seg-btn" data-speed="1.65" type="button">快</button>
+      </div>
+
+      <div class="divider" aria-hidden="true"></div>
+
+      <div class="control-group" role="group" aria-label="輔助線顯示開關">
+        <button id="chipAux1" class="chip" type="button" aria-pressed="false">雙對稱點 P₁、P₂</button>
+        <button id="chipAux2" class="chip" type="button" aria-pressed="false">120° 等腰 △P₁OP₂</button>
+        <button id="chipHud" class="chip" type="button" aria-pressed="false">數值面板</button>
+      </div>
+
+      <div class="divider" aria-hidden="true"></div>
+
+      <div class="control-group">
+        <button id="btnFullscreen" class="btn" type="button">全螢幕</button>
+        <button id="btnRecord" class="btn btn-record" type="button">錄製影片 (WebM)</button>
+      </div>
+    </footer>
+  </div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      /* =========================================================
+       * 1. 精確解析幾何模型
+       *    O(0, 0)，OB 為 +x 軸 (0°)，OA 為 60° 射線 (y = √3 x)
+       *    P(4, 3)，OP = 5
+       *    P1 為 P 關於 OA 對稱點：(-2 + 1.5√3, 2√3 + 1.5) ≈ (0.598, 4.964)
+       *    P2 為 P 關於 OB 對稱點：(4, -3)
+       *    ∠P1OP2 = 120°，OP1 = OP2 = 5 => 最小值 P1P2 = 5√3 ≈ 8.660
+       * ========================================================= */
+      const SQRT3 = Math.sqrt(3);
+      const PT_O = { x: 0, y: 0 };
+      const PT_P = { x: 4, y: 3 };
+      const PT_P1 = { x: -2 + 1.5 * SQRT3, y: 2 * SQRT3 + 1.5 };
+      const PT_P2 = { x: 4, y: -3 };
+      const PT_A_END = { x: 3.1, y: 3.1 * SQRT3 };
+      const PT_B_END = { x: 5.8, y: 0 };
+
+      // 求直線 P1P2 與 OA (y = √3 x)、OB (y = 0) 的交點參數 rM0、rN0
+      const dx12 = PT_P2.x - PT_P1.x;
+      const dy12 = PT_P2.y - PT_P1.y;
+      const tN0 = -PT_P1.y / dy12;
+      const OPT_RN = PT_P1.x + tN0 * dx12;
+      // y = √3 x => P1.y + t*dy12 = √3(P1.x + t*dx12)
+      const tM0 = (PT_P1.y - SQRT3 * PT_P1.x) / (SQRT3 * dx12 - dy12);
+      const OPT_M_PT = { x: PT_P1.x + tM0 * dx12, y: PT_P1.y + tM0 * dy12 };
+      const OPT_RM = Math.hypot(OPT_M_PT.x, OPT_M_PT.y);
+      const MIN_VAL = 5 * SQRT3;
+
+      function getM(r) { return { x: r * 0.5, y: r * 0.5 * SQRT3 }; }
+      function getN(r) { return { x: r, y: 0 }; }
+      function dist(p, q) { return Math.hypot(p.x - q.x, p.y - q.y); }
+
+      const canvas = document.getElementById('geoCanvas');
+      const ctx = canvas.getContext('2d');
+      const stageArea = document.getElementById('stageArea');
+      const stagePill = document.getElementById('stagePill');
+      const recBadge = document.getElementById('recBadge');
+      const toastEl = document.getElementById('toast');
+      const controlBar = document.getElementById('controlBar');
+
+      const btnPlayPause = document.getElementById('btnPlayPause');
+      const btnReplay = document.getElementById('btnReplay');
+      const btnJumpOptimal = document.getElementById('btnJumpOptimal');
+      const btnMoreCtrl = document.getElementById('btnMoreCtrl');
+      const btnFullscreen = document.getElementById('btnFullscreen');
+      const btnRecord = document.getElementById('btnRecord');
+      const chipAux1 = document.getElementById('chipAux1');
+      const chipAux2 = document.getElementById('chipAux2');
+      const chipHud = document.getElementById('chipHud');
+      const speedBtns = Array.from(document.querySelectorAll('.seg-btn'));
+
+      const INIT_RM = 3.1;
+      const INIT_RN = 2.6;
+
+      const state = {
+        rM: INIT_RM,
+        rN: INIT_RN,
+        isPlaying: false,
+        stage: 0,
+        animTime: 0,
+        speed: 1.0,
+        showSym: false,
+        showTri: false,
+        showHud: false,
+        symAlpha: 0,
+        triAlpha: 0,
+        hudAlpha: 0,
+        conclusionAlpha: 0,
+        dragTarget: null,
+        activePointerId: null,
+        pulseTime: 0,
+        isRecording: false
+      };
+
+      const view = {
+        cssW: 900, cssH: 600, dpr: 1,
+        scale: 52, originX: 200, originY: 360,
+        fontScale: 1,
+        hudRect: { x: 0, y: 0, w: 0, h: 0 }
+      };
+
+      const HIT_RADIUS_PX = 54;
+
+      function showToast(msg, isError) {
+        toastEl.textContent = msg;
+        toastEl.className = 'toast show' + (isError ? ' error' : '');
+        clearTimeout(showToast._tid);
+        showToast._tid = setTimeout(function () { toastEl.className = 'toast'; }, 2600);
+      }
+
+      function resizeCanvas() {
+        const rect = stageArea.getBoundingClientRect();
+        view.cssW = Math.max(300, rect.width);
+        view.cssH = Math.max(240, rect.height);
+        view.dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+        canvas.width = Math.round(view.cssW * view.dpr);
+        canvas.height = Math.round(view.cssH * view.dpr);
+        canvas.style.width = view.cssW + 'px';
+        canvas.style.height = view.cssH + 'px';
+
+        view.fontScale = Math.max(0.8, Math.min(1.2, Math.min(view.cssW, view.cssH) / 620));
+        const fs = view.fontScale;
+        const pad = Math.round(16 * fs);
+
+        const hudW = Math.min(Math.round(285 * fs), Math.round(view.cssW * 0.44));
+        const hudH = Math.round(162 * fs);
+        view.hudRect = { x: view.cssW - hudW - pad, y: pad, w: hudW, h: hudH };
+
+        const isWide = view.cssW >= 760;
+        const bottomReserve = Math.round(66 * fs);
+        const availW = isWide ? (view.cssW - hudW - pad * 3) : (view.cssW - pad * 2);
+        const availH = view.cssH - bottomReserve - pad * 2;
+        const worldW = 7.4;
+        const worldH = 9.4; // y ∈ [-3.6, 5.8]
+        view.scale = Math.max(24, Math.min(availW / worldW, availH / worldH));
+
+        const centerX = isWide ? (pad + availW * 0.5) : (view.cssW * 0.48);
+        const centerY = pad + availH * 0.5;
+        view.originX = centerX - 2.3 * view.scale;
+        view.originY = centerY + 1.05 * view.scale;
+      }
+
+      function toScreen(pt) { return { x: view.originX + pt.x * view.scale, y: view.originY - pt.y * view.scale }; }
+      function toWorld(sx, sy) { return { x: (sx - view.originX) / view.scale, y: (view.originY - sy) / view.scale }; }
+
+      function drawRoundedRectPath(x, y, w, h, r) {
+        const rad = Math.min(r, w / 2, h / 2);
+        ctx.beginPath();
+        ctx.moveTo(x + rad, y);
+        ctx.arcTo(x + w, y, x + w, y + h, rad);
+        ctx.arcTo(x + w, y + h, x, y + h, rad);
+        ctx.arcTo(x, y + h, x, y, rad);
+        ctx.arcTo(x, y, x + w, y, rad);
+        ctx.closePath();
+      }
+
+      function drawLabelWithHalo(text, x, y, opts) {
+        const font = opts.font || `700 ${Math.round(17 * view.fontScale)}px Georgia, "Times New Roman", serif`;
+        const color = opts.color || '#0f172a';
+        ctx.save();
+        ctx.font = font;
+        ctx.textAlign = opts.align || 'center';
+        ctx.textBaseline = opts.baseline || 'middle';
+        ctx.lineJoin = 'round';
+        ctx.lineWidth = opts.halo !== undefined ? opts.halo : 5;
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.94)';
+        ctx.strokeText(text, x, y);
+        ctx.fillStyle = color;
+        ctx.fillText(text, x, y);
+        ctx.restore();
+      }
+
+      const STAGE1_END = 5.2;
+      const STAGE2_END = 14.5;
+      function smoothstep(t) { const c = Math.max(0, Math.min(1, t)); return c * c * (3 - 2 * c); }
+
+      function evalTimeline(t) {
+        if (t <= STAGE1_END) {
+          const u = t / STAGE1_END;
+          return {
+            stage: 1,
+            rM: 1.4 + 2.8 * Math.sin(u * Math.PI),
+            rN: 1.5 + 3.0 * (0.5 - 0.5 * Math.cos(u * Math.PI * 2)),
+            sym: false, tri: false, hud: false, banner: false
+          };
+        }
+        const r = t - STAGE1_END;
+        if (r < 2.4) {
+          const u = smoothstep(r / 2.4);
+          return { stage: 2, rM: 1.4 + 3.0 * u, rN: 1.6 + 2.8 * u, sym: true, tri: false, hud: true, banner: false };
+        } else if (r < 6.2) {
+          const u = smoothstep((r - 2.4) / 3.8);
+          return {
+            stage: 2,
+            rM: 4.4 + (OPT_RM - 4.4) * u,
+            rN: 4.4 + (OPT_RN - 4.4) * u,
+            sym: true, tri: true, hud: true, banner: u > 0.85
+          };
+        } else {
+          return { stage: 2, rM: OPT_RM, rN: OPT_RN, sym: true, tri: true, hud: true, banner: true };
+        }
+      }
+
+      function getPointerPos(e) {
+        const rect = canvas.getBoundingClientRect();
+        return { x: e.clientX - rect.left, y: e.clientY - rect.top };
+      }
+
+      canvas.addEventListener('pointerdown', function (e) {
+        const pos = getPointerPos(e);
+        const sM = toScreen(getM(state.rM));
+        const sN = toScreen(getN(state.rN));
+        const dM = Math.hypot(pos.x - sM.x, pos.y - sM.y);
+        const dN = Math.hypot(pos.x - sN.x, pos.y - sN.y);
+        if (dM <= HIT_RADIUS_PX || dN <= HIT_RADIUS_PX) {
+          state.isPlaying = false;
+          state.dragTarget = dM <= dN ? 'M' : 'N';
+          state.activePointerId = e.pointerId;
+          canvas.classList.add('dragging');
+          if (canvas.setPointerCapture) canvas.setPointerCapture(e.pointerId);
+          syncUI();
+        }
+      });
+
+      canvas.addEventListener('pointermove', function (e) {
+        if (!state.dragTarget || e.pointerId !== state.activePointerId) return;
+        const wPt = toWorld(getPointerPos(e).x, getPointerPos(e).y);
+        if (state.dragTarget === 'M') {
+          let r = Math.max(0.5, Math.min(5.6, wPt.x * 0.5 + wPt.y * 0.5 * SQRT3));
+          if (Math.abs(r - OPT_RM) * view.scale < 14) r = OPT_RM;
+          state.rM = r;
+        } else {
+          let r = Math.max(0.5, Math.min(5.4, wPt.x));
+          if (Math.abs(r - OPT_RN) * view.scale < 14) r = OPT_RN;
+          state.rN = r;
+        }
+        updateStagePill();
+      });
+
+      function endDrag(e) {
+        if (!state.dragTarget || e.pointerId !== state.activePointerId) return;
+        state.dragTarget = null; state.activePointerId = null;
+        canvas.classList.remove('dragging');
+        if (canvas.releasePointerCapture) { try { canvas.releasePointerCapture(e.pointerId); } catch (_) {} }
+      }
+      canvas.addEventListener('pointerup', endDrag);
+      canvas.addEventListener('pointercancel', endDrag);
+
+      function isOptimal() { return Math.abs(state.rM - OPT_RM) < 0.06 && Math.abs(state.rN - OPT_RN) < 0.06; }
+
+      function updateStagePill() {
+        const pM = getM(state.rM), pN = getN(state.rN);
+        const perim = dist(PT_P, pM) + dist(pM, pN) + dist(pN, PT_P);
+        stagePill.className = 'stage-pill';
+        if (state.stage === 0 && !state.dragTarget && !state.showSym && !state.showTri && !state.showHud) {
+          stagePill.textContent = '思考模式：按「播放」或拖曳點 M、N 開始演示';
+        } else if (isOptimal()) {
+          stagePill.classList.add('stage-optimal');
+          stagePill.textContent = 'P₁、M、N、P₂ 共線：△PMN 周長最小值 = 5√3 ≈ 8.66';
+        } else if (state.stage === 1 && !state.showSym) {
+          stagePill.textContent = '階段一：拖曳 M、N 觀察 △PMN 周長變化';
+        } else {
+          stagePill.classList.add('stage-2');
+          stagePill.textContent = `目前周長 ≈ ${perim.toFixed(2)}（最小值 P₁P₂ = 5√3 ≈ 8.66）`;
+        }
+      }
+
+      function syncUI() {
+        btnPlayPause.textContent = state.isPlaying ? '暫停' : '播放';
+        chipAux1.classList.toggle('active', state.showSym);
+        chipAux1.setAttribute('aria-pressed', String(state.showSym));
+        chipAux2.classList.toggle('active', state.showTri);
+        chipAux2.setAttribute('aria-pressed', String(state.showTri));
+        chipHud.classList.toggle('active', state.showHud);
+        chipHud.setAttribute('aria-pressed', String(state.showHud));
+        updateStagePill();
+      }
+
+      btnPlayPause.addEventListener('click', function () {
+        if (state.isPlaying) state.isPlaying = false;
+        else { if (state.animTime >= STAGE2_END - 0.05) state.animTime = 0; state.isPlaying = true; if (state.stage === 0) state.stage = 1; }
+        syncUI();
+      });
+
+      btnReplay.addEventListener('click', function () {
+        state.isPlaying = false; state.stage = 0; state.animTime = 0;
+        state.rM = INIT_RM; state.rN = INIT_RN;
+        state.showSym = false; state.showTri = false; state.showHud = false;
+        state.symAlpha = 0; state.triAlpha = 0; state.hudAlpha = 0; state.conclusionAlpha = 0;
+        syncUI();
+      });
+
+      btnJumpOptimal.addEventListener('click', function () {
+        state.isPlaying = false; state.stage = 2;
+        state.rM = OPT_RM; state.rN = OPT_RN;
+        state.showSym = true; state.showTri = true; state.showHud = true;
+        state.symAlpha = 1; state.triAlpha = 1; state.hudAlpha = 1; state.conclusionAlpha = 1;
+        syncUI();
+      });
+
+      chipAux1.addEventListener('click', function () { state.showSym = !state.showSym; if (state.showSym && state.stage === 0) state.stage = 2; syncUI(); });
+      chipAux2.addEventListener('click', function () { state.showTri = !state.showTri; if (state.showTri && state.stage === 0) state.stage = 2; syncUI(); });
+      chipHud.addEventListener('click', function () { state.showHud = !state.showHud; if (state.showHud && state.stage === 0) state.stage = 2; syncUI(); });
+
+      speedBtns.forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          state.speed = parseFloat(btn.getAttribute('data-speed')) || 1.0;
+          speedBtns.forEach(function (b) { b.classList.toggle('active', b === btn); });
+        });
+      });
+
+      btnMoreCtrl.addEventListener('click', function () {
+        const expanded = controlBar.classList.toggle('mobile-expanded');
+        btnMoreCtrl.classList.toggle('open', expanded);
+        btnMoreCtrl.setAttribute('aria-expanded', String(expanded));
+        resizeCanvas();
+      });
+
+      btnFullscreen.addEventListener('click', function () {
+        const docEl = document.documentElement;
+        if (!document.fullscreenElement) {
+          if (docEl.requestFullscreen) docEl.requestFullscreen().catch(function () { showToast('目前瀏覽器環境不支援全螢幕模式', true); });
+          else showToast('目前瀏覽器環境不支援全螢幕模式', true);
+        } else if (document.exitFullscreen) document.exitFullscreen().catch(function () {});
+      });
+
+      let mediaRecorder = null, recordedChunks = [];
+      function stopRecording() {
+        if (mediaRecorder && mediaRecorder.state !== 'inactive') mediaRecorder.stop();
+        state.isRecording = false;
+        recBadge.classList.remove('active'); btnRecord.classList.remove('recording'); btnRecord.textContent = '錄製影片 (WebM)';
+      }
+
+      btnRecord.addEventListener('click', function () {
+        if (state.isRecording) { stopRecording(); return; }
+        if (typeof MediaRecorder === 'undefined' || !canvas.captureStream) {
+          showToast('此瀏覽器不支援畫布錄製，建議使用桌面版 Chrome 或 Edge', true); return;
+        }
+        try {
+          const stream = canvas.captureStream(30);
+          const mime = MediaRecorder.isTypeSupported('video/webm;codecs=vp9') ? 'video/webm;codecs=vp9' : (MediaRecorder.isTypeSupported('video/webm') ? 'video/webm' : '');
+          mediaRecorder = mime ? new MediaRecorder(stream, { mimeType: mime }) : new MediaRecorder(stream);
+          recordedChunks = [];
+          mediaRecorder.ondataavailable = function (ev) { if (ev.data && ev.data.size > 0) recordedChunks.push(ev.data); };
+          mediaRecorder.onstop = function () {
+            if (!recordedChunks.length) return;
+            const url = URL.createObjectURL(new Blob(recordedChunks, { type: 'video/webm' }));
+            const a = document.createElement('a'); a.href = url; a.download = '幾何例題1.13_三角形周長最小值.webm';
+            document.body.appendChild(a); a.click(); document.body.removeChild(a);
+            setTimeout(function () { URL.revokeObjectURL(url); }, 2000);
+            showToast('錄製完成，已開始下載 WebM 影片');
+          };
+          state.animTime = 0; state.stage = 1; state.isPlaying = true; state.isRecording = true;
+          recBadge.classList.add('active'); btnRecord.classList.add('recording'); btnRecord.textContent = '停止錄製';
+          syncUI(); mediaRecorder.start();
+        } catch (_) { showToast('無法啟動錄影功能，請改用本機 Chrome 或 Edge 開啟', true); }
+      });
+
+      function drawScene() {
+        const fs = view.fontScale;
+        const labelFont = `italic 700 ${Math.round(23 * fs)}px Georgia, "Times New Roman", serif`;
+        const numFont = `700 ${Math.round(16 * fs)}px Georgia, "Times New Roman", serif`;
+        const subFont = `700 ${Math.round(14 * fs)}px "Noto Sans TC", "Microsoft JhengHei", sans-serif`;
+
+        ctx.save();
+        ctx.scale(view.dpr, view.dpr);
+        ctx.clearRect(0, 0, view.cssW, view.cssH);
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(0, 0, view.cssW, view.cssH);
+
+        const pM = getM(state.rM), pN = getN(state.rN);
+        const perim = dist(PT_P, pM) + dist(pM, pN) + dist(pN, PT_P);
+        const opt = isOptimal();
+
+        const sO = toScreen(PT_O), sA = toScreen(PT_A_END), sB = toScreen(PT_B_END);
+        const sP = toScreen(PT_P), sP1 = toScreen(PT_P1), sP2 = toScreen(PT_P2);
+        const sM = toScreen(pM), sN = toScreen(pN);
+
+        // 1. 淡格線與直角坐標軸
+        ctx.save();
+        ctx.strokeStyle = '#e2e8f0';
+        ctx.lineWidth = 1;
+        for (let gx = -1; gx <= 6; gx++) {
+          const pTop = toScreen({ x: gx, y: 5.5 }), pBot = toScreen({ x: gx, y: -3.5 });
+          ctx.beginPath(); ctx.moveTo(pTop.x, pTop.y); ctx.lineTo(pBot.x, pBot.y); ctx.stroke();
+        }
+        for (let gy = -3; gy <= 5; gy++) {
+          const pL = toScreen({ x: -1, y: gy }), pR = toScreen({ x: 6, y: gy });
+          ctx.beginPath(); ctx.moveTo(pL.x, pL.y); ctx.lineTo(pR.x, pR.y); ctx.stroke();
+        }
+        ctx.strokeStyle = '#94a3b8';
+        ctx.lineWidth = 1.6;
+        const yTop = toScreen({ x: 0, y: 5.6 }), yBot = toScreen({ x: 0, y: -3.4 });
+        const xLeft = toScreen({ x: -1, y: 0 }), xRight = toScreen({ x: 6.1, y: 0 });
+        ctx.beginPath();
+        ctx.moveTo(yBot.x, yBot.y); ctx.lineTo(yTop.x, yTop.y);
+        ctx.moveTo(xLeft.x, xLeft.y); ctx.lineTo(xRight.x, xRight.y);
+        ctx.stroke();
+        drawLabelWithHalo('x', xRight.x + 12 * fs, xRight.y, { font: `italic 700 ${Math.round(16 * fs)}px Georgia, serif`, color: '#64748b' });
+        drawLabelWithHalo('y', yTop.x, yTop.y - 12 * fs, { font: `italic 700 ${Math.round(16 * fs)}px Georgia, serif`, color: '#64748b' });
+        ctx.restore();
+
+        // 2. 射線 OA 與 OB（夾角 60°）
+        ctx.save();
+        ctx.strokeStyle = '#0f172a';
+        ctx.lineWidth = 2.8;
+        ctx.beginPath();
+        ctx.moveTo(sO.x, sO.y); ctx.lineTo(sA.x, sA.y);
+        ctx.moveTo(sO.x, sO.y); ctx.lineTo(sB.x, sB.y);
+        ctx.stroke();
+
+        ctx.strokeStyle = '#64748b'; ctx.lineWidth = 1.6;
+        ctx.beginPath(); ctx.arc(sO.x, sO.y, 28 * fs, -Math.PI / 3, 0); ctx.stroke();
+        drawLabelWithHalo('60°', sO.x + 38 * fs, sO.y - 18 * fs, { font: `700 ${Math.round(13 * fs)}px Georgia, serif`, color: '#475569' });
+        ctx.restore();
+
+        // 3. 輔助線二：頂角 120° 等腰 △P1OP2（OP1 = OP2 = OP = 5）
+        if (state.triAlpha > 0.01) {
+          ctx.save();
+          ctx.globalAlpha = state.triAlpha;
+
+          ctx.fillStyle = 'rgba(254, 226, 226, 0.34)';
+          ctx.beginPath();
+          ctx.moveTo(sO.x, sO.y); ctx.lineTo(sP1.x, sP1.y); ctx.lineTo(sP2.x, sP2.y); ctx.closePath();
+          ctx.fill();
+
+          ctx.strokeStyle = '#0f766e';
+          ctx.lineWidth = 2.2;
+          ctx.beginPath();
+          ctx.moveTo(sO.x, sO.y); ctx.lineTo(sP1.x, sP1.y);
+          ctx.moveTo(sO.x, sO.y); ctx.lineTo(sP2.x, sP2.y);
+          ctx.stroke();
+
+          ctx.strokeStyle = '#94a3b8'; ctx.lineWidth = 1.5; ctx.setLineDash([4, 4]);
+          ctx.beginPath(); ctx.moveTo(sO.x, sO.y); ctx.lineTo(sP.x, sP.y); ctx.stroke();
+          ctx.setLineDash([]);
+
+          drawLabelWithHalo('5', (sO.x + sP1.x) * 0.5 - 14 * fs, (sO.y + sP1.y) * 0.5, { font: numFont, color: '#0f766e' });
+          drawLabelWithHalo('5', (sO.x + sP2.x) * 0.5 - 12 * fs, (sO.y + sP2.y) * 0.5 + 16 * fs, { font: numFont, color: '#0f766e' });
+
+          // 最短直線 P1P2 = 5√3
+          ctx.strokeStyle = opt ? '#dc2626' : 'rgba(220, 38, 38, 0.72)';
+          ctx.lineWidth = opt ? 3.2 : 2.2;
+          ctx.setLineDash(opt ? [] : [8, 6]);
+          ctx.beginPath(); ctx.moveTo(sP1.x, sP1.y); ctx.lineTo(sP2.x, sP2.y); ctx.stroke();
+          ctx.setLineDash([]);
+          drawLabelWithHalo('5√3', (sP1.x + sP2.x) * 0.5 - 24 * fs, (sP1.y + sP2.y) * 0.5 + 16 * fs, { font: numFont, color: '#dc2626' });
+          ctx.restore();
+        }
+
+        // 4. 輔助線一：雙對稱點 P1、P2 與折線 P1M = PM、P2N = PN
+        if (state.symAlpha > 0.01) {
+          ctx.save();
+          ctx.globalAlpha = state.symAlpha;
+
+          ctx.strokeStyle = '#64748b'; ctx.lineWidth = 1.5; ctx.setLineDash([6, 5]);
+          ctx.beginPath();
+          ctx.moveTo(sP.x, sP.y); ctx.lineTo(sP1.x, sP1.y);
+          ctx.moveTo(sP.x, sP.y); ctx.lineTo(sP2.x, sP2.y);
+          ctx.stroke(); ctx.setLineDash([]);
+
+          ctx.strokeStyle = '#0f766e'; ctx.lineWidth = 2.6; ctx.setLineDash([7, 4]);
+          ctx.beginPath();
+          ctx.moveTo(sP1.x, sP1.y); ctx.lineTo(sM.x, sM.y);
+          ctx.moveTo(sP2.x, sP2.y); ctx.lineTo(sN.x, sN.y);
+          ctx.stroke(); ctx.setLineDash([]);
+
+          [{ s: sP1, t: 'P₁', dx: -20 * fs, dy: -12 * fs }, { s: sP2, t: 'P₂(4, -3)', dx: 48 * fs, dy: 8 * fs }].forEach(function (pt) {
+            ctx.fillStyle = '#ffffff'; ctx.strokeStyle = '#dc2626'; ctx.lineWidth = 2.6;
+            ctx.beginPath(); ctx.arc(pt.s.x, pt.s.y, 5.8 * fs, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+            drawLabelWithHalo(pt.t, pt.s.x + pt.dx, pt.s.y + pt.dy, { font: pt.t === 'P₁' ? labelFont : numFont, color: '#dc2626' });
+          });
+          ctx.restore();
+        }
+
+        // 5. △PMN 本體
+        ctx.save();
+        ctx.fillStyle = opt ? 'rgba(220, 38, 38, 0.10)' : 'rgba(29, 78, 216, 0.08)';
+        ctx.beginPath();
+        ctx.moveTo(sP.x, sP.y); ctx.lineTo(sM.x, sM.y); ctx.lineTo(sN.x, sN.y); ctx.closePath();
+        ctx.fill();
+        ctx.strokeStyle = opt ? '#dc2626' : '#1d4ed8';
+        ctx.lineWidth = 3.0; ctx.lineJoin = 'round';
+        ctx.stroke();
+        ctx.restore();
+
+        // 6. 固定點 O, A, B, P
+        drawLabelWithHalo('O', sO.x - 16 * fs, sO.y + 18 * fs, { font: labelFont, color: '#0f172a' });
+        drawLabelWithHalo('A', sA.x + 14 * fs, sA.y - 10 * fs, { font: labelFont, color: '#0f172a' });
+        drawLabelWithHalo('B', sB.x, sB.y + 20 * fs, { font: labelFont, color: '#0f172a' });
+
+        ctx.fillStyle = '#0f172a';
+        ctx.beginPath(); ctx.arc(sP.x, sP.y, 5 * fs, 0, Math.PI * 2); ctx.fill();
+        drawLabelWithHalo('P(4, 3)', sP.x + 42 * fs, sP.y - 6 * fs, { font: numFont, color: '#0f172a' });
+
+        // 7. 可拖曳動點 M、N
+        const pulse = 0.5 + 0.5 * Math.sin(state.pulseTime * 3.8);
+        [
+          { s: sM, name: 'M', dx: -20 * fs, dy: -10 * fs, col: opt ? '#dc2626' : '#1d4ed8' },
+          { s: sN, name: 'N', dx: 0, dy: 24 * fs, col: opt ? '#dc2626' : '#0f766e' }
+        ].forEach(function (pt) {
+          ctx.save();
+          ctx.fillStyle = opt
+            ? `rgba(220, 38, 38, ${(0.14 + 0.14 * pulse).toFixed(3)})`
+            : `rgba(29, 78, 216, ${(0.14 + 0.14 * pulse).toFixed(3)})`;
+          ctx.beginPath(); ctx.arc(pt.s.x, pt.s.y, (12 + 5 * pulse) * fs, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = '#ffffff'; ctx.strokeStyle = pt.col; ctx.lineWidth = 3;
+          ctx.beginPath(); ctx.arc(pt.s.x, pt.s.y, 7.2 * fs, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+          ctx.fillStyle = pt.col;
+          ctx.beginPath(); ctx.arc(pt.s.x, pt.s.y, 3.8 * fs, 0, Math.PI * 2); ctx.fill();
+          drawLabelWithHalo(pt.name, pt.s.x + pt.dx, pt.s.y + pt.dy, { font: labelFont, color: pt.col });
+          ctx.restore();
+        });
+
+        // 8. 右上角 HUD 面板
+        if (state.hudAlpha > 0.01) {
+          const r = view.hudRect;
+          ctx.save();
+          ctx.globalAlpha = state.hudAlpha;
+          ctx.shadowColor = 'rgba(15, 23, 42, 0.12)';
+          ctx.shadowBlur = 16; ctx.shadowOffsetY = 4;
+          drawRoundedRectPath(r.x, r.y, r.w, r.h, 14);
+          ctx.fillStyle = 'rgba(255, 255, 255, 0.96)'; ctx.fill();
+          ctx.shadowColor = 'transparent';
+          ctx.lineWidth = 1.6; ctx.strokeStyle = '#cbd5e1'; ctx.stroke();
+
+          const px = r.x + Math.round(16 * fs);
+          let cy = r.y + Math.round(25 * fs);
+          ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+          ctx.font = `700 ${Math.round(14 * fs)}px "Noto Sans TC", sans-serif`;
+          ctx.fillStyle = '#475569';
+          ctx.fillText('即時周長追蹤（對稱拉直）', px, cy);
+
+          cy += Math.round(30 * fs);
+          ctx.font = `700 ${Math.round(19 * fs)}px Georgia, serif`;
+          ctx.fillStyle = opt ? '#dc2626' : '#0f172a';
+          ctx.fillText(`△PMN 周長 = ${perim.toFixed(2)}`, px, cy);
+
+          cy += Math.round(28 * fs);
+          ctx.font = `600 ${Math.round(13.5 * fs)}px "Noto Sans TC", sans-serif`;
+          ctx.fillStyle = '#334155';
+          ctx.fillText('OP₁ = OP₂ = OP = √(4² + 3²) = 5', px, cy);
+
+          cy += Math.round(26 * fs);
+          ctx.fillStyle = '#0f766e';
+          ctx.fillText('∠P₁OP₂ = 2 × 60° = 120°', px, cy);
+
+          cy += Math.round(27 * fs);
+          ctx.font = `700 ${Math.round(14 * fs)}px "Noto Sans TC", sans-serif`;
+          ctx.fillStyle = '#dc2626';
+          ctx.fillText(`最小值 P₁P₂ = 5√3 ≈ ${MIN_VAL.toFixed(2)}`, px, cy);
+          ctx.restore();
+        }
+
+        // 9. 底部結論條
+        if (state.conclusionAlpha > 0.01) {
+          const text = '將軍飲馬結論：作 P 關於 OA、OB 的對稱點 P₁、P₂，得 120° 等腰 △P₁OP₂（腰長 5），周長最小值 = 5√3';
+          ctx.save();
+          ctx.globalAlpha = state.conclusionAlpha;
+          ctx.font = subFont;
+          const tw = Math.min(view.cssW - 28, ctx.measureText(text).width + Math.round(34 * fs));
+          const bh = Math.round(40 * fs);
+          const bx = (view.cssW - tw) * 0.5, by = view.cssH - bh - Math.round(12 * fs);
+          drawRoundedRectPath(bx, by, tw, bh, 12);
+          ctx.fillStyle = 'rgba(254, 242, 242, 0.97)'; ctx.fill();
+          ctx.lineWidth = 2.2; ctx.strokeStyle = '#dc2626'; ctx.stroke();
+          ctx.fillStyle = '#991b1b'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+          ctx.fillText(text, view.cssW * 0.5, by + bh * 0.5, tw - 16);
+          ctx.restore();
+        }
+
+        ctx.restore();
+      }
+
+      let lastTs = 0;
+      function tick(ts) {
+        if (!lastTs) lastTs = ts;
+        const dt = Math.min(0.05, (ts - lastTs) / 1000);
+        lastTs = ts;
+        state.pulseTime += dt;
+
+        if (state.isPlaying) {
+          state.animTime += dt * state.speed;
+          if (state.animTime >= STAGE2_END) {
+            state.animTime = STAGE2_END; state.isPlaying = false;
+            if (state.isRecording) stopRecording();
+          }
+          const tl = evalTimeline(state.animTime);
+          state.stage = tl.stage; state.rM = tl.rM; state.rN = tl.rN;
+          state.showSym = tl.sym; state.showTri = tl.tri; state.showHud = tl.hud;
+          if (tl.banner) state.conclusionAlpha = Math.min(1, state.conclusionAlpha + dt * 2.5);
+          syncUI();
+        }
+
+        const fade = Math.min(1, dt * 4.2);
+        state.symAlpha += ((state.showSym ? 1 : 0) - state.symAlpha) * fade;
+        state.triAlpha += ((state.showTri ? 1 : 0) - state.triAlpha) * fade;
+        state.hudAlpha += ((state.showHud ? 1 : 0) - state.hudAlpha) * fade;
+        if (!state.isPlaying && !state.showSym && !state.showTri) state.conclusionAlpha = Math.max(0, state.conclusionAlpha - fade);
+
+        drawScene();
+        requestAnimationFrame(tick);
+      }
+
+      window.addEventListener('resize', resizeCanvas);
+      window.addEventListener('orientationchange', function () { setTimeout(resizeCanvas, 150); });
+      resizeCanvas(); syncUI(); requestAnimationFrame(tick);
+    })();
+  </script>
+</body>
+</html>
