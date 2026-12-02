@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>幾何互動教學動畫目錄（電子白板版）</title>
+  <style>
+    :root {
+      --bg: #f8fafc;
+      --surface: #ffffff;
+      --ink: #0f172a;
+      --muted: #475569;
+      --border: #cbd5e1;
+      --blue: #1d4ed8;
+      --blue-soft: #eff6ff;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+    body {
+      min-height: 100dvh;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      padding: 20px clamp(14px, 3vw, 36px) 40px;
+    }
+    .wrap { max-width: 1240px; margin: 0 auto; }
+    header {
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+      gap: 14px; margin-bottom: 22px; padding-bottom: 16px; border-bottom: 2px solid var(--border);
+    }
+    h1 { font-size: clamp(1.35rem, 2.4vw, 1.9rem); font-weight: 800; letter-spacing: 0.01em; }
+    .sub { font-size: 0.96rem; color: var(--muted); margin-top: 4px; }
+    .tabs { display: inline-flex; flex-wrap: wrap; gap: 8px; }
+    .tab-btn {
+      min-height: 48px; padding: 8px 18px; border-radius: 10px;
+      border: 1.5px solid #94a3b8; background: #ffffff; color: var(--ink);
+      font-family: inherit; font-size: 0.98rem; font-weight: 700; cursor: pointer;
+      transition: all 0.14s ease;
+    }
+    .tab-btn.active { background: var(--blue); border-color: var(--blue); color: #ffffff; }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(310px, 1fr));
+      gap: 14px;
+    }
+    .card {
+      display: flex; flex-direction: column; gap: 8px;
+      padding: 16px 18px; border-radius: 14px;
+      background: var(--surface); border: 1.5px solid var(--border);
+      text-decoration: none; color: inherit;
+      box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
+      transition: transform 0.12s ease, border-color 0.14s ease, box-shadow 0.14s ease;
+    }
+    .card:hover {
+      transform: translateY(-2px);
+      border-color: var(--blue);
+      box-shadow: 0 8px 20px rgba(29, 78, 216, 0.10);
+    }
+    .card.hidden { display: none; }
+    .card-top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px; }
+    .problem-badge {
+      display: inline-block; background: var(--ink); color: #ffffff;
+      padding: 3px 10px; border-radius: 6px; font-size: 0.88rem; font-weight: 700;
+    }
+    .method-pill {
+      display: inline-block; background: var(--blue-soft); color: var(--blue);
+      border: 1px solid #bfdbfe; padding: 2px 9px; border-radius: 999px;
+      font-size: 0.8rem; font-weight: 700;
+    }
+    .card-title { font-size: 1.08rem; font-weight: 800; color: var(--ink); }
+    .card-desc { font-size: 0.92rem; color: var(--muted); line-height: 1.45; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div>
+        <h1>幾何動態教學演示目錄</h1>
+        <div class="sub">點擊任一題目卡片即可開啟教室白板互動動畫（共 16 題）</div>
+      </div>
+      <div class="tabs" role="group" aria-label="章節篩選">
+        <button class="tab-btn active" data-filter="all" type="button">全部（16）</button>
+        <button class="tab-btn" data-filter="g1" type="button">幾何 1（12）</button>
+        <button class="tab-btn" data-filter="g2" type="button">幾何 2（4）</button>
+      </div>
+    </header>
+    <main class="grid" id="cardGrid">
+      <a class="card" data-group="g1" href="g1_1-18.html">
+        <div class="card-top">
+          <span class="problem-badge">幾何1 例題 1.18</span>
+          <span class="method-pill">外接圓與切線極值</span>
+        </div>
+        <div class="card-title">求 BC / CD 最大值</div>
+        <div class="card-desc">∠ABD = 90°、∠CAD = 45°，求 BC/CD 最大值</div>
+      </a>
+      <a class="card" data-group="g1" href="g1_1-19.html">
+        <div class="card-top">
+          <span class="problem-badge">幾何1 例題 1.19</span>
+          <span class="method-pill">平移定向量與三點共線</span>
+        </div>
+        <div class="card-title">求 AF + EC 最小值</div>
+        <div class="card-desc">長方形 8×4 中 EF ⊥ AC，求 AF + EC 最小值</div>
+      </a>
+      <a class="card" data-group="g1" href="g1_1-20.html">
+        <div class="card-top">
+          <span class="problem-badge">幾何1 例題 1.20</span>
+          <span class="method-pill">定點 R 與 SAS 全等</span>
+        </div>
+        <div class="card-title">求 PB + QC 最小值</div>
+        <div class="card-desc">邊長 8 正方形圓弧上動點 Q、AP = 2，求 PB + QC 最小值</div>
+      </a>
+      <a class="card" data-group="g1" href="g1_1-21.html">
+        <div class="card-top">
+          <span class="problem-badge">幾何1 例題 1.21</span>
+          <span class="method-pill">等積定點 P、垂足 H 與半圓軌跡</span>
+        </div>
+        <div class="card-title">求 OC 最大值</div>
+        <div class="card-desc">直角 △ABC 面積恆為 12、A(0,4)，求 OC 最大值</div>
+      </a>
+      <a class="card" data-group="g1" href="g1_1-22.html">
+        <div class="card-top">
+          <span class="problem-badge">幾何1 例題 1.22</span>
+          <span class="method-pill">斜邊中點 P 與三角不等式</span>
+        </div>
+        <div class="card-title">求 OC 最大值（菱形）</div>
+        <div class="card-desc">邊長 2 菱形沿兩軸滑動、∠BAD = 60°，求 OC 最大值</div>
+      </a>
+      <a class="card" data-group="g1" href="g1_1-23.html">
+        <div class="card-top">
+          <span class="problem-badge">幾何1 例題 1.23</span>
+          <span class="method-pill">斜邊中點 P 與三角不等式</span>
+        </div>
+        <div class="card-title">求 OC 最大值（直角△）</div>
+        <div class="card-desc">BA = 4、BC = 2、∠ABC = 90° 沿兩軸滑動，求 OC 最大值</div>
+      </a>
+      <a class="card" data-group="g1" href="g1_1-23s.html">
+        <div class="card-top">
+          <span class="problem-badge">幾何1 例題 1.23 補充</span>
+          <span class="method-pill">四點共圓定角 30° 與雙色折返</span>
+        </div>
+        <div class="card-title">半圓鐵片滑動路徑長</div>
+        <div class="card-desc">直徑 12 半圓鐵片沿牆角滑動、∠QSA = 60°，求 A 點路徑長</div>
+      </a>
+      <a class="card" data-group="g1" href="g1_1-24.html">
+        <div class="card-top">
+          <span class="problem-badge">幾何1 例題 1.24</span>
+          <span class="method-pill">△AEF 外接圓 (R=1) 與共線</span>
+        </div>
+        <div class="card-title">求 AD 最大值</div>
+        <div class="card-desc">兩等腰直角三角形滑動、DF = 2，求 AD 最大值</div>
+      </a>
+      <a class="card" data-group="g1" href="g1_1-25.html">
+        <div class="card-top">
+          <span class="problem-badge">幾何1 例題 1.25</span>
+          <span class="method-pill">△ABC 逆時針旋轉 0°→90°（可手動拉）</span>
+        </div>
+        <div class="card-title">求 BC + ED 最小值</div>
+        <div class="card-desc">AE = 3、AB = 4、等腰直角 △ACD 斜邊 4，求 BC + ED 最小值</div>
+      </a>
+      <a class="card" data-group="g1" href="g1_1-26.html">
+        <div class="card-top">
+          <span class="problem-badge">幾何1 例題 1.26</span>
+          <span class="method-pill">補平行四邊形與 SAS 全等</span>
+        </div>
+        <div class="card-title">證明 DE ≥ BC / 2</div>
+        <div class="card-desc">等腰 △ABC 中 AE = BD，求證 DE 最小值為 BC / 2</div>
+      </a>
+      <a class="card" data-group="g1" href="g1_1-26s1.html">
+        <div class="card-top">
+          <span class="problem-badge">幾何1 例題 1.26 補充 1</span>
+          <span class="method-pill">平行線 ASA 割補全等</span>
+        </div>
+        <div class="card-title">過定點 P 截最小面積（證明）</div>
+        <div class="card-desc">過 ∠MAN 內定點 P 截兩邊於 B、C，說明中點時面積最小</div>
+      </a>
+      <a class="card" data-group="g1" href="g1_1-26s2.html">
+        <div class="card-top">
+          <span class="problem-badge">幾何1 例題 1.26 補充 2</span>
+          <span class="method-pill">中位線與 ASA 割補（最小面積 24）</span>
+        </div>
+        <div class="card-title">直角內定點 P 截最小面積</div>
+        <div class="card-desc">∠MAN = 90°、P 距兩邊 3 與 4，求 △ABC 最小面積</div>
+      </a>
+      <a class="card" data-group="g2" href="g2_1-3.html">
+        <div class="card-top">
+          <span class="problem-badge">幾何2 例題 1.3</span>
+          <span class="method-pill">AC ∥ GE 等積變形</span>
+        </div>
+        <div class="card-title">兩正方形等積求邊長</div>
+        <div class="card-desc">△AEG 面積為 18，求正方形 CEFG 邊長</div>
+      </a>
+      <a class="card" data-group="g2" href="g2_1-3s1.html">
+        <div class="card-top">
+          <span class="problem-badge">幾何2 例題 1.3 補充 1</span>
+          <span class="method-pill">CF ∥ BD 等積變形（= 1/2 a²）</span>
+        </div>
+        <div class="card-title">兩正方形等積求 △BDF</div>
+        <div class="card-desc">邊長分別為 a、b 之兩正方形，求 △BDF 面積</div>
+      </a>
+      <a class="card" data-group="g2" href="g2_1-3s2.html">
+        <div class="card-top">
+          <span class="problem-badge">幾何2 例題 1.3 補充 2</span>
+          <span class="method-pill">相似求 b = 6、等積與 5/3 比例放大</span>
+        </div>
+        <div class="card-title">三正方形求 △BDI（比例放大）</div>
+        <div class="card-desc">BC = 9、EH = 4 且 D、F、I 共線，求 △BDI 面積</div>
+      </a>
+      <a class="card" data-group="g2" href="g2_1-3s3.html">
+        <div class="card-top">
+          <span class="problem-badge">幾何2 例題 1.3 補充 3</span>
+          <span class="method-pill">EI ∥ BD 一步等積變形 △BDE = 67.5</span>
+        </div>
+        <div class="card-title">三正方形求 △BDI（一步等積）</div>
+        <div class="card-desc">BC = 9、EH = 4 且 D、F、I 共線，求 △BDI 面積</div>
+      </a>
+    </main>
+  </div>
+  <script>
+    (function () {
+      "use strict";
+      const tabs = document.querySelectorAll(".tab-btn");
+      const cards = document.querySelectorAll(".card");
+      tabs.forEach((btn) => {
+        btn.addEventListener("click", () => {
+          tabs.forEach((b) => b.classList.remove("active"));
+          btn.classList.add("active");
+          const filter = btn.dataset.filter;
+          cards.forEach((c) => {
+            c.classList.toggle("hidden", filter !== "all" && c.dataset.group !== filter);
+          });
+        });
+      });
+    })();
+  </script>
+</body>
+</html>

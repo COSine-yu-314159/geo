@@ -1,0 +1,1566 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>例題 1.18 幾何動態演示：求 BC / CD 的最大值（觸控白板版）</title>
+  <style>
+    /* =========================================================
+     * 教室白板與平板專用：高對比、防誤觸、滿版佈局樣式
+     * ========================================================= */
+    :root {
+      --bg-canvas: #ffffff;
+      --bg-bar: #f8fafc;
+      --ink-primary: #0f172a;
+      --ink-secondary: #334155;
+      --border-color: #cbd5e1;
+      --blue-primary: #1d4ed8;
+      --blue-hover: #1e40af;
+      --blue-soft: #eff6ff;
+      --red-primary: #dc2626;
+      --red-hover: #b91c1c;
+      --red-soft: #fef2f2;
+      --teal-primary: #0f766e;
+      --radius-md: 12px;
+      --radius-sm: 10px;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html,
+    body {
+      width: 100%;
+      height: 100%;
+      height: 100dvh;
+      overflow: hidden;
+      overscroll-behavior: none;
+      touch-action: none;
+      user-select: none;
+      -webkit-user-select: none;
+      background-color: var(--bg-canvas);
+      color: var(--ink-primary);
+      font-family: "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+
+    /* 主容器：上標題列 + 中央佔 80% 以上之畫布 + 底部大按鈕控制列 */
+    .app-shell {
+      display: flex;
+      flex-direction: column;
+      width: 100%;
+      height: 100%;
+      background: var(--bg-canvas);
+    }
+
+    /* 精簡頂部題目列 */
+    .top-bar {
+      flex: 0 0 auto;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px 16px;
+      padding: 10px 18px;
+      background: var(--bg-bar);
+      border-bottom: 1.5px solid var(--border-color);
+    }
+
+    .problem-text {
+      font-size: clamp(0.95rem, 1.55vw, 1.25rem);
+      font-weight: 700;
+      color: var(--ink-primary);
+      letter-spacing: 0.01em;
+    }
+
+    .math-it {
+      font-family: Georgia, "Times New Roman", serif;
+      font-style: italic;
+      font-weight: 700;
+    }
+
+    .stage-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 14px;
+      border-radius: 999px;
+      font-size: clamp(0.82rem, 1.1vw, 0.98rem);
+      font-weight: 700;
+      white-space: nowrap;
+      border: 1.5px solid #cbd5e1;
+      background: #f1f5f9;
+      color: #334155;
+      transition: background-color 0.2s, color 0.2s, border-color 0.2s;
+    }
+
+    .stage-pill.stage-2 {
+      background: var(--blue-soft);
+      color: var(--blue-primary);
+      border-color: #93c5fd;
+    }
+
+    .stage-pill.stage-tangent {
+      background: var(--red-soft);
+      color: var(--red-primary);
+      border-color: #fca5a5;
+    }
+
+    /* 中央滿版幾何畫布區（佔畫面 80% 以上） */
+    .stage-area {
+      position: relative;
+      flex: 1 1 auto;
+      min-height: 0;
+      width: 100%;
+      background: #ffffff;
+      touch-action: none;
+      overflow: hidden;
+    }
+
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      touch-action: none;
+      cursor: grab;
+    }
+
+    canvas.dragging {
+      cursor: grabbing;
+    }
+
+    /* 左上角錄影中浮動指示（不寫入錄影畫布內） */
+    .rec-badge {
+      position: absolute;
+      top: 14px;
+      left: 16px;
+      display: none;
+      align-items: center;
+      gap: 10px;
+      padding: 8px 16px;
+      border-radius: 999px;
+      background: rgba(15, 23, 42, 0.9);
+      color: #ffffff;
+      font-size: 0.95rem;
+      font-weight: 700;
+      pointer-events: none;
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.2);
+      z-index: 10;
+    }
+
+    .rec-badge.active {
+      display: inline-flex;
+    }
+
+    .rec-dot {
+      width: 11px;
+      height: 11px;
+      border-radius: 50%;
+      background: #ef4444;
+      animation: recPulse 1s infinite ease-in-out;
+    }
+
+    @keyframes recPulse {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.3; transform: scale(0.82); }
+    }
+
+    /* 非侵入式浮動通知（取代 alert） */
+    .toast {
+      position: absolute;
+      top: 14px;
+      left: 50%;
+      transform: translateX(-50%) translateY(-10px);
+      opacity: 0;
+      pointer-events: none;
+      padding: 10px 20px;
+      border-radius: var(--radius-md);
+      background: rgba(15, 23, 42, 0.92);
+      color: #ffffff;
+      font-size: 0.95rem;
+      font-weight: 600;
+      box-shadow: 0 8px 24px rgba(15, 23, 42, 0.25);
+      transition: opacity 0.22s ease, transform 0.22s ease;
+      z-index: 20;
+      max-width: 90%;
+      text-align: center;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    .toast.error {
+      background: rgba(185, 28, 28, 0.95);
+    }
+
+    /* 底部大尺寸觸控控制列 */
+    .control-bar {
+      flex: 0 0 auto;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      padding: 10px 14px calc(10px + env(safe-area-inset-bottom, 0px));
+      background: var(--bg-bar);
+      border-top: 1.5px solid var(--border-color);
+    }
+
+    .control-group {
+      display: inline-flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+    }
+
+    .divider {
+      width: 1.5px;
+      height: 30px;
+      background: #cbd5e1;
+      margin: 0 2px;
+    }
+
+    /* 通用大觸控按鈕（最小高度 48px） */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      min-height: 48px;
+      padding: 8px 16px;
+      border-radius: var(--radius-sm);
+      border: 1.5px solid #94a3b8;
+      background: #ffffff;
+      color: var(--ink-primary);
+      font-family: inherit;
+      font-size: 0.96rem;
+      font-weight: 700;
+      cursor: pointer;
+      touch-action: manipulation;
+      transition: background-color 0.14s, border-color 0.14s, transform 0.08s;
+      white-space: nowrap;
+    }
+
+    .btn:active:not(:disabled) {
+      transform: scale(0.97);
+    }
+
+    .btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    .btn-primary {
+      background: var(--blue-primary);
+      border-color: var(--blue-primary);
+      color: #ffffff;
+    }
+
+    .btn-primary:hover:not(:disabled) {
+      background: var(--blue-hover);
+      border-color: var(--blue-hover);
+    }
+
+    .btn-tangent {
+      background: var(--red-soft);
+      border-color: #f87171;
+      color: var(--red-primary);
+    }
+
+    .btn-tangent:hover:not(:disabled) {
+      background: #fee2e2;
+    }
+
+    .btn-record {
+      background: #fff1f2;
+      border-color: #fda4af;
+      color: #be123c;
+    }
+
+    .btn-record.recording {
+      background: var(--red-primary);
+      border-color: var(--red-primary);
+      color: #ffffff;
+    }
+
+    /* 速度選擇器（慢 / 中 / 快） */
+    .segmented {
+      display: inline-flex;
+      border: 1.5px solid #94a3b8;
+      border-radius: var(--radius-sm);
+      overflow: hidden;
+      background: #ffffff;
+      min-height: 48px;
+    }
+
+    .seg-btn {
+      min-width: 48px;
+      min-height: 45px;
+      padding: 0 13px;
+      border: none;
+      background: transparent;
+      color: var(--ink-secondary);
+      font-family: inherit;
+      font-size: 0.95rem;
+      font-weight: 700;
+      cursor: pointer;
+      touch-action: manipulation;
+      transition: background-color 0.14s, color 0.14s;
+    }
+
+    .seg-btn + .seg-btn {
+      border-left: 1.5px solid #cbd5e1;
+    }
+
+    .seg-btn.active {
+      background: var(--ink-primary);
+      color: #ffffff;
+    }
+
+    /* 輔助線獨立開關晶片（Toggle Chips） */
+    .chip {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      min-height: 48px;
+      padding: 8px 14px;
+      border-radius: var(--radius-sm);
+      border: 1.5px solid #94a3b8;
+      background: #ffffff;
+      color: var(--ink-secondary);
+      font-family: inherit;
+      font-size: 0.93rem;
+      font-weight: 700;
+      cursor: pointer;
+      touch-action: manipulation;
+      transition: all 0.14s ease;
+      white-space: nowrap;
+    }
+
+    .chip::before {
+      content: "";
+      width: 11px;
+      height: 11px;
+      border-radius: 50%;
+      border: 2px solid #94a3b8;
+      background: transparent;
+      flex-shrink: 0;
+      transition: all 0.14s ease;
+    }
+
+    .chip.active {
+      background: var(--blue-soft);
+      border-color: var(--blue-primary);
+      color: var(--blue-primary);
+    }
+
+    .chip.active::before {
+      border-color: var(--blue-primary);
+      background: var(--blue-primary);
+    }
+
+    .chip:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    /* 窄平板與手機響應式微調 */
+    @media (max-width: 960px) {
+      .divider {
+        display: none;
+      }
+      .top-bar {
+        padding: 8px 12px;
+      }
+      .control-bar {
+        gap: 7px;
+        padding: 8px 10px calc(8px + env(safe-area-inset-bottom, 0px));
+      }
+      .btn,
+      .chip {
+        padding: 6px 12px;
+        font-size: 0.9rem;
+      }
+    }
+  
+    .back-home-btn {
+      display: inline-flex; align-items: center; justify-content: center;
+      padding: 4px 11px; margin-right: 8px; border-radius: 7px;
+      border: 1.5px solid #94a3b8; background: #ffffff; color: #0f172a;
+      text-decoration: none; font-size: 0.86em; font-weight: 700;
+      vertical-align: baseline; white-space: nowrap;
+      transition: background-color 0.14s, border-color 0.14s;
+    }
+    .back-home-btn:hover { background: #eff6ff; border-color: #1d4ed8; color: #1d4ed8; }
+  </style>
+</head>
+<body>
+  <div class="app-shell" id="appShell">
+    <!-- 頂部題目敘述與階段提示 -->
+    <header class="top-bar">
+      <div class="problem-text">
+        <a class="back-home-btn" href="index.html">← 目錄</a>例題 1.18：在 △<span class="math-it">ABD</span> 中，∠<span class="math-it">ABD</span> = 90°，<span class="math-it">C</span> 在
+        <span class="math-it">BD</span> 上，使得 ∠<span class="math-it">CAD</span> = 45°，求
+        <span class="math-it">BC</span>/<span class="math-it">CD</span> 的最大值。
+      </div>
+      <div id="stagePill" class="stage-pill">階段一：純題目觀察（無輔助線）</div>
+    </header>
+
+    <!-- 滿版高解析幾何畫布區 -->
+    <main class="stage-area" id="stageArea">
+      <canvas id="geoCanvas"></canvas>
+      <div id="recBadge" class="rec-badge">
+        <span class="rec-dot"></span>
+        <span id="recText">錄製中：階段一 → 階段二（完成後自動下載）</span>
+      </div>
+      <div id="toast" class="toast" role="status" aria-live="polite"></div>
+    </main>
+
+    <!-- 底部觸控友善控制列 -->
+    <footer class="control-bar" aria-label="動畫控制列">
+      <div class="control-group">
+        <button id="btnPlayPause" class="btn btn-primary" type="button">暫停</button>
+        <button id="btnReplay" class="btn" type="button">重播兩階段</button>
+        <button id="btnJumpTangent" class="btn btn-tangent" type="button">跳至切線極值</button>
+      </div>
+
+      <div class="divider" aria-hidden="true"></div>
+
+      <!-- 播放速度：慢 / 中 / 快 -->
+      <div class="segmented" role="group" aria-label="播放速度">
+        <button class="seg-btn" data-speed="0.55" type="button">慢</button>
+        <button class="seg-btn active" data-speed="1.0" type="button">中</button>
+        <button class="seg-btn" data-speed="1.65" type="button">快</button>
+      </div>
+
+      <div class="divider" aria-hidden="true"></div>
+
+      <!-- 獨立輔助線開關晶片 -->
+      <div class="control-group" role="group" aria-label="輔助線顯示開關">
+        <button id="chipCircle" class="chip" type="button" aria-pressed="false">外接圓與圓心 O</button>
+        <button id="chipRadius" class="chip" type="button" aria-pressed="false">半徑輔助線</button>
+        <button id="chipHud" class="chip" type="button" aria-pressed="false">數值面板</button>
+      </div>
+
+      <div class="divider" aria-hidden="true"></div>
+
+      <!-- 全螢幕與錄影 -->
+      <div class="control-group">
+        <button id="btnFullscreen" class="btn" type="button">全螢幕</button>
+        <button id="btnRecord" class="btn btn-record" type="button">錄製影片 (WebM)</button>
+      </div>
+    </footer>
+  </div>
+
+  <script>
+    (function () {
+      "use strict";
+
+      /* =========================================================
+       * 1. 精確數學模型常數
+       * ========================================================= */
+      const C_PT = { x: 0, y: 0 };
+      const D_PT = { x: 1, y: 0 };
+      const O_PT = { x: 0.5, y: 0.5 };
+      const RADIUS = Math.SQRT2 / 2; // √2 / 2 ≈ 0.7071067811865476
+
+      const THETA_MIN = 138;       // 上界（度）：接近 (0, 1)，B 在 C 左側
+      const THETA_MAX = 220;       // 下界（度）：接近 (0, 0)，B 在 C 左側
+      const THETA_TANGENT = 180;   // 切線極值角：OA 水平、AB 鉛直、OA ⊥ AB
+
+      const BASE_DEG_PER_SEC = 23; // 預設「中」速：一趟 82° 約 3.56 秒
+      const FADE_IN_SEC = 0.8;     // 階段二輔助線淡入時間
+      const TANGENT_PAUSE_SEC = 2.5;
+      const MAGNETIC_SNAP_DEG = 1.8; // 手動拖曳至 180° ± 1.8° 時磁性吸附
+      const HIT_RADIUS_PX = 54;      // 點 A 觸控感應半徑（≥ 48px CSS 像素）
+
+      /* =========================================================
+       * 2. DOM 元素參照
+       * ========================================================= */
+      const appShell = document.getElementById("appShell");
+      const stageArea = document.getElementById("stageArea");
+      const canvas = document.getElementById("geoCanvas");
+      const ctx = canvas.getContext("2d");
+
+      const stagePill = document.getElementById("stagePill");
+      const recBadge = document.getElementById("recBadge");
+      const toastEl = document.getElementById("toast");
+
+      const btnPlayPause = document.getElementById("btnPlayPause");
+      const btnReplay = document.getElementById("btnReplay");
+      const btnJumpTangent = document.getElementById("btnJumpTangent");
+      const speedBtns = document.querySelectorAll(".seg-btn");
+
+      const chipCircle = document.getElementById("chipCircle");
+      const chipRadius = document.getElementById("chipRadius");
+      const chipHud = document.getElementById("chipHud");
+
+      const btnFullscreen = document.getElementById("btnFullscreen");
+      const btnRecord = document.getElementById("btnRecord");
+
+      /* =========================================================
+       * 3. 應用程式狀態
+       * ========================================================= */
+      const state = {
+        theta: THETA_MIN,
+        direction: 1,            // +1: 138° -> 220°；-1: 220° -> 138°
+        stage: 1,                // 1: 開場無輔助線；2: 輔助線全開
+        isPlaying: true,
+        speed: 1.0,
+        auxAlpha: 0,             // 階段二淡入透明度 [0, 1]
+        showCircle: false,
+        showRadius: false,
+        showHud: false,
+        manualAuxControl: false, // 教師手動點擊開關後接管透明度
+        tangentPauseTimer: 0,
+        tangentHighlight: 0,
+        passedTangentThisSweep: false,
+        // Pointer 拖曳狀態
+        isDragging: false,
+        activePointerId: null,
+        pulsePhase: 0,           // 點 A 提示光圈呼吸動畫相位
+        // 錄影狀態
+        isRecording: false,
+        mediaRecorder: null,
+        recordedChunks: [],
+        recordingEndHold: 0
+      };
+
+      const view = {
+        cssW: 1000,
+        cssH: 650,
+        dpr: 1,
+        scale: 300,
+        originX: 350,
+        originY: 450,
+        fontScale: 1
+      };
+
+      /* =========================================================
+       * 4. 工具函式
+       * ========================================================= */
+      function degToRad(deg) {
+        return (deg * Math.PI) / 180;
+      }
+
+      function computeGeometry(thetaDeg) {
+        const rad = degToRad(thetaDeg);
+        const A = {
+          x: O_PT.x + RADIUS * Math.cos(rad),
+          y: O_PT.y + RADIUS * Math.sin(rad)
+        };
+        const B = { x: A.x, y: 0 };
+        const bc = Math.max(0, C_PT.x - B.x);
+        const bd = D_PT.x - B.x;
+        return { A, B, C: C_PT, D: D_PT, O: O_PT, bc, cd: 1, bd, ratio: bc };
+      }
+
+      function toCanvas(pt) {
+        return {
+          x: view.originX + pt.x * view.scale,
+          y: view.originY - pt.y * view.scale
+        };
+      }
+
+      function toWorld(cx, cy) {
+        return {
+          x: (cx - view.originX) / view.scale,
+          y: (view.originY - cy) / view.scale
+        };
+      }
+
+      function showToast(message, isError = false) {
+        toastEl.textContent = message;
+        toastEl.classList.toggle("error", isError);
+        toastEl.classList.add("show");
+        clearTimeout(showToast._tid);
+        showToast._tid = setTimeout(() => {
+          toastEl.classList.remove("show");
+        }, 4000);
+      }
+
+      /* =========================================================
+       * 5. HiDPI 響應式畫布與嚴格 1:1 比例計算
+       * ========================================================= */
+      function resizeCanvas() {
+        const rect = stageArea.getBoundingClientRect();
+        view.cssW = Math.max(300, rect.width);
+        view.cssH = Math.max(240, rect.height);
+        view.dpr = Math.min(window.devicePixelRatio || 1, 2.5);
+
+        canvas.width = Math.round(view.cssW * view.dpr);
+        canvas.height = Math.round(view.cssH * view.dpr);
+
+        // 根據螢幕寬高比微調留白，確保圓為正圓、左側切線與右上角數值卡皆不重疊
+        const isNarrow = view.cssW < 640;
+        const worldMinX = isNarrow ? -0.58 : -0.66;
+        const worldMaxX = isNarrow ? 1.68 : 1.98;
+        const worldMinY = -0.34;
+        const worldMaxY = 1.38;
+
+        const worldW = worldMaxX - worldMinX;
+        const worldH = worldMaxY - worldMinY;
+
+        view.scale = Math.min(view.cssW / worldW, view.cssH / worldH);
+
+        const usedW = worldW * view.scale;
+        const usedH = worldH * view.scale;
+        const padLeft = (view.cssW - usedW) / 2;
+        const padTop = (view.cssH - usedH) / 2;
+
+        view.originX = padLeft - worldMinX * view.scale;
+        view.originY = padTop + worldMaxY * view.scale;
+
+        // 響應式字體縮放（教室大白板約 28-30px，小平板約 22-24px）
+        view.fontScale = Math.max(0.82, Math.min(1.22, Math.min(view.cssW, view.cssH) / 620));
+      }
+
+      /* =========================================================
+       * 6. UI 狀態同步
+       * ========================================================= */
+      function syncChipsUI() {
+        chipCircle.classList.toggle("active", state.showCircle);
+        chipCircle.setAttribute("aria-pressed", String(state.showCircle));
+
+        chipRadius.classList.toggle("active", state.showRadius);
+        chipRadius.setAttribute("aria-pressed", String(state.showRadius));
+
+        chipHud.classList.toggle("active", state.showHud);
+        chipHud.setAttribute("aria-pressed", String(state.showHud));
+      }
+
+      function syncPlayButtonUI() {
+        btnPlayPause.textContent = state.isPlaying ? "暫停" : "播放";
+      }
+
+      function syncStagePillUI() {
+        const hasAnyAux = state.showCircle || state.showRadius || state.showHud;
+        const isAtTangent =
+          hasAnyAux &&
+          (state.tangentPauseTimer > 0 || Math.abs(state.theta - THETA_TANGENT) < 0.05);
+
+        if (isAtTangent) {
+          stagePill.textContent = "切線極值：AB 與圓相切，BC / CD 達最大值";
+          stagePill.className = "stage-pill stage-tangent";
+        } else if (state.stage === 1 && !hasAnyAux) {
+          stagePill.textContent = "階段一：純題目觀察（無輔助線）";
+          stagePill.className = "stage-pill";
+        } else {
+          stagePill.textContent = "階段二：外接圓與切線輔助分析";
+          stagePill.className = "stage-pill stage-2";
+        }
+      }
+
+      function resetToStageOne() {
+        state.theta = THETA_MIN;
+        state.direction = 1;
+        state.stage = 1;
+        state.isPlaying = true;
+        state.auxAlpha = 0;
+        state.showCircle = false;
+        state.showRadius = false;
+        state.showHud = false;
+        state.manualAuxControl = false;
+        state.tangentPauseTimer = 0;
+        state.tangentHighlight = 0;
+        state.passedTangentThisSweep = false;
+        state.recordingEndHold = 0;
+
+        syncChipsUI();
+        syncPlayButtonUI();
+        syncStagePillUI();
+      }
+
+      function jumpToTangentMax() {
+        state.theta = THETA_TANGENT;
+        state.stage = 2;
+        state.isPlaying = false;
+        state.auxAlpha = 1;
+        state.showCircle = true;
+        state.showRadius = true;
+        state.showHud = true;
+        state.manualAuxControl = true;
+        state.tangentPauseTimer = 0;
+        state.tangentHighlight = 1;
+        state.passedTangentThisSweep = true;
+
+        syncChipsUI();
+        syncPlayButtonUI();
+        syncStagePillUI();
+      }
+
+      /* =========================================================
+       * 7. 繪圖核心（教室投影與電子白板高清晰度渲染）
+       * ========================================================= */
+      function drawLabelWithHalo(text, x, y, opts = {}) {
+        const {
+          font = 'italic 26px Georgia, "Times New Roman", serif',
+          color = "#0f172a",
+          align = "center",
+          baseline = "middle",
+          halo = 5
+        } = opts;
+
+        ctx.save();
+        ctx.font = font;
+        ctx.textAlign = align;
+        ctx.textBaseline = baseline;
+        ctx.lineJoin = "round";
+        ctx.lineWidth = halo;
+        ctx.strokeStyle = "rgba(255, 255, 255, 0.94)";
+        ctx.strokeText(text, x, y);
+        ctx.fillStyle = color;
+        ctx.fillText(text, x, y);
+        ctx.restore();
+      }
+
+      function drawRoundedRectPath(x, y, w, h, r) {
+        ctx.beginPath();
+        ctx.moveTo(x + r, y);
+        ctx.lineTo(x + w - r, y);
+        ctx.quadraticCurveTo(x + w, y, x + w, y + r);
+        ctx.lineTo(x + w, y + h - r);
+        ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+        ctx.lineTo(x + r, y + h);
+        ctx.quadraticCurveTo(x, y + h, x, y + h - r);
+        ctx.lineTo(x, y + r);
+        ctx.quadraticCurveTo(x, y, x + r, y);
+        ctx.closePath();
+      }
+
+      function render() {
+        ctx.save();
+        ctx.setTransform(view.dpr, 0, 0, view.dpr, 0, 0);
+
+        // 純白高對比畫布底色
+        ctx.fillStyle = "#ffffff";
+        ctx.fillRect(0, 0, view.cssW, view.cssH);
+
+        const g = computeGeometry(state.theta);
+        const pA = toCanvas(g.A);
+        const pB = toCanvas(g.B);
+        const pC = toCanvas(g.C);
+        const pD = toCanvas(g.D);
+        const pO = toCanvas(g.O);
+        const rPx = RADIUS * view.scale;
+
+        const fs = view.fontScale;
+        const labelFontSize = Math.round(26 * fs);
+        const labelFont = `italic 700 ${labelFontSize}px Georgia, "Times New Roman", serif`;
+
+        const effectiveBaseAlpha = state.manualAuxControl ? 1 : state.auxAlpha;
+        const alphaCircle = state.showCircle ? effectiveBaseAlpha : 0;
+        const alphaRadius = state.showRadius ? effectiveBaseAlpha : 0;
+        const alphaHud = state.showHud ? effectiveBaseAlpha : 0;
+
+        const anyAuxVisible = alphaCircle > 0.02 || alphaRadius > 0.02 || alphaHud > 0.02;
+        const isExactTangent = Math.abs(state.theta - THETA_TANGENT) < 0.05;
+        const alphaTangent = anyAuxVisible
+          ? Math.max(state.tangentHighlight, isExactTangent ? effectiveBaseAlpha : 0)
+          : 0;
+
+        /* ---------------------------------------------------------
+         * 層級 1：外接圓與圓心 O(1/2, 1/2)
+         * --------------------------------------------------------- */
+        if (alphaCircle > 0.005) {
+          ctx.save();
+          ctx.globalAlpha = alphaCircle;
+
+          ctx.beginPath();
+          ctx.arc(pO.x, pO.y, rPx, 0, Math.PI * 2);
+          ctx.fillStyle = "rgba(37, 99, 235, 0.04)";
+          ctx.fill();
+          ctx.lineWidth = 2.4;
+          ctx.strokeStyle = "#2563eb";
+          ctx.setLineDash([9, 6]);
+          ctx.stroke();
+          ctx.setLineDash([]);
+
+          // 圓心點 O
+          ctx.beginPath();
+          ctx.arc(pO.x, pO.y, 4.8, 0, Math.PI * 2);
+          ctx.fillStyle = "#1d4ed8";
+          ctx.fill();
+
+          drawLabelWithHalo("O", pO.x + 18 * fs, pO.y - 16 * fs, {
+            font: `italic 700 ${Math.round(24 * fs)}px Georgia, "Times New Roman", serif`,
+            color: "#1d4ed8"
+          });
+
+          drawLabelWithHalo("(1/2, 1/2)", pO.x + 68 * fs, pO.y - 14 * fs, {
+            font: `600 ${Math.round(15 * fs)}px "Noto Sans TC", sans-serif`,
+            color: "#3b82f6"
+          });
+
+          ctx.restore();
+        }
+
+        /* ---------------------------------------------------------
+         * 層級 2：半徑輔助線 OC、OD、OA 與 R = √2 / 2 標記
+         * --------------------------------------------------------- */
+        if (alphaRadius > 0.005) {
+          ctx.save();
+          ctx.globalAlpha = alphaRadius;
+
+          // OC 與 OD 虛線半徑
+          ctx.strokeStyle = "rgba(37, 99, 235, 0.58)";
+          ctx.lineWidth = 2.0;
+          ctx.setLineDash([6, 5]);
+          ctx.beginPath();
+          ctx.moveTo(pO.x, pO.y);
+          ctx.lineTo(pC.x, pC.y);
+          ctx.moveTo(pO.x, pO.y);
+          ctx.lineTo(pD.x, pD.y);
+          ctx.stroke();
+
+          // 圓心角 ∠COD = 90° 小直角記號
+          const sqO = Math.round(11 * fs);
+          const uOC = { x: (pC.x - pO.x) / rPx, y: (pC.y - pO.y) / rPx };
+          const uOD = { x: (pD.x - pO.x) / rPx, y: (pD.y - pO.y) / rPx };
+          ctx.setLineDash([]);
+          ctx.strokeStyle = "rgba(37, 99, 235, 0.55)";
+          ctx.lineWidth = 1.6;
+          ctx.beginPath();
+          ctx.moveTo(pO.x + uOC.x * sqO, pO.y + uOC.y * sqO);
+          ctx.lineTo(pO.x + (uOC.x + uOD.x) * sqO, pO.y + (uOC.y + uOD.y) * sqO);
+          ctx.lineTo(pO.x + uOD.x * sqO, pO.y + uOD.y * sqO);
+          ctx.stroke();
+
+          // 動態半徑 OA
+          ctx.beginPath();
+          ctx.moveTo(pO.x, pO.y);
+          ctx.lineTo(pA.x, pA.y);
+          if (alphaTangent > 0.25) {
+            ctx.strokeStyle = "#dc2626";
+            ctx.lineWidth = 2.6;
+            ctx.setLineDash([7, 4]);
+          } else {
+            ctx.strokeStyle = "#1d4ed8";
+            ctx.lineWidth = 2.2;
+            ctx.setLineDash([6, 5]);
+          }
+          ctx.stroke();
+          ctx.setLineDash([]);
+
+          // 標籤 R = √2 / 2（自動沿 OA 法向量置於上方防重疊）
+          const midOA = { x: (pO.x + pA.x) / 2, y: (pO.y + pA.y) / 2 };
+          const dxOA = pA.x - pO.x;
+          const dyOA = pA.y - pO.y;
+          const lenOA = Math.hypot(dxOA, dyOA) || 1;
+          let nx = -dyOA / lenOA;
+          let ny = dxOA / lenOA;
+          if (ny > 0) {
+            nx = -nx;
+            ny = -ny;
+          }
+          drawLabelWithHalo("R = √2 / 2", midOA.x + nx * 20 * fs, midOA.y + ny * 20 * fs, {
+            font: `700 ${Math.round(16 * fs)}px Georgia, "Times New Roman", serif`,
+            color: alphaTangent > 0.25 ? "#b91c1c" : "#1d4ed8"
+          });
+
+          ctx.restore();
+        }
+
+        /* ---------------------------------------------------------
+         * 層級 3：純題目幾何主圖（高對比深墨黑實線，永遠清晰）
+         * --------------------------------------------------------- */
+        ctx.save();
+        ctx.strokeStyle = "#0f172a";
+        ctx.lineWidth = 3.2;
+        ctx.lineJoin = "round";
+        ctx.lineCap = "round";
+
+        // △ABD 外框
+        ctx.beginPath();
+        ctx.moveTo(pA.x, pA.y);
+        ctx.lineTo(pB.x, pB.y);
+        ctx.lineTo(pD.x, pD.y);
+        ctx.closePath();
+        ctx.stroke();
+
+        // 線段 AC
+        ctx.beginPath();
+        ctx.moveTo(pA.x, pA.y);
+        ctx.lineTo(pC.x, pC.y);
+        ctx.stroke();
+
+        // B 點直角記號（∠ABD = 90°）
+        const abLenPx = Math.abs(pB.y - pA.y);
+        const bdLenPx = Math.abs(pD.x - pB.x);
+        const sqB = Math.max(8, Math.min(16 * fs, abLenPx * 0.35, bdLenPx * 0.35));
+        ctx.lineWidth = 2.0;
+        ctx.beginPath();
+        ctx.moveTo(pB.x + sqB, pB.y);
+        ctx.lineTo(pB.x + sqB, pB.y - sqB);
+        ctx.lineTo(pB.x, pB.y - sqB);
+        ctx.stroke();
+
+        // ∠CAD = 45° 圓弧與「45°」標註
+        const angAC = Math.atan2(pC.y - pA.y, pC.x - pA.x);
+        const angAD = Math.atan2(pD.y - pA.y, pD.x - pA.x);
+        const startAng = Math.min(angAC, angAD);
+        const endAng = Math.max(angAC, angAD);
+        const acLenPx = Math.hypot(pC.x - pA.x, pC.y - pA.y);
+        const adLenPx = Math.hypot(pD.x - pA.x, pD.y - pA.y);
+        const arcR = Math.max(18, Math.min(36 * fs, acLenPx * 0.28, adLenPx * 0.24));
+
+        ctx.lineWidth = 1.9;
+        ctx.strokeStyle = "#0f172a";
+        ctx.beginPath();
+        ctx.arc(pA.x, pA.y, arcR, startAng, endAng);
+        ctx.stroke();
+
+        const bisectorAng = (startAng + endAng) / 2;
+        const labelR = arcR + 22 * fs;
+        drawLabelWithHalo(
+          "45°",
+          pA.x + Math.cos(bisectorAng) * labelR,
+          pA.y + Math.sin(bisectorAng) * labelR,
+          {
+            font: `700 ${Math.round(17 * fs)}px Georgia, "Times New Roman", serif`,
+            color: "#0f172a"
+          }
+        );
+        ctx.restore();
+
+        /* ---------------------------------------------------------
+         * 層級 4：線段 BC 強調（階段二青綠色，切線時轉深紅）
+         * --------------------------------------------------------- */
+        if (alphaHud > 0.005 || alphaCircle > 0.005) {
+          const bcAlpha = Math.max(alphaHud, alphaCircle);
+          ctx.save();
+          ctx.globalAlpha = bcAlpha;
+          ctx.strokeStyle = alphaTangent > 0.25 ? "#dc2626" : "#0f766e";
+          ctx.lineWidth = 5.5;
+          ctx.lineCap = "round";
+          ctx.beginPath();
+          ctx.moveTo(pB.x, pB.y);
+          ctx.lineTo(pC.x, pC.y);
+          ctx.stroke();
+          ctx.restore();
+        }
+
+        /* ---------------------------------------------------------
+         * 層級 5：切線極值高亮（AB 粗紅線 + OA ⊥ AB 紅色直角符號）
+         * --------------------------------------------------------- */
+        if (alphaTangent > 0.01) {
+          ctx.save();
+          ctx.globalAlpha = alphaTangent;
+
+          // 上下延伸淡紅切線虛線
+          ctx.strokeStyle = "rgba(220, 38, 38, 0.42)";
+          ctx.lineWidth = 2.0;
+          ctx.setLineDash([6, 5]);
+          ctx.beginPath();
+          ctx.moveTo(pA.x, pA.y - 68 * fs);
+          ctx.lineTo(pB.x, pB.y + 38 * fs);
+          ctx.stroke();
+          ctx.setLineDash([]);
+
+          // 粗深紅切線段 AB
+          ctx.strokeStyle = "#dc2626";
+          ctx.lineWidth = 5.0;
+          ctx.lineCap = "round";
+          ctx.beginPath();
+          ctx.moveTo(pA.x, pA.y);
+          ctx.lineTo(pB.x, pB.y);
+          ctx.stroke();
+
+          // A 點處 OA ⊥ AB 紅色直角記號
+          const sqA = Math.round(15 * fs);
+          ctx.lineWidth = 2.4;
+          ctx.beginPath();
+          ctx.moveTo(pA.x + sqA, pA.y);
+          ctx.lineTo(pA.x + sqA, pA.y + sqA);
+          ctx.lineTo(pA.x, pA.y + sqA);
+          ctx.stroke();
+
+          ctx.restore();
+        }
+
+        /* ---------------------------------------------------------
+         * 層級 6：頂點標記與點 A 觸控提示光圈
+         * --------------------------------------------------------- */
+        const drawPointDot = (pt, r, fill, stroke = null, strokeW = 2.5) => {
+          ctx.beginPath();
+          ctx.arc(pt.x, pt.y, r, 0, Math.PI * 2);
+          ctx.fillStyle = fill;
+          ctx.fill();
+          if (stroke) {
+            ctx.lineWidth = strokeW;
+            ctx.strokeStyle = stroke;
+            ctx.stroke();
+          }
+        };
+
+        drawPointDot(pB, 4.2, "#0f172a");
+        drawPointDot(pC, 4.6, "#0f172a");
+        drawPointDot(pD, 4.6, "#0f172a");
+
+        // 點 A 呼吸式半透明觸控提示光圈（方便白板與平板辨識可拖曳點）
+        const aAccent = alphaTangent > 0.25 ? "#dc2626" : "#2563eb";
+        const aHaloRgba = alphaTangent > 0.25
+          ? "rgba(220, 38, 38, "
+          : "rgba(37, 99, 235, ";
+
+        const pulse = 0.5 + 0.5 * Math.sin(state.pulsePhase);
+        const haloRadius = state.isDragging
+          ? 26 * fs
+          : (16 + pulse * 7) * fs;
+        const haloAlpha = state.isDragging ? 0.28 : 0.12 + (1 - pulse) * 0.14;
+
+        ctx.save();
+        ctx.beginPath();
+        ctx.arc(pA.x, pA.y, haloRadius, 0, Math.PI * 2);
+        ctx.fillStyle = `${aHaloRgba}${haloAlpha.toFixed(3)})`;
+        ctx.fill();
+        ctx.lineWidth = state.isDragging ? 2.2 : 1.5;
+        ctx.strokeStyle = `${aHaloRgba}${(haloAlpha + 0.18).toFixed(3)})`;
+        ctx.stroke();
+        ctx.restore();
+
+        // 點 A 實體雙層圓點
+        drawPointDot(pA, 7.2, "#ffffff", aAccent, 3);
+        drawPointDot(pA, 3.4, aAccent);
+
+        // 大號防重疊幾何字母標籤 A, B, C, D
+        const radA = degToRad(state.theta);
+        const outX = Math.cos(radA);
+        const outY = -Math.sin(radA);
+        drawLabelWithHalo("A", pA.x + outX * 28 * fs, pA.y + outY * 28 * fs, {
+          font: labelFont,
+          color: alphaTangent > 0.25 ? "#dc2626" : "#0f172a"
+        });
+
+        // B、C 過近時自動水平錯開避免重疊
+        const distBCpx = Math.abs(pC.x - pB.x);
+        const minGap = 32 * fs;
+        const nudge = distBCpx < minGap ? (minGap - distBCpx) * 0.55 : 0;
+
+        drawLabelWithHalo("B", pB.x - nudge, pB.y + 28 * fs, {
+          font: labelFont,
+          color: "#0f172a"
+        });
+        drawLabelWithHalo("C", pC.x + nudge, pC.y + 28 * fs, {
+          font: labelFont,
+          color: "#0f172a"
+        });
+        drawLabelWithHalo("D", pD.x + 18 * fs, pD.y + 26 * fs, {
+          font: labelFont,
+          color: "#0f172a"
+        });
+
+        /* ---------------------------------------------------------
+         * 層級 7：右上角即時數值浮動面板（教室後排清晰可讀）
+         * --------------------------------------------------------- */
+        if (alphaHud > 0.01) {
+          ctx.save();
+          ctx.globalAlpha = alphaHud;
+
+          const hudW = Math.min(256 * fs, view.cssW * 0.44);
+          const hudH = Math.round(148 * fs);
+          const hudX = view.cssW - hudW - 18;
+          const hudY = 16;
+
+          drawRoundedRectPath(hudX, hudY, hudW, hudH, 14);
+          ctx.fillStyle = "rgba(255, 255, 255, 0.96)";
+          ctx.fill();
+          ctx.lineWidth = 2;
+          ctx.strokeStyle = alphaTangent > 0.25 ? "#dc2626" : "#cbd5e1";
+          ctx.stroke();
+
+          // 面板頂部狀態小條
+          const pillH = Math.round(30 * fs);
+          drawRoundedRectPath(hudX + 10, hudY + 10, hudW - 20, pillH, 8);
+          ctx.fillStyle = alphaTangent > 0.25 ? "#fef2f2" : "#eff6ff";
+          ctx.fill();
+
+          ctx.font = `700 ${Math.round(14 * fs)}px "Noto Sans TC", sans-serif`;
+          ctx.fillStyle = alphaTangent > 0.25 ? "#b91c1c" : "#1d4ed8";
+          ctx.textAlign = "center";
+          ctx.textBaseline = "middle";
+          ctx.fillText(
+            alphaTangent > 0.25 ? "★ AB 與圓相切（極值）" : "即時量測（令 CD = 1）",
+            hudX + hudW / 2,
+            hudY + 10 + pillH / 2
+          );
+
+          const xL = hudX + 16;
+          const xR = hudX + hudW - 16;
+          let rowY = hudY + pillH + 30 * fs;
+          const rowStep = 30 * fs;
+
+          const drawHudRow = (label, value, color = "#0f172a") => {
+            ctx.font = `italic 700 ${Math.round(17 * fs)}px Georgia, "Times New Roman", serif`;
+            ctx.fillStyle = "#475569";
+            ctx.textAlign = "left";
+            ctx.textBaseline = "middle";
+            ctx.fillText(label, xL, rowY);
+
+            ctx.font = `700 ${Math.round(19 * fs)}px ui-monospace, SFMono-Regular, Menlo, monospace`;
+            ctx.fillStyle = color;
+            ctx.textAlign = "right";
+            ctx.fillText(value, xR, rowY);
+            rowY += rowStep;
+          };
+
+          drawHudRow("CD =", "1.0000", "#0f172a");
+          drawHudRow("BC =", g.bc.toFixed(4), alphaTangent > 0.25 ? "#dc2626" : "#0f766e");
+          drawHudRow("BC / CD =", g.ratio.toFixed(4), alphaTangent > 0.25 ? "#dc2626" : "#1d4ed8");
+
+          ctx.restore();
+        }
+
+        /* ---------------------------------------------------------
+         * 層級 8：切線極值醒目解說條（底部置中）
+         * --------------------------------------------------------- */
+        if (alphaTangent > 0.05) {
+          ctx.save();
+          ctx.globalAlpha = alphaTangent;
+
+          const calloutText = "AB 與圓相切！BC/CD 最大值 = (√2 - 1)/2 ≈ 0.2071";
+          let fontSize = Math.round(18 * fs);
+          ctx.font = `700 ${fontSize}px "Noto Sans TC", "Microsoft JhengHei", sans-serif`;
+
+          let textW = ctx.measureText(calloutText).width;
+          const maxBoxW = view.cssW - 28;
+          if (textW + 40 > maxBoxW) {
+            fontSize = Math.max(12, Math.floor(fontSize * ((maxBoxW - 32) / textW)));
+            ctx.font = `700 ${fontSize}px "Noto Sans TC", "Microsoft JhengHei", sans-serif`;
+            textW = ctx.measureText(calloutText).width;
+          }
+
+          const boxW = Math.min(maxBoxW, textW + 42);
+          const boxH = Math.round(46 * fs);
+          const boxX = (view.cssW - boxW) / 2;
+          const boxY = view.cssH - boxH - 14;
+
+          drawRoundedRectPath(boxX, boxY, boxW, boxH, 12);
+          ctx.fillStyle = "rgba(254, 242, 242, 0.97)";
+          ctx.fill();
+          ctx.lineWidth = 2.2;
+          ctx.strokeStyle = "#dc2626";
+          ctx.stroke();
+
+          ctx.fillStyle = "#991b1b";
+          ctx.textAlign = "center";
+          ctx.textBaseline = "middle";
+          ctx.fillText(calloutText, boxX + boxW / 2, boxY + boxH / 2 + 0.5);
+
+          ctx.restore();
+        }
+
+        ctx.restore();
+      }
+
+      /* =========================================================
+       * 8. 主動畫迴圈（兩階段演示 + 切線自動停頓）
+       * ========================================================= */
+      let lastTime = null;
+
+      function animate(timestamp) {
+        if (lastTime === null) lastTime = timestamp;
+        const dt = Math.min(0.05, (timestamp - lastTime) / 1000);
+        lastTime = timestamp;
+
+        // 點 A 呼吸提示光圈持續微動
+        state.pulsePhase = (state.pulsePhase + dt * 3.2) % (Math.PI * 2);
+
+        // 階段二輔助線平滑淡入（約 0.8 秒）
+        if (state.stage === 2 && !state.manualAuxControl) {
+          state.auxAlpha = Math.min(1, state.auxAlpha + dt / FADE_IN_SEC);
+        }
+
+        // 錄影結尾定格倒數
+        if (state.isRecording && state.recordingEndHold > 0) {
+          state.recordingEndHold -= dt;
+          if (state.recordingEndHold <= 0) {
+            stopRecording();
+          }
+        } else if (state.isPlaying && !state.isDragging) {
+          if (state.tangentPauseTimer > 0) {
+            state.tangentPauseTimer -= dt;
+            state.tangentHighlight = Math.min(1, state.tangentHighlight + dt * 6);
+            if (state.tangentPauseTimer <= 0) {
+              state.tangentPauseTimer = 0;
+            }
+          } else {
+            state.tangentHighlight = Math.max(0, state.tangentHighlight - dt * 3.5);
+
+            const prevTheta = state.theta;
+            const stepDeg = BASE_DEG_PER_SEC * state.speed * dt * state.direction;
+            let nextTheta = prevTheta + stepDeg;
+
+            // 階段二經過 180° 時自動停頓 2.5 秒並高亮切線
+            const hasAnyAux = state.showCircle || state.showRadius || state.showHud;
+            const crossedTangent =
+              state.stage === 2 &&
+              hasAnyAux &&
+              !state.passedTangentThisSweep &&
+              ((prevTheta > THETA_TANGENT && nextTheta <= THETA_TANGENT) ||
+                (prevTheta < THETA_TANGENT && nextTheta >= THETA_TANGENT));
+
+            if (crossedTangent) {
+              nextTheta = THETA_TANGENT;
+              state.tangentPauseTimer = TANGENT_PAUSE_SEC;
+              state.passedTangentThisSweep = true;
+            }
+
+            // 抵達下界 220°：結束階段一，反轉並平滑開啟全部輔助線！
+            if (nextTheta >= THETA_MAX) {
+              nextTheta = THETA_MAX;
+              state.direction = -1;
+              state.passedTangentThisSweep = false;
+
+              if (state.stage === 1) {
+                state.stage = 2;
+                if (!state.manualAuxControl) {
+                  state.auxAlpha = 0;
+                  state.showCircle = true;
+                  state.showRadius = true;
+                  state.showHud = true;
+                  syncChipsUI();
+                }
+              }
+            }
+            // 抵達上界 138°：完成折返
+            else if (nextTheta <= THETA_MIN) {
+              nextTheta = THETA_MIN;
+              state.direction = 1;
+              state.passedTangentThisSweep = false;
+
+              // 錄影模式：完整錄完階段一 + 階段二（含切線停頓）後收尾下載
+              if (state.isRecording && state.stage === 2) {
+                state.recordingEndHold = 0.4;
+              }
+            }
+
+            state.theta = nextTheta;
+          }
+        } else {
+          // 手動拖曳或暫停狀態：若位於 180° 立即顯示切線強調
+          const hasAnyAux = state.showCircle || state.showRadius || state.showHud;
+          if (hasAnyAux && Math.abs(state.theta - THETA_TANGENT) < 0.05) {
+            state.tangentHighlight = 1;
+          } else {
+            state.tangentHighlight = 0;
+          }
+        }
+
+        syncStagePillUI();
+        render();
+        requestAnimationFrame(animate);
+      }
+
+      /* =========================================================
+       * 9. Pointer Events 觸控／觸控筆／滑鼠拖曳（含磁性吸附）
+       * ========================================================= */
+      function getCanvasLocalPos(evt) {
+        const rect = canvas.getBoundingClientRect();
+        return {
+          x: evt.clientX - rect.left,
+          y: evt.clientY - rect.top
+        };
+      }
+
+      function setThetaFromPointer(localPos) {
+        const w = toWorld(localPos.x, localPos.y);
+        let deg = (Math.atan2(w.y - O_PT.y, w.x - O_PT.x) * 180) / Math.PI;
+        if (deg < 0) deg += 360;
+
+        // 限制在合法弧段 [138°, 220°]
+        if (deg < THETA_MIN) deg = THETA_MIN;
+        if (deg > THETA_MAX) deg = THETA_MAX;
+
+        // ±1.8° 磁性吸附至精確切線角 180.0°
+        if (Math.abs(deg - THETA_TANGENT) <= MAGNETIC_SNAP_DEG) {
+          deg = THETA_TANGENT;
+        }
+
+        state.theta = deg;
+        state.tangentPauseTimer = 0;
+      }
+
+      canvas.addEventListener("pointerdown", (evt) => {
+        if (state.isRecording) return;
+        // 只處理主要指標（單指、觸控筆或滑鼠左鍵）
+        if (!evt.isPrimary) return;
+
+        const pos = getCanvasLocalPos(evt);
+        const g = computeGeometry(state.theta);
+        const pA = toCanvas(g.A);
+        const pO = toCanvas(g.O);
+        const rPx = RADIUS * view.scale;
+
+        const distA = Math.hypot(pos.x - pA.x, pos.y - pA.y);
+        const distArc = Math.abs(Math.hypot(pos.x - pO.x, pos.y - pO.y) - rPx);
+
+        // 大觸控感應熱區：點 A 周圍 54px 或左側圓弧附近 36px 皆可抓取
+        if (distA <= HIT_RADIUS_PX || (distArc <= 36 && pos.x <= pO.x)) {
+          state.isDragging = true;
+          state.activePointerId = evt.pointerId;
+          state.isPlaying = false;
+          syncPlayButtonUI();
+          canvas.classList.add("dragging");
+
+          try {
+            canvas.setPointerCapture(evt.pointerId);
+          } catch (_) {
+            // 部分舊瀏覽器忽略
+          }
+
+          setThetaFromPointer(pos);
+          evt.preventDefault();
+        }
+      });
+
+      canvas.addEventListener("pointermove", (evt) => {
+        if (!state.isDragging || evt.pointerId !== state.activePointerId) return;
+        const pos = getCanvasLocalPos(evt);
+        setThetaFromPointer(pos);
+        evt.preventDefault();
+      });
+
+      function endPointerDrag(evt) {
+        if (!state.isDragging || evt.pointerId !== state.activePointerId) return;
+        state.isDragging = false;
+        state.activePointerId = null;
+        canvas.classList.remove("dragging");
+        try {
+          if (canvas.hasPointerCapture(evt.pointerId)) {
+            canvas.releasePointerCapture(evt.pointerId);
+          }
+        } catch (_) {
+          // 忽略
+        }
+      }
+
+      canvas.addEventListener("pointerup", endPointerDrag);
+      canvas.addEventListener("pointercancel", endPointerDrag);
+
+      // 防止平板雙指捏合或長按選單干擾白板教學
+      canvas.addEventListener("contextmenu", (e) => e.preventDefault());
+
+      /* =========================================================
+       * 10. 底部控制列按鈕事件
+       * ========================================================= */
+      btnPlayPause.addEventListener("click", () => {
+        if (state.isRecording) return;
+        state.isPlaying = !state.isPlaying;
+        syncPlayButtonUI();
+      });
+
+      btnReplay.addEventListener("click", () => {
+        if (state.isRecording) return;
+        resetToStageOne();
+      });
+
+      btnJumpTangent.addEventListener("click", () => {
+        if (state.isRecording) return;
+        jumpToTangentMax();
+      });
+
+      speedBtns.forEach((btn) => {
+        btn.addEventListener("click", () => {
+          speedBtns.forEach((b) => b.classList.remove("active"));
+          btn.classList.add("active");
+          state.speed = parseFloat(btn.dataset.speed) || 1.0;
+        });
+      });
+
+      function toggleAuxChip(key) {
+        if (state.isRecording) return;
+        state[key] = !state[key];
+        state.manualAuxControl = true;
+        state.auxAlpha = 1;
+        if (state.showCircle || state.showRadius || state.showHud) {
+          state.stage = 2;
+        }
+        syncChipsUI();
+        syncStagePillUI();
+      }
+
+      chipCircle.addEventListener("click", () => toggleAuxChip("showCircle"));
+      chipRadius.addEventListener("click", () => toggleAuxChip("showRadius"));
+      chipHud.addEventListener("click", () => toggleAuxChip("showHud"));
+
+      /* =========================================================
+       * 11. 全螢幕切換（自動偵測並優雅處理 iOS Safari）
+       * ========================================================= */
+      const fullscreenSupported = Boolean(
+        document.fullscreenEnabled || document.webkitFullscreenEnabled
+      );
+
+      if (!fullscreenSupported) {
+        btnFullscreen.style.display = "none";
+      } else {
+        function updateFullscreenBtnText() {
+          const isFs = Boolean(document.fullscreenElement || document.webkitFullscreenElement);
+          btnFullscreen.textContent = isFs ? "退出全螢幕" : "全螢幕";
+          // 進出全螢幕後重新量測畫布確保 1:1 正圓比例
+          setTimeout(() => {
+            resizeCanvas();
+            render();
+          }, 80);
+        }
+
+        btnFullscreen.addEventListener("click", async () => {
+          try {
+            const isFs = Boolean(document.fullscreenElement || document.webkitFullscreenElement);
+            if (!isFs) {
+              if (appShell.requestFullscreen) {
+                await appShell.requestFullscreen();
+              } else if (appShell.webkitRequestFullscreen) {
+                appShell.webkitRequestFullscreen();
+              }
+            } else {
+              if (document.exitFullscreen) {
+                await document.exitFullscreen();
+              } else if (document.webkitExitFullscreen) {
+                document.webkitExitFullscreen();
+              }
+            }
+          } catch (_) {
+            showToast("此瀏覽器目前不允許切換全螢幕，建議按 F11 或使用系統全螢幕。", true);
+          }
+        });
+
+        document.addEventListener("fullscreenchange", updateFullscreenBtnText);
+        document.addEventListener("webkitfullscreenchange", updateFullscreenBtnText);
+      }
+
+      /* =========================================================
+       * 12. 錄製影片 (WebM) — 自動完整錄製階段一 + 階段二
+       * ========================================================= */
+      function pickSupportedWebmMime() {
+        if (typeof MediaRecorder === "undefined") return null;
+        const types = [
+          "video/webm;codecs=vp9",
+          "video/webm;codecs=vp8",
+          "video/webm"
+        ];
+        for (const t of types) {
+          if (MediaRecorder.isTypeSupported(t)) return t;
+        }
+        return "";
+      }
+
+      function setControlsLocked(locked) {
+        btnPlayPause.disabled = locked;
+        btnReplay.disabled = locked;
+        btnJumpTangent.disabled = locked;
+        chipCircle.disabled = locked;
+        chipRadius.disabled = locked;
+        chipHud.disabled = locked;
+      }
+
+      function startRecording() {
+        try {
+          const mimeType = pickSupportedWebmMime();
+          if (mimeType === null || typeof canvas.captureStream !== "function") {
+            showToast("此裝置瀏覽器不支援畫布錄影（WebM），建議於電腦版 Chrome / Edge 使用此功能。", true);
+            return;
+          }
+
+          // 重設至階段一開頭，完整錄製「無輔助線 → 輔助線全開 + 切線停頓」
+          resetToStageOne();
+
+          const stream = canvas.captureStream(30);
+          const options = mimeType ? { mimeType, videoBitsPerSecond: 4500000 } : {};
+          const recorder = new MediaRecorder(stream, options);
+
+          state.recordedChunks = [];
+          state.mediaRecorder = recorder;
+          state.isRecording = true;
+
+          recorder.ondataavailable = (evt) => {
+            if (evt.data && evt.data.size > 0) {
+              state.recordedChunks.push(evt.data);
+            }
+          };
+
+          recorder.onstop = () => {
+            try {
+              const blob = new Blob(state.recordedChunks, {
+                type: mimeType || "video/webm"
+              });
+              const url = URL.createObjectURL(blob);
+              const link = document.createElement("a");
+              link.href = url;
+              link.download = "geometry_BC_CD_max_whiteboard.webm";
+              document.body.appendChild(link);
+              link.click();
+              document.body.removeChild(link);
+              setTimeout(() => URL.revokeObjectURL(url), 5000);
+              showToast("影片錄製完成，已自動下載 geometry_BC_CD_max_whiteboard.webm！");
+            } catch (err) {
+              showToast("影片匯出失敗：" + err.message, true);
+            } finally {
+              state.isRecording = false;
+              state.mediaRecorder = null;
+              state.recordingEndHold = 0;
+              recBadge.classList.remove("active");
+              btnRecord.classList.remove("recording");
+              btnRecord.textContent = "錄製影片 (WebM)";
+              setControlsLocked(false);
+            }
+          };
+
+          recorder.onerror = () => {
+            showToast("錄製過程中發生錯誤，已停止錄影。", true);
+            stopRecording();
+          };
+
+          recorder.start(200);
+          recBadge.classList.add("active");
+          btnRecord.classList.add("recording");
+          btnRecord.textContent = "停止並下載";
+          setControlsLocked(true);
+        } catch (err) {
+          showToast("無法啟動錄影：" + err.message, true);
+        }
+      }
+
+      function stopRecording() {
+        if (state.mediaRecorder && state.mediaRecorder.state !== "inactive") {
+          state.mediaRecorder.stop();
+        }
+      }
+
+      btnRecord.addEventListener("click", () => {
+        if (state.isRecording) {
+          stopRecording();
+        } else {
+          startRecording();
+        }
+      });
+
+      /* =========================================================
+       * 13. 啟動與螢幕旋轉／縮放監聽
+       * ========================================================= */
+      function handleViewportChange() {
+        resizeCanvas();
+        render();
+      }
+
+      window.addEventListener("resize", handleViewportChange);
+      window.addEventListener("orientationchange", () => {
+        setTimeout(handleViewportChange, 120);
+      });
+
+      window.onload = function () {
+        resizeCanvas();
+        resetToStageOne();
+        requestAnimationFrame(animate);
+      };
+    })();
+  </script>
+</body>
+</html>
