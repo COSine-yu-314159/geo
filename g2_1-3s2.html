@@ -143,6 +143,102 @@
       transition: background-color 0.14s, border-color 0.14s;
     }
     .back-home-btn:hover { background: #eff6ff; border-color: #1d4ed8; color: #1d4ed8; }
+  
+    /* =========================================================
+     * 響應式按鈕縮放與手機防遮擋收合控制列
+     * ========================================================= */
+    .btn-more-ctrl {
+      display: none;
+      background: #f1f5f9;
+      border-color: #64748b;
+      color: #0f172a;
+    }
+    .btn-more-ctrl.open {
+      background: #0f172a;
+      border-color: #0f172a;
+      color: #ffffff;
+    }
+
+    @media (max-width: 768px) {
+      .top-bar {
+        padding: 6px 10px;
+        gap: 4px 8px;
+      }
+      .problem-text {
+        font-size: clamp(0.78rem, 3.1vw, 0.95rem);
+        line-height: 1.35;
+      }
+      .problem-badge {
+        padding: 1px 7px;
+        margin-right: 5px;
+        font-size: 0.88em;
+      }
+      .back-home-btn {
+        padding: 2px 8px;
+        margin-right: 5px;
+        font-size: 0.84em;
+      }
+      .stage-pill {
+        padding: 3px 10px;
+        font-size: 0.74rem;
+      }
+      .control-bar {
+        padding: 6px 8px calc(6px + env(safe-area-inset-bottom, 0px));
+        gap: 6px;
+      }
+      .control-group {
+        gap: 6px;
+      }
+      .divider {
+        display: none;
+      }
+      .btn, .chip {
+        min-height: 36px;
+        padding: 5px 10px;
+        font-size: 0.82rem;
+        border-radius: 8px;
+      }
+      .segmented {
+        min-height: 36px;
+        border-radius: 8px;
+      }
+      .seg-btn {
+        min-width: 36px;
+        min-height: 34px;
+        padding: 0 9px;
+        font-size: 0.82rem;
+      }
+      .slider-box {
+        min-height: 36px;
+        padding: 4px 10px;
+        font-size: 0.8rem;
+      }
+      .slider-box input[type="range"] {
+        width: 96px;
+        height: 22px;
+      }
+      .btn-more-ctrl {
+        display: inline-flex;
+      }
+      /* 手機預設收合次要控制項，確保 70% 以上畫布空間 */
+      .control-bar:not(.mobile-expanded) > *:not(:first-child) {
+        display: none;
+      }
+    }
+
+    @media (max-width: 480px) {
+      .problem-text {
+        font-size: 0.76rem;
+      }
+      .btn, .chip {
+        min-height: 34px;
+        padding: 4px 8px;
+        font-size: 0.78rem;
+      }
+      .problem-figs svg {
+        height: 54px;
+      }
+    }
   </style>
 </head>
 <body>
@@ -1003,6 +1099,32 @@
         resetToInitial(false);
         requestAnimationFrame(animate);
       };
+    })();
+  </script>
+
+  <script>
+    (function () {
+      "use strict";
+      const bar = document.querySelector(".control-bar");
+      if (!bar) return;
+      const firstGroup = bar.querySelector(".control-group");
+      if (!firstGroup || document.getElementById("btnMoreCtrl")) return;
+      const btn = document.createElement("button");
+      btn.id = "btnMoreCtrl";
+      btn.type = "button";
+      btn.className = "btn btn-more-ctrl";
+      btn.textContent = "輔助／設定";
+      btn.setAttribute("aria-expanded", "false");
+      btn.addEventListener("click", function () {
+        const expanded = bar.classList.toggle("mobile-expanded");
+        btn.classList.toggle("open", expanded);
+        btn.textContent = expanded ? "收合控制" : "輔助／設定";
+        btn.setAttribute("aria-expanded", String(expanded));
+        setTimeout(function () {
+          window.dispatchEvent(new Event("resize"));
+        }, 30);
+      });
+      firstGroup.appendChild(btn);
     })();
   </script>
 </body>

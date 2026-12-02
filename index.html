@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <title>幾何互動教學動畫目錄（電子白板版）</title>
+  <title>幾何動態教學演示目錄（電子白板與手機自適應版）</title>
   <style>
     :root {
       --bg: #f8fafc;
@@ -12,7 +12,6 @@
       --muted: #475569;
       --border: #cbd5e1;
       --blue: #1d4ed8;
-      --blue-soft: #eff6ff;
     }
     * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
     body {
@@ -20,54 +19,83 @@
       background: var(--bg);
       color: var(--ink);
       font-family: "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-      padding: 20px clamp(14px, 3vw, 36px) 40px;
+      padding: clamp(12px, 2.5vw, 24px) clamp(12px, 3vw, 36px) 40px;
     }
-    .wrap { max-width: 1240px; margin: 0 auto; }
+    .wrap { max-width: 1280px; margin: 0 auto; }
     header {
       display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
-      gap: 14px; margin-bottom: 22px; padding-bottom: 16px; border-bottom: 2px solid var(--border);
+      gap: 12px; margin-bottom: 20px; padding-bottom: 14px; border-bottom: 2px solid var(--border);
     }
-    h1 { font-size: clamp(1.35rem, 2.4vw, 1.9rem); font-weight: 800; letter-spacing: 0.01em; }
-    .sub { font-size: 0.96rem; color: var(--muted); margin-top: 4px; }
+    h1 { font-size: clamp(1.25rem, 2.5vw, 1.85rem); font-weight: 800; letter-spacing: 0.01em; }
+    .sub { font-size: clamp(0.84rem, 1.4vw, 0.96rem); color: var(--muted); margin-top: 4px; }
     .tabs { display: inline-flex; flex-wrap: wrap; gap: 8px; }
     .tab-btn {
-      min-height: 48px; padding: 8px 18px; border-radius: 10px;
+      min-height: 44px; padding: 8px 16px; border-radius: 10px;
       border: 1.5px solid #94a3b8; background: #ffffff; color: var(--ink);
-      font-family: inherit; font-size: 0.98rem; font-weight: 700; cursor: pointer;
+      font-family: inherit; font-size: 0.95rem; font-weight: 700; cursor: pointer;
       transition: all 0.14s ease;
     }
     .tab-btn.active { background: var(--blue); border-color: var(--blue); color: #ffffff; }
+
     .grid {
       display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(310px, 1fr));
-      gap: 14px;
+      grid-template-columns: repeat(auto-fill, minmax(500px, 1fr));
+      gap: 16px;
     }
     .card {
-      display: flex; flex-direction: column; gap: 8px;
+      display: flex; flex-direction: column; gap: 10px;
       padding: 16px 18px; border-radius: 14px;
       background: var(--surface); border: 1.5px solid var(--border);
       text-decoration: none; color: inherit;
-      box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
+      box-shadow: 0 2px 10px rgba(15, 23, 42, 0.04);
       transition: transform 0.12s ease, border-color 0.14s ease, box-shadow 0.14s ease;
     }
     .card:hover {
       transform: translateY(-2px);
       border-color: var(--blue);
-      box-shadow: 0 8px 20px rgba(29, 78, 216, 0.10);
+      box-shadow: 0 10px 24px rgba(29, 78, 216, 0.11);
     }
     .card.hidden { display: none; }
-    .card-top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px; }
+    .card-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
     .problem-badge {
       display: inline-block; background: var(--ink); color: #ffffff;
-      padding: 3px 10px; border-radius: 6px; font-size: 0.88rem; font-weight: 700;
+      padding: 3px 11px; border-radius: 6px; font-size: 0.9rem; font-weight: 700;
     }
-    .method-pill {
-      display: inline-block; background: var(--blue-soft); color: var(--blue);
-      border: 1px solid #bfdbfe; padding: 2px 9px; border-radius: 999px;
-      font-size: 0.8rem; font-weight: 700;
+    .card-body {
+      display: flex; align-items: center; justify-content: space-between; gap: 16px;
     }
-    .card-title { font-size: 1.08rem; font-weight: 800; color: var(--ink); }
-    .card-desc { font-size: 0.92rem; color: var(--muted); line-height: 1.45; }
+    .problem-full {
+      flex: 1 1 0;
+      font-size: 0.99rem;
+      font-weight: 600;
+      line-height: 1.62;
+      color: var(--ink);
+    }
+    .math-it {
+      font-family: Georgia, "Times New Roman", serif;
+      font-style: italic;
+      font-weight: 700;
+    }
+    .thumb-box {
+      flex: 0 0 196px;
+      height: 126px;
+      display: flex; align-items: center; justify-content: center;
+      background: #ffffff;
+      border: 1px solid #e2e8f0;
+      border-radius: 10px;
+      padding: 4px;
+    }
+    .thumb-box svg { width: 100%; height: 100%; display: block; }
+
+    /* 手機閱讀自適應（單欄直排：上完整題目、下滿寬原題縮圖） */
+    @media (max-width: 640px) {
+      .grid { grid-template-columns: 1fr; gap: 12px; }
+      .tab-btn { min-height: 38px; padding: 6px 12px; font-size: 0.86rem; }
+      .card { padding: 14px; gap: 10px; }
+      .card-body { flex-direction: column; align-items: stretch; gap: 10px; }
+      .problem-full { font-size: 0.94rem; line-height: 1.55; }
+      .thumb-box { flex: 0 0 auto; width: 100%; height: 148px; }
+    }
   </style>
 </head>
 <body>
@@ -75,7 +103,7 @@
     <header>
       <div>
         <h1>幾何動態教學演示目錄</h1>
-        <div class="sub">點擊任一題目卡片即可開啟教室白板互動動畫（共 16 題）</div>
+        <div class="sub">點擊任一題目卡片進入互動演示（共 16 題，皆預設暫停無輔助線）</div>
       </div>
       <div class="tabs" role="group" aria-label="章節篩選">
         <button class="tab-btn active" data-filter="all" type="button">全部（16）</button>
@@ -87,130 +115,350 @@
       <a class="card" data-group="g1" href="g1_1-18.html">
         <div class="card-top">
           <span class="problem-badge">幾何1 例題 1.18</span>
-          <span class="method-pill">外接圓與切線極值</span>
         </div>
-        <div class="card-title">求 BC / CD 最大值</div>
-        <div class="card-desc">∠ABD = 90°、∠CAD = 45°，求 BC/CD 最大值</div>
+        <div class="card-body">
+          <div class="problem-full">在 △<span class="math-it">ABD</span> 中，∠<span class="math-it">ABD</span> = 90°，<span class="math-it">C</span> 在 <span class="math-it">BD</span> 上，使得 ∠<span class="math-it">CAD</span> = 45°，求 <span class="math-it">BC</span> / <span class="math-it">CD</span> 的最大值。</div>
+          <div class="thumb-box" aria-label="幾何1 例題 1.18 原題縮圖"><svg viewBox="0 0 210 130" xmlns="http://www.w3.org/2000/svg" font-family="Georgia, 'Times New Roman', serif">
+        <polygon points="44,24 44,102 178,102" fill="#ffffff" stroke="#0f172a" stroke-width="2.2" stroke-linejoin="round"/>
+        <line x1="44" y1="24" x2="88" y2="102" stroke="#0f172a" stroke-width="1.8"/>
+        <polyline points="55,102 55,91 44,91" fill="none" stroke="#0f172a" stroke-width="1.5"/>
+        <path d="M 59,50 A 30,30 0 0,0 71,40" fill="none" stroke="#0f172a" stroke-width="1.5"/>
+        <text x="69" y="57" font-size="12" font-weight="700" fill="#0f172a">45°</text>
+        <text x="34" y="20" font-size="14" font-style="italic" font-weight="700" fill="#0f172a">A</text>
+        <text x="34" y="118" font-size="14" font-style="italic" font-weight="700" fill="#0f172a">B</text>
+        <text x="84" y="119" font-size="14" font-style="italic" font-weight="700" fill="#0f172a">C</text>
+        <text x="180" y="116" font-size="14" font-style="italic" font-weight="700" fill="#0f172a">D</text>
+     </svg></div>
+        </div>
       </a>
       <a class="card" data-group="g1" href="g1_1-19.html">
         <div class="card-top">
           <span class="problem-badge">幾何1 例題 1.19</span>
-          <span class="method-pill">平移定向量與三點共線</span>
         </div>
-        <div class="card-title">求 AF + EC 最小值</div>
-        <div class="card-desc">長方形 8×4 中 EF ⊥ AC，求 AF + EC 最小值</div>
+        <div class="card-body">
+          <div class="problem-full">長方形 <span class="math-it">ABCD</span> 中，<span class="math-it">AB</span> = 8，<span class="math-it">BC</span> = 4，<span class="math-it">E</span> 在 <span class="math-it">AB</span> 上，<span class="math-it">F</span> 在 <span class="math-it">CD</span> 上且 <span class="math-it">EF</span> ⊥ <span class="math-it">AC</span>，求 <span class="math-it">AF</span> + <span class="math-it">EC</span> 的最小值。</div>
+          <div class="thumb-box" aria-label="幾何1 例題 1.19 原題縮圖"><svg viewBox="0 0 210 130" xmlns="http://www.w3.org/2000/svg" font-family="Georgia, 'Times New Roman', serif">
+        <rect x="26" y="24" width="152" height="72" fill="#ffffff" stroke="#0f172a" stroke-width="2.2"/>
+        <line x1="26" y1="96" x2="178" y2="24" stroke="#0f172a" stroke-width="1.8"/>
+        <line x1="26" y1="96" x2="102" y2="24" stroke="#0f172a" stroke-width="1.8"/>
+        <line x1="102" y1="24" x2="140" y2="96" stroke="#0f172a" stroke-width="1.8"/>
+        <line x1="140" y1="96" x2="178" y2="24" stroke="#0f172a" stroke-width="1.8"/>
+        <polyline points="110.8,55.8 107.8,49.4 114.2,46.4" fill="none" stroke="#0f172a" stroke-width="1.4"/>
+        <text x="15" y="106" font-size="14" font-style="italic" font-weight="700" fill="#0f172a">A</text>
+        <text x="183" y="106" font-size="14" font-style="italic" font-weight="700" fill="#0f172a">B</text>
+        <text x="183" y="22" font-size="14" font-style="italic" font-weight="700" fill="#0f172a">C</text>
+        <text x="14" y="22" font-size="14" font-style="italic" font-weight="700" fill="#0f172a">D</text>
+        <text x="98" y="17" font-size="14" font-style="italic" font-weight="700" fill="#0f172a">F</text>
+        <text x="135" y="114" font-size="14" font-style="italic" font-weight="700" fill="#0f172a">E</text>
+        <text x="112" y="72" font-size="13" font-style="italic" font-weight="700" fill="#334155">G</text>
+        <text x="96" y="115" font-size="13" font-weight="700" fill="#475569">8</text>
+        <text x="188" y="64" font-size="13" font-weight="700" fill="#475569">4</text>
+     </svg></div>
+        </div>
       </a>
       <a class="card" data-group="g1" href="g1_1-20.html">
         <div class="card-top">
           <span class="problem-badge">幾何1 例題 1.20</span>
-          <span class="method-pill">定點 R 與 SAS 全等</span>
         </div>
-        <div class="card-title">求 PB + QC 最小值</div>
-        <div class="card-desc">邊長 8 正方形圓弧上動點 Q、AP = 2，求 PB + QC 最小值</div>
+        <div class="card-body">
+          <div class="problem-full">邊長為 8 的正方形 <span class="math-it">ABCD</span> 中，以 <span class="math-it">A</span> 為圓心、<span class="math-it">AB</span> 為半徑作圓弧，<span class="math-it">Q</span> 在 <span class="math-it">BD</span> 弧上運動，且 <span class="math-it">P</span> 在 <span class="math-it">AQ</span> 上使得 <span class="math-it">AP</span> = 2，求 <span class="math-it">PB</span> + <span class="math-it">QC</span> 的最小值。</div>
+          <div class="thumb-box" aria-label="幾何1 例題 1.20 原題縮圖"><svg viewBox="0 0 210 130" xmlns="http://www.w3.org/2000/svg" font-family="Georgia, 'Times New Roman', serif">
+        <rect x="60" y="18" width="90" height="90" fill="#ffffff" stroke="#0f172a" stroke-width="2.2"/>
+        <path d="M 60,18 A 90,90 0 0,1 150,108" fill="none" stroke="#0f172a" stroke-width="1.8"/>
+        <line x1="60" y1="108" x2="136" y2="59" stroke="#0f172a" stroke-width="1.7"/>
+        <line x1="79" y1="96" x2="150" y2="108" stroke="#0f172a" stroke-width="1.8"/>
+        <line x1="136" y1="59" x2="150" y2="18" stroke="#0f172a" stroke-width="1.8"/>
+        <text x="47" y="116" font-size="14" font-style="italic" font-weight="700" fill="#0f172a">A</text>
+        <text x="155" y="116" font-size="14" font-style="italic" font-weight="700" fill="#0f172a">B</text>
+        <text x="155" y="19" font-size="14" font-style="italic" font-weight="700" fill="#0f172a">C</text>
+        <text x="46" y="19" font-size="14" font-style="italic" font-weight="700" fill="#0f172a">D</text>
+        <text x="74" y="90" font-size="13" font-style="italic" font-weight="700" fill="#0f172a">P</text>
+        <text x="122" y="57" font-size="13" font-style="italic" font-weight="700" fill="#0f172a">Q</text>
+        <text x="64" y="96" font-size="11" font-weight="700" fill="#475569">2</text>
+        <text x="158" y="67" font-size="13" font-weight="700" fill="#475569">8</text>
+     </svg></div>
+        </div>
       </a>
       <a class="card" data-group="g1" href="g1_1-21.html">
         <div class="card-top">
           <span class="problem-badge">幾何1 例題 1.21</span>
-          <span class="method-pill">等積定點 P、垂足 H 與半圓軌跡</span>
         </div>
-        <div class="card-title">求 OC 最大值</div>
-        <div class="card-desc">直角 △ABC 面積恆為 12、A(0,4)，求 OC 最大值</div>
+        <div class="card-body">
+          <div class="problem-full">直角 △<span class="math-it">ABC</span> 中，∠<span class="math-it">BAC</span> = 90°，<span class="math-it">O</span>(0, 0)，<span class="math-it">A</span>(0, 4)，<span class="math-it">B</span> 在 <span class="math-it">x</span> 軸正向上移動且 △<span class="math-it">ABC</span> 的面積為 12，求 <span class="math-it">OC</span> 的最大值。</div>
+          <div class="thumb-box" aria-label="幾何1 例題 1.21 原題縮圖"><svg viewBox="0 0 210 130" xmlns="http://www.w3.org/2000/svg" font-family="Georgia, 'Times New Roman', serif">
+        <line x1="22" y1="104" x2="188" y2="104" stroke="#475569" stroke-width="1.6"/>
+        <line x1="48" y1="118" x2="48" y2="14" stroke="#475569" stroke-width="1.6"/>
+        <polygon points="48,54 78,104 166,28" fill="#ffffff" stroke="#0f172a" stroke-width="2.1" stroke-linejoin="round"/>
+        <line x1="48" y1="104" x2="166" y2="28" stroke="#0f172a" stroke-width="1.6"/>
+        <polyline points="53,63 61,58 56,49" fill="none" stroke="#0f172a" stroke-width="1.4"/>
+        <text x="34" y="117" font-size="13" font-style="italic" font-weight="700" fill="#0f172a">O</text>
+        <text x="33" y="57" font-size="14" font-style="italic" font-weight="700" fill="#0f172a">A</text>
+        <text x="74" y="120" font-size="14" font-style="italic" font-weight="700" fill="#0f172a">B</text>
+        <text x="171" y="28" font-size="14" font-style="italic" font-weight="700" fill="#0f172a">C</text>
+        <text x="192" y="108" font-size="13" font-style="italic" font-weight="700" fill="#475569">x</text>
+        <text x="45" y="11" font-size="13" font-style="italic" font-weight="700" fill="#475569">y</text>
+     </svg></div>
+        </div>
       </a>
       <a class="card" data-group="g1" href="g1_1-22.html">
         <div class="card-top">
           <span class="problem-badge">幾何1 例題 1.22</span>
-          <span class="method-pill">斜邊中點 P 與三角不等式</span>
         </div>
-        <div class="card-title">求 OC 最大值（菱形）</div>
-        <div class="card-desc">邊長 2 菱形沿兩軸滑動、∠BAD = 60°，求 OC 最大值</div>
+        <div class="card-body">
+          <div class="problem-full">坐標平面中，<span class="math-it">O</span> 為原點，邊長為 2 的菱形 <span class="math-it">ABCD</span> 中，<span class="math-it">A</span> 在 <span class="math-it">x</span> 軸正向上，<span class="math-it">B</span> 在 <span class="math-it">y</span> 軸正向上，且 ∠<span class="math-it">BAD</span> = 60°，求 <span class="math-it">OC</span> 的最大值。</div>
+          <div class="thumb-box" aria-label="幾何1 例題 1.22 原題縮圖"><svg viewBox="0 0 210 130" xmlns="http://www.w3.org/2000/svg" font-family="Georgia, 'Times New Roman', serif">
+        <line x1="42" y1="104" x2="176" y2="104" stroke="#475569" stroke-width="1.6"/>
+        <line x1="76" y1="118" x2="76" y2="14" stroke="#475569" stroke-width="1.6"/>
+        <polygon points="104,104 76,58 118,24 146,70" fill="#ffffff" stroke="#0f172a" stroke-width="2.1" stroke-linejoin="round"/>
+        <line x1="76" y1="104" x2="118" y2="24" stroke="#0f172a" stroke-width="1.5" stroke-dasharray="4,3"/>
+        <text x="61" y="117" font-size="13" font-style="italic" font-weight="700" fill="#0f172a">O</text>
+        <text x="102" y="120" font-size="14" font-style="italic" font-weight="700" fill="#0f172a">A</text>
+        <text x="61" y="61" font-size="14" font-style="italic" font-weight="700" fill="#0f172a">B</text>
+        <text x="118" y="19" font-size="14" font-style="italic" font-weight="700" fill="#0f172a">C</text>
+        <text x="151" y="75" font-size="14" font-style="italic" font-weight="700" fill="#0f172a">D</text>
+        <text x="180" y="108" font-size="13" font-style="italic" font-weight="700" fill="#475569">x</text>
+        <text x="73" y="11" font-size="13" font-style="italic" font-weight="700" fill="#475569">y</text>
+     </svg></div>
+        </div>
       </a>
       <a class="card" data-group="g1" href="g1_1-23.html">
         <div class="card-top">
           <span class="problem-badge">幾何1 例題 1.23</span>
-          <span class="method-pill">斜邊中點 P 與三角不等式</span>
         </div>
-        <div class="card-title">求 OC 最大值（直角△）</div>
-        <div class="card-desc">BA = 4、BC = 2、∠ABC = 90° 沿兩軸滑動，求 OC 最大值</div>
+        <div class="card-body">
+          <div class="problem-full">坐標平面中，<span class="math-it">O</span> 為原點，△<span class="math-it">ABC</span> 中，<span class="math-it">A</span> 在 <span class="math-it">x</span> 軸正向上，<span class="math-it">B</span> 在 <span class="math-it">y</span> 軸正向上，且 <span class="math-it">BA</span> = 4，<span class="math-it">BC</span> = 2，∠<span class="math-it">ABC</span> = 90°，求 <span class="math-it">OC</span> 的最大值。</div>
+          <div class="thumb-box" aria-label="幾何1 例題 1.23 原題縮圖"><svg viewBox="0 0 210 130" xmlns="http://www.w3.org/2000/svg" font-family="Georgia, 'Times New Roman', serif">
+        <line x1="46" y1="104" x2="176" y2="104" stroke="#475569" stroke-width="1.6"/>
+        <line x1="78" y1="118" x2="78" y2="14" stroke="#475569" stroke-width="1.6"/>
+        <polygon points="108,104 78,44 108,29" fill="#ffffff" stroke="#0f172a" stroke-width="2.1" stroke-linejoin="round"/>
+        <line x1="78" y1="104" x2="108" y2="29" stroke="#0f172a" stroke-width="1.5" stroke-dasharray="4,3"/>
+        <polyline points="82,53 91,49 87,40" fill="none" stroke="#0f172a" stroke-width="1.4"/>
+        <text x="63" y="117" font-size="13" font-style="italic" font-weight="700" fill="#0f172a">O</text>
+        <text x="106" y="120" font-size="14" font-style="italic" font-weight="700" fill="#0f172a">A</text>
+        <text x="62" y="48" font-size="14" font-style="italic" font-weight="700" fill="#0f172a">B</text>
+        <text x="114" y="29" font-size="14" font-style="italic" font-weight="700" fill="#0f172a">C</text>
+        <text x="180" y="108" font-size="13" font-style="italic" font-weight="700" fill="#475569">x</text>
+        <text x="75" y="11" font-size="13" font-style="italic" font-weight="700" fill="#475569">y</text>
+     </svg></div>
+        </div>
       </a>
       <a class="card" data-group="g1" href="g1_1-23s.html">
         <div class="card-top">
           <span class="problem-badge">幾何1 例題 1.23 補充</span>
-          <span class="method-pill">四點共圓定角 30° 與雙色折返</span>
         </div>
-        <div class="card-title">半圓鐵片滑動路徑長</div>
-        <div class="card-desc">直徑 12 半圓鐵片沿牆角滑動、∠QSA = 60°，求 A 點路徑長</div>
+        <div class="card-body">
+          <div class="problem-full">直線 <span class="math-it">OM</span> ⊥ 直線 <span class="math-it">ON</span>，直徑為 12 公分的半圓鐵片圓心為 <span class="math-it">S</span>、直徑為 <span class="math-it">PQ</span>，<span class="math-it">A</span> 在半圓弧上且 ∠<span class="math-it">QSA</span> = 60°。若 <span class="math-it">P</span> 從 <span class="math-it">O</span> 沿 <span class="math-it">OM</span> 滑動，同時 <span class="math-it">Q</span> 沿 <span class="math-it">ON</span> 滑至 <span class="math-it">O</span> 停止，求 <span class="math-it">A</span> 點所經過的路徑長。</div>
+          <div class="thumb-box" aria-label="幾何1 例題 1.23 補充 原題縮圖"><svg viewBox="0 0 210 130" xmlns="http://www.w3.org/2000/svg" font-family="Georgia, 'Times New Roman', serif">
+        <path d="M 46,42 A 42,42 0 0,1 105,101 Z" fill="#dbe3ee" stroke="#0f172a" stroke-width="2"/>
+        <line x1="75.5" y1="71.5" x2="86" y2="31" stroke="#0f172a" stroke-width="1.8"/>
+        <polyline points="46,16 46,101 168,101" fill="none" stroke="#0f172a" stroke-width="2.4" stroke-linecap="round"/>
+        <text x="42" y="13" font-size="13" font-style="italic" font-weight="700" fill="#0f172a">N</text>
+        <text x="33" y="45" font-size="13" font-style="italic" font-weight="700" fill="#0f172a">Q</text>
+        <text x="64" y="84" font-size="13" font-style="italic" font-weight="700" fill="#0f172a">S</text>
+        <text x="103" y="117" font-size="13" font-style="italic" font-weight="700" fill="#0f172a">P</text>
+        <text x="33" y="113" font-size="13" font-style="italic" font-weight="700" fill="#0f172a">O</text>
+        <text x="172" y="105" font-size="13" font-style="italic" font-weight="700" fill="#0f172a">M</text>
+        <text x="90" y="28" font-size="13" font-style="italic" font-weight="700" fill="#0f172a">A</text>
+     </svg></div>
+        </div>
       </a>
       <a class="card" data-group="g1" href="g1_1-24.html">
         <div class="card-top">
           <span class="problem-badge">幾何1 例題 1.24</span>
-          <span class="method-pill">△AEF 外接圓 (R=1) 與共線</span>
         </div>
-        <div class="card-title">求 AD 最大值</div>
-        <div class="card-desc">兩等腰直角三角形滑動、DF = 2，求 AD 最大值</div>
+        <div class="card-body">
+          <div class="problem-full">△<span class="math-it">ABC</span>、△<span class="math-it">DEF</span> 均為等腰直角三角形，且 ∠<span class="math-it">ABC</span> = ∠<span class="math-it">DEF</span> = 90°，又 <span class="math-it">E</span> 在 <span class="math-it">AC</span> 上，<span class="math-it">F</span> 在 <span class="math-it">AB</span> 上，<span class="math-it">DF</span> = 2，求 <span class="math-it">AD</span> 的最大值。</div>
+          <div class="thumb-box" aria-label="幾何1 例題 1.24 原題縮圖"><svg viewBox="0 0 210 130" xmlns="http://www.w3.org/2000/svg" font-family="Georgia, 'Times New Roman', serif">
+        <polygon points="34,104 140,104 140,18" fill="#ffffff" stroke="#0f172a" stroke-width="2.2" stroke-linejoin="round"/>
+        <polygon points="94,55 126,104 175,35" fill="none" stroke="#0f172a" stroke-width="1.9" stroke-linejoin="round"/>
+        <polyline points="130,104 130,94 140,94" fill="none" stroke="#0f172a" stroke-width="1.4"/>
+        <polyline points="102,53 107,61 99,66" fill="none" stroke="#0f172a" stroke-width="1.4"/>
+        <text x="20" y="114" font-size="14" font-style="italic" font-weight="700" fill="#0f172a">A</text>
+        <text x="145" y="114" font-size="14" font-style="italic" font-weight="700" fill="#0f172a">B</text>
+        <text x="137" y="14" font-size="14" font-style="italic" font-weight="700" fill="#0f172a">C</text>
+        <text x="179" y="36" font-size="14" font-style="italic" font-weight="700" fill="#0f172a">D</text>
+        <text x="79" y="53" font-size="14" font-style="italic" font-weight="700" fill="#0f172a">E</text>
+        <text x="122" y="121" font-size="14" font-style="italic" font-weight="700" fill="#0f172a">F</text>
+     </svg></div>
+        </div>
       </a>
       <a class="card" data-group="g1" href="g1_1-25.html">
         <div class="card-top">
           <span class="problem-badge">幾何1 例題 1.25</span>
-          <span class="method-pill">△ABC 逆時針旋轉 0°→90°（可手動拉）</span>
         </div>
-        <div class="card-title">求 BC + ED 最小值</div>
-        <div class="card-desc">AE = 3、AB = 4、等腰直角 △ACD 斜邊 4，求 BC + ED 最小值</div>
+        <div class="card-body">
+          <div class="problem-full"><span class="math-it">E</span>、<span class="math-it">A</span>、<span class="math-it">B</span> 三點共線，且 <span class="math-it">AE</span> = 3，<span class="math-it">AB</span> = 4，等腰直角三角形 <span class="math-it">ACD</span> 中，∠<span class="math-it">CAD</span> = 90°，且 <span class="math-it">CD</span> = 4，求 <span class="math-it">BC</span> + <span class="math-it">ED</span> 的最小值。</div>
+          <div class="thumb-box" aria-label="幾何1 例題 1.25 原題縮圖"><svg viewBox="0 0 210 130" xmlns="http://www.w3.org/2000/svg" font-family="Georgia, 'Times New Roman', serif">
+        <line x1="26" y1="98" x2="184" y2="98" stroke="#0f172a" stroke-width="2.2"/>
+        <polygon points="94,98 148,62 58,44" fill="#ffffff" stroke="#0f172a" stroke-width="2.0" stroke-linejoin="round"/>
+        <line x1="26" y1="98" x2="58" y2="44" stroke="#0f172a" stroke-width="1.8"/>
+        <line x1="184" y1="98" x2="148" y2="62" stroke="#0f172a" stroke-width="1.8"/>
+        <polyline points="88,89 96,83 102,91" fill="none" stroke="#0f172a" stroke-width="1.4"/>
+        <text x="16" y="114" font-size="14" font-style="italic" font-weight="700" fill="#0f172a">E</text>
+        <text x="90" y="116" font-size="14" font-style="italic" font-weight="700" fill="#0f172a">A</text>
+        <text x="182" y="114" font-size="14" font-style="italic" font-weight="700" fill="#0f172a">B</text>
+        <text x="153" y="59" font-size="14" font-style="italic" font-weight="700" fill="#0f172a">C</text>
+        <text x="48" y="38" font-size="14" font-style="italic" font-weight="700" fill="#0f172a">D</text>
+        <text x="56" y="114" font-size="12" font-weight="700" fill="#475569">3</text>
+        <text x="136" y="114" font-size="12" font-weight="700" fill="#475569">4</text>
+        <text x="104" y="48" font-size="12" font-weight="700" fill="#475569">4</text>
+     </svg></div>
+        </div>
       </a>
       <a class="card" data-group="g1" href="g1_1-26.html">
         <div class="card-top">
           <span class="problem-badge">幾何1 例題 1.26</span>
-          <span class="method-pill">補平行四邊形與 SAS 全等</span>
         </div>
-        <div class="card-title">證明 DE ≥ BC / 2</div>
-        <div class="card-desc">等腰 △ABC 中 AE = BD，求證 DE 最小值為 BC / 2</div>
+        <div class="card-body">
+          <div class="problem-full">等腰 △<span class="math-it">ABC</span> 中，<span class="math-it">AB</span> = <span class="math-it">AC</span>，且 <span class="math-it">D</span>、<span class="math-it">E</span> 分別在 <span class="math-it">AB</span>、<span class="math-it">AC</span> 上，使得 <span class="math-it">AE</span> = <span class="math-it">BD</span>，求證：<span class="math-it">DE</span> 的最小值為 <span class="math-it">BC</span> / 2。</div>
+          <div class="thumb-box" aria-label="幾何1 例題 1.26 原題縮圖"><svg viewBox="0 0 210 130" xmlns="http://www.w3.org/2000/svg" font-family="Georgia, 'Times New Roman', serif">
+        <polygon points="105,18 52,108 158,108" fill="#ffffff" stroke="#0f172a" stroke-width="2.2" stroke-linejoin="round"/>
+        <line x1="70" y1="77" x2="123" y2="49" stroke="#0f172a" stroke-width="2.0"/>
+        <text x="101" y="14" font-size="14" font-style="italic" font-weight="700" fill="#0f172a">A</text>
+        <text x="38" y="114" font-size="14" font-style="italic" font-weight="700" fill="#0f172a">B</text>
+        <text x="163" y="114" font-size="14" font-style="italic" font-weight="700" fill="#0f172a">C</text>
+        <text x="53" y="80" font-size="14" font-style="italic" font-weight="700" fill="#0f172a">D</text>
+        <text x="130" y="51" font-size="14" font-style="italic" font-weight="700" fill="#0f172a">E</text>
+     </svg></div>
+        </div>
       </a>
       <a class="card" data-group="g1" href="g1_1-26s1.html">
         <div class="card-top">
           <span class="problem-badge">幾何1 例題 1.26 補充 1</span>
-          <span class="method-pill">平行線 ASA 割補全等</span>
         </div>
-        <div class="card-title">過定點 P 截最小面積（證明）</div>
-        <div class="card-desc">過 ∠MAN 內定點 P 截兩邊於 B、C，說明中點時面積最小</div>
+        <div class="card-body">
+          <div class="problem-full"><span class="math-it">P</span> 為 ∠<span class="math-it">MAN</span> 內部一定點，過 <span class="math-it">P</span> 點作一直線交射線 <span class="math-it">AM</span>、<span class="math-it">AN</span> 於 <span class="math-it">B</span>、<span class="math-it">C</span> 兩點。試說明：當 <span class="math-it">P</span> 為 <span class="math-it">BC</span> 中點時，△<span class="math-it">ABC</span> 的面積有最小值。</div>
+          <div class="thumb-box" aria-label="幾何1 例題 1.26 補充 1 原題縮圖"><svg viewBox="0 0 210 130" xmlns="http://www.w3.org/2000/svg" font-family="Georgia, 'Times New Roman', serif">
+        <polygon points="34,104 160,104 72,38" fill="#f1f5f9" stroke="none"/>
+        <line x1="34" y1="104" x2="186" y2="104" stroke="#0f172a" stroke-width="2.2"/>
+        <line x1="34" y1="104" x2="96" y2="14" stroke="#0f172a" stroke-width="2.2"/>
+        <line x1="72" y1="49" x2="160" y2="104" stroke="#0f172a" stroke-width="2.0"/>
+        <circle cx="110" cy="73" r="3.5" fill="#dc2626"/>
+        <text x="20" y="114" font-size="14" font-style="italic" font-weight="700" fill="#0f172a">A</text>
+        <text x="188" y="108" font-size="13" font-style="italic" font-weight="700" fill="#0f172a">M</text>
+        <text x="98" y="16" font-size="13" font-style="italic" font-weight="700" fill="#0f172a">N</text>
+        <text x="155" y="121" font-size="14" font-style="italic" font-weight="700" fill="#0f172a">B</text>
+        <text x="57" y="48" font-size="14" font-style="italic" font-weight="700" fill="#0f172a">C</text>
+        <text x="115" y="67" font-size="14" font-style="italic" font-weight="700" fill="#dc2626">P</text>
+     </svg></div>
+        </div>
       </a>
       <a class="card" data-group="g1" href="g1_1-26s2.html">
         <div class="card-top">
           <span class="problem-badge">幾何1 例題 1.26 補充 2</span>
-          <span class="method-pill">中位線與 ASA 割補（最小面積 24）</span>
         </div>
-        <div class="card-title">直角內定點 P 截最小面積</div>
-        <div class="card-desc">∠MAN = 90°、P 距兩邊 3 與 4，求 △ABC 最小面積</div>
+        <div class="card-body">
+          <div class="problem-full">∠<span class="math-it">MAN</span> = 90°，<span class="math-it">P</span> 為其內部一點，且 <span class="math-it">P</span> 到射線 <span class="math-it">AM</span>、<span class="math-it">AN</span> 的距離分別為 3 與 4。過 <span class="math-it">P</span> 點作一直線分別交 <span class="math-it">AM</span>、<span class="math-it">AN</span> 於 <span class="math-it">B</span>、<span class="math-it">C</span> 兩點，求 △<span class="math-it">ABC</span> 面積的最小值。</div>
+          <div class="thumb-box" aria-label="幾何1 例題 1.26 補充 2 原題縮圖"><svg viewBox="0 0 210 130" xmlns="http://www.w3.org/2000/svg" font-family="Georgia, 'Times New Roman', serif">
+        <polygon points="36,104 168,104 36,42" fill="#f1f5f9" stroke="none"/>
+        <polyline points="36,14 36,104 186,104" fill="none" stroke="#0f172a" stroke-width="2.2"/>
+        <polyline points="46,104 46,94 36,94" fill="none" stroke="#0f172a" stroke-width="1.4"/>
+        <line x1="36" y1="42" x2="168" y2="104" stroke="#0f172a" stroke-width="2.0"/>
+        <line x1="92" y1="68" x2="92" y2="104" stroke="#94a3b8" stroke-width="1.4" stroke-dasharray="4,3"/>
+        <line x1="36" y1="68" x2="92" y2="68" stroke="#94a3b8" stroke-width="1.4" stroke-dasharray="4,3"/>
+        <circle cx="92" cy="68" r="3.5" fill="#dc2626"/>
+        <text x="22" y="114" font-size="14" font-style="italic" font-weight="700" fill="#0f172a">A</text>
+        <text x="188" y="108" font-size="13" font-style="italic" font-weight="700" fill="#0f172a">M</text>
+        <text x="32" y="12" font-size="13" font-style="italic" font-weight="700" fill="#0f172a">N</text>
+        <text x="164" y="120" font-size="14" font-style="italic" font-weight="700" fill="#0f172a">B</text>
+        <text x="21" y="46" font-size="14" font-style="italic" font-weight="700" fill="#0f172a">C</text>
+        <text x="98" y="64" font-size="14" font-style="italic" font-weight="700" fill="#dc2626">P</text>
+        <text x="61" y="63" font-size="11" font-weight="700" fill="#475569">4</text>
+        <text x="97" y="90" font-size="11" font-weight="700" fill="#475569">3</text>
+     </svg></div>
+        </div>
       </a>
       <a class="card" data-group="g2" href="g2_1-3.html">
         <div class="card-top">
           <span class="problem-badge">幾何2 例題 1.3</span>
-          <span class="method-pill">AC ∥ GE 等積變形</span>
         </div>
-        <div class="card-title">兩正方形等積求邊長</div>
-        <div class="card-desc">△AEG 面積為 18，求正方形 CEFG 邊長</div>
+        <div class="card-body">
+          <div class="problem-full">如圖，<span class="math-it">ABCD</span> 和 <span class="math-it">CEFG</span> 均為正方形，<span class="math-it">B</span>、<span class="math-it">C</span>、<span class="math-it">E</span> 三點在同一直線上，若 △<span class="math-it">AEG</span> 的面積為 18 平方公分，則正方形 <span class="math-it">CEFG</span> 的邊長為 ______ 公分。</div>
+          <div class="thumb-box" aria-label="幾何2 例題 1.3 原題縮圖"><svg viewBox="0 0 210 130" xmlns="http://www.w3.org/2000/svg" font-family="Georgia, 'Times New Roman', serif">
+        <polygon points="36,24 174,104 120,50" fill="#eff6ff" stroke="none"/>
+        <rect x="36" y="24" width="84" height="80" fill="none" stroke="#0f172a" stroke-width="2.1"/>
+        <rect x="120" y="50" width="54" height="54" fill="none" stroke="#0f172a" stroke-width="2.1"/>
+        <polygon points="36,24 174,104 120,50" fill="none" stroke="#1d4ed8" stroke-width="1.9" stroke-linejoin="round"/>
+        <text x="23" y="23" font-size="13" font-style="italic" font-weight="700" fill="#0f172a">A</text>
+        <text x="24" y="114" font-size="13" font-style="italic" font-weight="700" fill="#0f172a">B</text>
+        <text x="116" y="119" font-size="13" font-style="italic" font-weight="700" fill="#0f172a">C</text>
+        <text x="123" y="21" font-size="13" font-style="italic" font-weight="700" fill="#0f172a">D</text>
+        <text x="176" y="115" font-size="13" font-style="italic" font-weight="700" fill="#0f172a">E</text>
+        <text x="178" y="51" font-size="13" font-style="italic" font-weight="700" fill="#0f172a">F</text>
+        <text x="124" y="45" font-size="13" font-style="italic" font-weight="700" fill="#0f172a">G</text>
+     </svg></div>
+        </div>
       </a>
       <a class="card" data-group="g2" href="g2_1-3s1.html">
         <div class="card-top">
           <span class="problem-badge">幾何2 例題 1.3 補充 1</span>
-          <span class="method-pill">CF ∥ BD 等積變形（= 1/2 a²）</span>
         </div>
-        <div class="card-title">兩正方形等積求 △BDF</div>
-        <div class="card-desc">邊長分別為 a、b 之兩正方形，求 △BDF 面積</div>
+        <div class="card-body">
+          <div class="problem-full">如圖，<span class="math-it">ABCD</span>、<span class="math-it">CEFG</span> 皆為正方形，邊長分別為 <span class="math-it">a</span>、<span class="math-it">b</span>（<span class="math-it">B</span>、<span class="math-it">C</span>、<span class="math-it">E</span> 三點共線），求 △<span class="math-it">BDF</span> 的面積 ______。</div>
+          <div class="thumb-box" aria-label="幾何2 例題 1.3 補充 1 原題縮圖"><svg viewBox="0 0 210 130" xmlns="http://www.w3.org/2000/svg" font-family="Georgia, 'Times New Roman', serif">
+        <polygon points="36,104 120,24 174,50" fill="#eff6ff" stroke="none"/>
+        <rect x="36" y="24" width="84" height="80" fill="none" stroke="#0f172a" stroke-width="2.1"/>
+        <rect x="120" y="50" width="54" height="54" fill="none" stroke="#0f172a" stroke-width="2.1"/>
+        <polygon points="36,104 120,24 174,50" fill="none" stroke="#1d4ed8" stroke-width="1.9" stroke-linejoin="round"/>
+        <text x="23" y="23" font-size="13" font-style="italic" font-weight="700" fill="#0f172a">A</text>
+        <text x="24" y="114" font-size="13" font-style="italic" font-weight="700" fill="#0f172a">B</text>
+        <text x="116" y="119" font-size="13" font-style="italic" font-weight="700" fill="#0f172a">C</text>
+        <text x="123" y="21" font-size="13" font-style="italic" font-weight="700" fill="#0f172a">D</text>
+        <text x="176" y="115" font-size="13" font-style="italic" font-weight="700" fill="#0f172a">E</text>
+        <text x="178" y="51" font-size="13" font-style="italic" font-weight="700" fill="#0f172a">F</text>
+        <text x="124" y="46" font-size="13" font-style="italic" font-weight="700" fill="#0f172a">G</text>
+        <text x="74" y="119" font-size="13" font-style="italic" font-weight="700" fill="#475569">a</text>
+        <text x="145" y="119" font-size="13" font-style="italic" font-weight="700" fill="#475569">b</text>
+     </svg></div>
+        </div>
       </a>
       <a class="card" data-group="g2" href="g2_1-3s2.html">
         <div class="card-top">
           <span class="problem-badge">幾何2 例題 1.3 補充 2</span>
-          <span class="method-pill">相似求 b = 6、等積與 5/3 比例放大</span>
         </div>
-        <div class="card-title">三正方形求 △BDI（比例放大）</div>
-        <div class="card-desc">BC = 9、EH = 4 且 D、F、I 共線，求 △BDI 面積</div>
+        <div class="card-body">
+          <div class="problem-full">如圖，<span class="math-it">ABCD</span>、<span class="math-it">CEFG</span>、<span class="math-it">EHIJ</span> 皆為正方形，且 <span class="math-it">B</span>、<span class="math-it">C</span>、<span class="math-it">E</span>、<span class="math-it">H</span> 四點共線。已知 <span class="math-it">BC</span> = 9、<span class="math-it">EH</span> = 4，且 <span class="math-it">D</span>、<span class="math-it">F</span>、<span class="math-it">I</span> 三點共線，求 △<span class="math-it">BDI</span> 的面積（方法一：比例放大）。</div>
+          <div class="thumb-box" aria-label="幾何2 例題 1.3 補充 2 原題縮圖"><svg viewBox="0 0 210 130" xmlns="http://www.w3.org/2000/svg" font-family="Georgia, 'Times New Roman', serif">
+        <polygon points="18,102 99,21 189,66" fill="#eff6ff" stroke="none"/>
+        <rect x="18" y="21" width="81" height="81" fill="none" stroke="#0f172a" stroke-width="2.0"/>
+        <rect x="99" y="48" width="54" height="54" fill="none" stroke="#0f172a" stroke-width="2.0"/>
+        <rect x="153" y="66" width="36" height="36" fill="none" stroke="#0f172a" stroke-width="2.0"/>
+        <polygon points="18,102 99,21 189,66" fill="none" stroke="#1d4ed8" stroke-width="1.9" stroke-linejoin="round"/>
+        <text x="10" y="114" font-size="13" font-style="italic" font-weight="700" fill="#0f172a">B</text>
+        <text x="95" y="118" font-size="13" font-style="italic" font-weight="700" fill="#0f172a">C</text>
+        <text x="149" y="118" font-size="13" font-style="italic" font-weight="700" fill="#0f172a">E</text>
+        <text x="187" y="116" font-size="13" font-style="italic" font-weight="700" fill="#0f172a">H</text>
+        <text x="98" y="16" font-size="13" font-style="italic" font-weight="700" fill="#0f172a">D</text>
+        <text x="153" y="43" font-size="13" font-style="italic" font-weight="700" fill="#0f172a">F</text>
+        <text x="192" y="66" font-size="13" font-style="italic" font-weight="700" fill="#0f172a">I</text>
+        <text x="55" y="117" font-size="12" font-weight="700" fill="#475569">9</text>
+        <text x="169" y="117" font-size="12" font-weight="700" fill="#475569">4</text>
+     </svg></div>
+        </div>
       </a>
       <a class="card" data-group="g2" href="g2_1-3s3.html">
         <div class="card-top">
           <span class="problem-badge">幾何2 例題 1.3 補充 3</span>
-          <span class="method-pill">EI ∥ BD 一步等積變形 △BDE = 67.5</span>
         </div>
-        <div class="card-title">三正方形求 △BDI（一步等積）</div>
-        <div class="card-desc">BC = 9、EH = 4 且 D、F、I 共線，求 △BDI 面積</div>
+        <div class="card-body">
+          <div class="problem-full">如圖，<span class="math-it">ABCD</span>、<span class="math-it">CEFG</span>、<span class="math-it">EHIJ</span> 皆為正方形，且 <span class="math-it">B</span>、<span class="math-it">C</span>、<span class="math-it">E</span>、<span class="math-it">H</span> 四點共線。已知 <span class="math-it">BC</span> = 9、<span class="math-it">EH</span> = 4，且 <span class="math-it">D</span>、<span class="math-it">F</span>、<span class="math-it">I</span> 三點共線，求 △<span class="math-it">BDI</span> 的面積（方法二：一步等積）。</div>
+          <div class="thumb-box" aria-label="幾何2 例題 1.3 補充 3 原題縮圖"><svg viewBox="0 0 210 130" xmlns="http://www.w3.org/2000/svg" font-family="Georgia, 'Times New Roman', serif">
+        <polygon points="18,102 99,21 189,66" fill="#fef2f2" stroke="none"/>
+        <rect x="18" y="21" width="81" height="81" fill="none" stroke="#0f172a" stroke-width="2.0"/>
+        <rect x="99" y="48" width="54" height="54" fill="none" stroke="#0f172a" stroke-width="2.0"/>
+        <rect x="153" y="66" width="36" height="36" fill="none" stroke="#0f172a" stroke-width="2.0"/>
+        <polygon points="18,102 99,21 189,66" fill="none" stroke="#dc2626" stroke-width="1.9" stroke-linejoin="round"/>
+        <text x="10" y="114" font-size="13" font-style="italic" font-weight="700" fill="#0f172a">B</text>
+        <text x="95" y="118" font-size="13" font-style="italic" font-weight="700" fill="#0f172a">C</text>
+        <text x="149" y="118" font-size="13" font-style="italic" font-weight="700" fill="#0f172a">E</text>
+        <text x="187" y="116" font-size="13" font-style="italic" font-weight="700" fill="#0f172a">H</text>
+        <text x="98" y="16" font-size="13" font-style="italic" font-weight="700" fill="#0f172a">D</text>
+        <text x="153" y="43" font-size="13" font-style="italic" font-weight="700" fill="#0f172a">F</text>
+        <text x="192" y="66" font-size="13" font-style="italic" font-weight="700" fill="#0f172a">I</text>
+        <text x="55" y="117" font-size="12" font-weight="700" fill="#475569">9</text>
+        <text x="169" y="117" font-size="12" font-weight="700" fill="#475569">4</text>
+     </svg></div>
+        </div>
       </a>
     </main>
   </div>
