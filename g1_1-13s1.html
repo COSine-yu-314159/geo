@@ -316,26 +316,28 @@
         canvas.style.width = view.cssW + 'px';
         canvas.style.height = view.cssH + 'px';
 
-        view.fontScale = Math.max(0.8, Math.min(1.2, Math.min(view.cssW, view.cssH) / 620));
+        view.fontScale = Math.max(0.82, Math.min(1.22, Math.min(view.cssW, view.cssH) / 620));
         const fs = view.fontScale;
         const pad = Math.round(16 * fs);
 
         const hudW = Math.min(Math.round(295 * fs), Math.round(view.cssW * 0.44));
         const hudH = Math.round(170 * fs);
         view.hudRect = { x: view.cssW - hudW - pad, y: pad, w: hudW, h: hudH };
-
-        const isWide = view.cssW >= 760;
-        const bottomReserve = Math.round(66 * fs);
-        const availW = isWide ? (view.cssW - hudW - pad * 3) : (view.cssW - pad * 2);
-        const availH = view.cssH - bottomReserve - pad * 2;
-        const worldW = 6.8;
-        const worldH = 8.4; // y ∈ [-3.2, 5.2]
-        view.scale = Math.max(26, Math.min(availW / worldW, availH / worldH));
-
-        const centerX = isWide ? (pad + availW * 0.5) : (view.cssW * 0.48);
-        const centerY = pad + availH * 0.5;
-        view.originX = centerX - 2.3 * view.scale;
-        view.originY = centerY + 0.9 * view.scale;
+        const worldMinX = -0.85;
+        const worldMaxX = 6.2;
+        const worldMinY = -3.0;
+        const worldMaxY = 5.0;
+        const worldW = worldMaxX - worldMinX;
+        const worldH = worldMaxY - worldMinY;
+        const bottomReserve = Math.round(52 * fs);
+        const effH = Math.max(180, view.cssH - bottomReserve);
+        view.scale = Math.min(view.cssW / worldW, effH / worldH);
+        const usedW = worldW * view.scale;
+        const usedH = worldH * view.scale;
+        const padLeft = (view.cssW - usedW) * 0.5;
+        const padTop = (effH - usedH) * 0.5;
+        view.originX = padLeft - worldMinX * view.scale;
+        view.originY = padTop + worldMaxY * view.scale;
       }
 
       function toScreen(pt) { return { x: view.originX + pt.x * view.scale, y: view.originY - pt.y * view.scale }; }
@@ -556,8 +558,8 @@
 
       function drawScene() {
         const fs = view.fontScale;
-        const labelFont = `italic 700 ${Math.round(23 * fs)}px Georgia, "Times New Roman", serif`;
-        const numFont = `700 ${Math.round(16 * fs)}px Georgia, "Times New Roman", serif`;
+        const labelFont = `italic 700 ${Math.round(26 * fs)}px Georgia, "Times New Roman", serif`;
+        const numFont = `700 ${Math.round(18 * fs)}px Georgia, "Times New Roman", serif`;
         const subFont = `700 ${Math.round(14 * fs)}px "Noto Sans TC", "Microsoft JhengHei", sans-serif`;
 
         ctx.save();
@@ -582,7 +584,7 @@
         ctx.moveTo(sO.x, sO.y); ctx.lineTo(sB.x, sB.y); ctx.lineTo(sA.x, sA.y); ctx.closePath();
         ctx.fill();
 
-        ctx.strokeStyle = '#0f172a'; ctx.lineWidth = 2.8;
+        ctx.strokeStyle = '#0f172a'; ctx.lineWidth = 3.0;
         ctx.beginPath();
         ctx.moveTo(sO.x, sO.y); ctx.lineTo(sA.x, sA.y);
         ctx.moveTo(sO.x, sO.y); ctx.lineTo(sB.x, sB.y);
@@ -640,14 +642,14 @@
           ctx.moveTo(sN.x, sN.y); ctx.lineTo(sNP.x, sNP.y);
           ctx.stroke(); ctx.setLineDash([]);
 
-          ctx.strokeStyle = '#0f766e'; ctx.lineWidth = 2.6; ctx.setLineDash([7, 4]);
+          ctx.strokeStyle = '#0f766e'; ctx.lineWidth = 3.0; ctx.setLineDash([7, 4]);
           ctx.beginPath();
           ctx.moveTo(sPP.x, sPP.y); ctx.lineTo(sM.x, sM.y);
           ctx.moveTo(sNP.x, sNP.y); ctx.lineTo(sQ.x, sQ.y);
           ctx.stroke(); ctx.setLineDash([]);
 
           [{ s: sPP, t: "P'", dx: -20 * fs, dy: -10 * fs }, { s: sNP, t: "Q'", dx: 20 * fs, dy: 12 * fs }].forEach(function (pt) {
-            ctx.fillStyle = '#ffffff'; ctx.strokeStyle = '#dc2626'; ctx.lineWidth = 2.6;
+            ctx.fillStyle = '#ffffff'; ctx.strokeStyle = '#dc2626'; ctx.lineWidth = 3.0;
             ctx.beginPath(); ctx.arc(pt.s.x, pt.s.y, 5.8 * fs, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
             drawLabelWithHalo(pt.t, pt.s.x + pt.dx, pt.s.y + pt.dy, { font: labelFont, color: '#dc2626' });
           });
@@ -669,10 +671,10 @@
         drawLabelWithHalo('A', sA.x + 14 * fs, sA.y - 10 * fs, { font: labelFont, color: '#0f172a' });
         drawLabelWithHalo('B', sB.x, sB.y + 20 * fs, { font: labelFont, color: '#0f172a' });
 
-        [{ s: sP, t: 'P（起點）', dx: 42 * fs, dy: -12 * fs }, { s: sN, t: 'Q（終點）', dx: 44 * fs, dy: -12 * fs }].forEach(function (pt) {
+        [{ s: sP, t: 'P', dx: 22 * fs, dy: -14 * fs }, { s: sN, t: 'Q', dx: 22 * fs, dy: -14 * fs }].forEach(function (pt) {
           ctx.fillStyle = '#0f172a';
           ctx.beginPath(); ctx.arc(pt.s.x, pt.s.y, 5 * fs, 0, Math.PI * 2); ctx.fill();
-          drawLabelWithHalo(pt.t, pt.s.x + pt.dx, pt.s.y + pt.dy, { font: `700 ${Math.round(14 * fs)}px "Noto Sans TC", sans-serif`, color: '#0f172a' });
+          drawLabelWithHalo(pt.t, pt.s.x + pt.dx, pt.s.y + pt.dy, { font: labelFont, color: '#0f172a' });
         });
 
         // 6. 可拖曳巡檢點 M、Q

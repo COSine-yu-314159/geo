@@ -317,26 +317,28 @@
         canvas.style.width = view.cssW + 'px';
         canvas.style.height = view.cssH + 'px';
 
-        view.fontScale = Math.max(0.8, Math.min(1.2, Math.min(view.cssW, view.cssH) / 620));
+        view.fontScale = Math.max(0.82, Math.min(1.22, Math.min(view.cssW, view.cssH) / 620));
         const fs = view.fontScale;
         const pad = Math.round(16 * fs);
 
         const hudW = Math.min(Math.round(300 * fs), Math.round(view.cssW * 0.45));
         const hudH = Math.round(176 * fs);
         view.hudRect = { x: view.cssW - hudW - pad, y: pad, w: hudW, h: hudH };
-
-        const isWide = view.cssW >= 760;
-        const bottomReserve = Math.round(66 * fs);
-        const availW = isWide ? (view.cssW - hudW - pad * 3) : (view.cssW - pad * 2);
-        const availH = view.cssH - bottomReserve - pad * 2;
-        const worldW = 5.0;
-        const worldH = 4.4; // y ∈ [-0.5, 3.9]（包含 A'(0, 2√3 ≈ 3.46)）
-        view.scale = Math.max(40, Math.min(availW / worldW, availH / worldH));
-
-        const centerX = isWide ? (pad + availW * 0.5) : (view.cssW * 0.48);
-        const centerY = pad + availH * 0.5;
-        view.originX = centerX - 2.0 * view.scale;
-        view.originY = centerY + 1.65 * view.scale;
+        const worldMinX = -0.6;
+        const worldMaxX = 4.9;
+        const worldMinY = -0.65;
+        const worldMaxY = 3.85;
+        const worldW = worldMaxX - worldMinX;
+        const worldH = worldMaxY - worldMinY;
+        const bottomReserve = Math.round(52 * fs);
+        const effH = Math.max(180, view.cssH - bottomReserve);
+        view.scale = Math.min(view.cssW / worldW, effH / worldH);
+        const usedW = worldW * view.scale;
+        const usedH = worldH * view.scale;
+        const padLeft = (view.cssW - usedW) * 0.5;
+        const padTop = (effH - usedH) * 0.5;
+        view.originX = padLeft - worldMinX * view.scale;
+        view.originY = padTop + worldMaxY * view.scale;
       }
 
       function toScreen(pt) { return { x: view.originX + pt.x * view.scale, y: view.originY - pt.y * view.scale }; }
@@ -601,8 +603,8 @@
 
       function drawScene() {
         const fs = view.fontScale;
-        const labelFont = `italic 700 ${Math.round(23 * fs)}px Georgia, "Times New Roman", serif`;
-        const numFont = `700 ${Math.round(16 * fs)}px Georgia, "Times New Roman", serif`;
+        const labelFont = `italic 700 ${Math.round(26 * fs)}px Georgia, "Times New Roman", serif`;
+        const numFont = `700 ${Math.round(18 * fs)}px Georgia, "Times New Roman", serif`;
         const subFont = `700 ${Math.round(14 * fs)}px "Noto Sans TC", "Microsoft JhengHei", sans-serif`;
 
         ctx.save();
@@ -642,7 +644,7 @@
 
         // 2. 基本圖形外框：正 △ADE、正 △BCE 與中位線 CD
         ctx.save();
-        ctx.strokeStyle = '#0f172a'; ctx.lineWidth = 2.6; ctx.lineJoin = 'round';
+        ctx.strokeStyle = '#0f172a'; ctx.lineWidth = 3.0; ctx.lineJoin = 'round';
         ctx.beginPath();
         ctx.moveTo(sA.x, sA.y); ctx.lineTo(sB.x, sB.y); ctx.lineTo(sC.x, sC.y); ctx.lineTo(sD.x, sD.y); ctx.closePath();
         ctx.stroke();
@@ -692,7 +694,7 @@
             ctx.setLineDash([]);
             drawLabelWithHalo('2√7', (sAP.x + sB.x) * 0.5 + 24 * fs, (sAP.y + sB.y) * 0.5 - 12 * fs, { font: numFont, color: '#dc2626' });
 
-            ctx.fillStyle = '#ffffff'; ctx.strokeStyle = '#dc2626'; ctx.lineWidth = 2.6;
+            ctx.fillStyle = '#ffffff'; ctx.strokeStyle = '#dc2626'; ctx.lineWidth = 3.0;
             ctx.beginPath(); ctx.arc(sAP.x, sAP.y, 5.8 * fs, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
             drawLabelWithHalo("A'", sAP.x - 20 * fs, sAP.y - 6 * fs, { font: labelFont, color: '#dc2626' });
 

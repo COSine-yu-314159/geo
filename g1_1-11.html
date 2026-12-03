@@ -324,26 +324,28 @@
         canvas.style.width = view.cssW + 'px';
         canvas.style.height = view.cssH + 'px';
 
-        view.fontScale = Math.max(0.8, Math.min(1.2, Math.min(view.cssW, view.cssH) / 620));
+        view.fontScale = Math.max(0.82, Math.min(1.22, Math.min(view.cssW, view.cssH) / 620));
         const fs = view.fontScale;
         const pad = Math.round(16 * fs);
 
         const hudW = Math.min(Math.round(295 * fs), Math.round(view.cssW * 0.45));
         const hudH = Math.round(176 * fs);
         view.hudRect = { x: view.cssW - hudW - pad, y: pad, w: hudW, h: hudH };
-
-        const isWide = view.cssW >= 760;
-        const bottomReserve = Math.round(66 * fs);
-        const availW = isWide ? (view.cssW - hudW - pad * 3) : (view.cssW - pad * 2);
-        const availH = view.cssH - bottomReserve - pad * 2;
-        const worldW = 3.1;
-        const worldH = 4.3;
-        view.scale = Math.max(46, Math.min(availW / worldW, availH / worldH));
-
-        const centerX = isWide ? (pad + availW * 0.5) : (view.cssW * 0.48);
-        const centerY = pad + availH * 0.5;
-        view.originX = centerX - 1.05 * view.scale;
-        view.originY = centerY;
+        const worldMinX = -0.5;
+        const worldMaxX = 2.75;
+        const worldMinY = -2.05;
+        const worldMaxY = 2.15;
+        const worldW = worldMaxX - worldMinX;
+        const worldH = worldMaxY - worldMinY;
+        const bottomReserve = Math.round(52 * fs);
+        const effH = Math.max(180, view.cssH - bottomReserve);
+        view.scale = Math.min(view.cssW / worldW, effH / worldH);
+        const usedW = worldW * view.scale;
+        const usedH = worldH * view.scale;
+        const padLeft = (view.cssW - usedW) * 0.5;
+        const padTop = (effH - usedH) * 0.5;
+        view.originX = padLeft - worldMinX * view.scale;
+        view.originY = padTop + worldMaxY * view.scale;
       }
 
       function toScreen(pt) {
@@ -703,8 +705,8 @@
        * ========================================================= */
       function drawScene() {
         const fs = view.fontScale;
-        const labelFont = `italic 700 ${Math.round(24 * fs)}px Georgia, "Times New Roman", serif`;
-        const numFont = `700 ${Math.round(17 * fs)}px Georgia, "Times New Roman", serif`;
+        const labelFont = `italic 700 ${Math.round(26 * fs)}px Georgia, "Times New Roman", serif`;
+        const numFont = `700 ${Math.round(18 * fs)}px Georgia, "Times New Roman", serif`;
         const subFont = `700 ${Math.round(14 * fs)}px "Noto Sans TC", "Microsoft JhengHei", sans-serif`;
 
         ctx.save();
@@ -746,7 +748,7 @@
 
         // 扇形外框 OB, OC, 弧 BC
         ctx.strokeStyle = '#0f172a';
-        ctx.lineWidth = 2.8;
+        ctx.lineWidth = 3.0;
         ctx.beginPath();
         ctx.moveTo(sO.x, sO.y);
         ctx.lineTo(sB.x, sB.y);
@@ -847,7 +849,7 @@
 
           // 折線 C'E 或 D'E
           ctx.strokeStyle = opt ? '#dc2626' : '#0f766e';
-          ctx.lineWidth = 2.8;
+          ctx.lineWidth = 3.0;
           ctx.setLineDash([7, 4]);
           ctx.beginPath();
           ctx.moveTo(sRefPt.x, sRefPt.y);
@@ -858,7 +860,7 @@
           // 對稱點圓點與標籤
           ctx.fillStyle = '#ffffff';
           ctx.strokeStyle = '#dc2626';
-          ctx.lineWidth = 2.6;
+          ctx.lineWidth = 3.0;
           ctx.beginPath();
           ctx.arc(sRefPt.x, sRefPt.y, 6 * fs, 0, Math.PI * 2);
           ctx.fill();

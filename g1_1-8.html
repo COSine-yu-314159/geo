@@ -493,7 +493,7 @@
         canvas.style.width = view.cssW + 'px';
         canvas.style.height = view.cssH + 'px';
 
-        view.fontScale = Math.max(0.8, Math.min(1.2, Math.min(view.cssW, view.cssH) / 620));
+        view.fontScale = Math.max(0.82, Math.min(1.22, Math.min(view.cssW, view.cssH) / 620));
 
         const fs = view.fontScale;
         const isWide = view.cssW >= 780;
@@ -501,15 +501,21 @@
         const hudH = isWide ? Math.round(344 * fs) : Math.round(268 * fs);
         const pad = Math.round(14 * fs);
         view.hudRect = { x: view.cssW - hudW - pad, y: pad, w: hudW, h: hudH };
-
-        // 為正方形與四方向對稱點預留完整空間（世界座標 [-7.6, 7.6]）
-        const bottomReserve = Math.round(64 * fs);
-        const availW = isWide ? (view.cssW - hudW - pad * 3) : (view.cssW - pad * 2);
-        const availH = view.cssH - bottomReserve - pad * 2;
-        const worldSpan = 15.6;
-        view.scale = Math.max(12, Math.min(availW / worldSpan, availH / worldSpan));
-        view.originX = isWide ? (pad + availW * 0.5) : (view.cssW * 0.45);
-        view.originY = pad + availH * 0.5;
+        const worldMinX = -5.6;
+        const worldMaxX = 8.2;
+        const worldMinY = -5.3;
+        const worldMaxY = 5.3;
+        const worldW = worldMaxX - worldMinX;
+        const worldH = worldMaxY - worldMinY;
+        const bottomReserve = Math.round(52 * fs);
+        const effH = Math.max(180, view.cssH - bottomReserve);
+        view.scale = Math.min(view.cssW / worldW, effH / worldH);
+        const usedW = worldW * view.scale;
+        const usedH = worldH * view.scale;
+        const padLeft = (view.cssW - usedW) * 0.5;
+        const padTop = (effH - usedH) * 0.5;
+        view.originX = padLeft - worldMinX * view.scale;
+        view.originY = padTop + worldMaxY * view.scale;
       }
 
       function toScreen(pt) {
@@ -992,8 +998,8 @@
        * ========================================================= */
       function drawScene() {
         const fs = view.fontScale;
-        const labelFont = `italic 700 ${Math.round(24 * fs)}px Georgia, "Times New Roman", serif`;
-        const numFont = `700 ${Math.round(17 * fs)}px Georgia, "Times New Roman", serif`;
+        const labelFont = `italic 700 ${Math.round(26 * fs)}px Georgia, "Times New Roman", serif`;
+        const numFont = `700 ${Math.round(18 * fs)}px Georgia, "Times New Roman", serif`;
         const subFont = `700 ${Math.round(14 * fs)}px "Noto Sans TC", "Microsoft JhengHei", sans-serif`;
 
         ctx.save();
@@ -1029,7 +1035,7 @@
         ctx.fill();
 
         ctx.strokeStyle = '#0f172a';
-        ctx.lineWidth = 2.8;
+        ctx.lineWidth = 3.0;
         ctx.lineJoin = 'round';
         ctx.stroke();
 
@@ -1117,7 +1123,7 @@
 
           // 動點 P 連至對稱點 PF'（或 PE'），呈現「折線拉直」過程
           ctx.strokeStyle = '#0f766e';
-          ctx.lineWidth = 2.6;
+          ctx.lineWidth = 3.0;
           ctx.setLineDash([7, 4]);
           ctx.beginPath();
           ctx.moveTo(sP.x, sP.y);
@@ -1134,7 +1140,7 @@
           // 對稱點 F' / E' 圓點與標籤
           ctx.fillStyle = '#ffffff';
           ctx.strokeStyle = '#dc2626';
-          ctx.lineWidth = 2.6;
+          ctx.lineWidth = 3.0;
           ctx.beginPath();
           ctx.arc(sRefPt.x, sRefPt.y, 6 * fs, 0, Math.PI * 2);
           ctx.fill();

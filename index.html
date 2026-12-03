@@ -96,6 +96,55 @@
       .problem-full { font-size: 0.94rem; line-height: 1.55; }
       .thumb-box { flex: 0 0 auto; width: 100%; height: 148px; }
     }
+
+    /* 頂部固定快速書籤跳轉列 */
+    .bookmark-bar {
+      position: sticky; top: 0; z-index: 50;
+      display: flex; flex-wrap: wrap; align-items: center; gap: 6px;
+      padding: 10px 12px; margin: -6px 0 18px;
+      background: rgba(248, 250, 252, 0.96);
+      backdrop-filter: blur(8px);
+      border: 1.5px solid var(--border);
+      border-radius: 12px;
+      box-shadow: 0 4px 14px rgba(15, 23, 42, 0.06);
+    }
+    .bm-label {
+      font-size: 0.85rem; font-weight: 800; color: var(--muted);
+      margin-right: 4px; white-space: nowrap;
+    }
+    .bm-sep {
+      width: 1.5px; height: 20px; background: #cbd5e1; margin: 0 4px;
+    }
+    .bm-btn {
+      padding: 5px 10px; border-radius: 8px;
+      border: 1.5px solid #cbd5e1; background: #ffffff; color: var(--ink);
+      font-family: inherit; font-size: 0.84rem; font-weight: 700;
+      cursor: pointer; white-space: nowrap;
+      transition: all 0.14s ease;
+    }
+    .bm-btn:hover { background: #eff6ff; border-color: var(--blue); color: var(--blue); }
+    .bm-btn.g2 { border-color: #93c5fd; color: #1e40af; background: #f8fbff; }
+    .bm-btn.g2:hover { background: var(--blue); color: #ffffff; }
+    .card.jump-highlight {
+      border-color: var(--blue);
+      box-shadow: 0 0 0 4px rgba(29, 78, 216, 0.24), 0 12px 28px rgba(29, 78, 216, 0.16);
+    }
+    .back-top-btn {
+      position: fixed; right: 18px; bottom: 18px; z-index: 60;
+      padding: 10px 16px; border-radius: 999px;
+      border: 1.5px solid #0f172a; background: rgba(15, 23, 42, 0.92); color: #ffffff;
+      font-family: inherit; font-size: 0.88rem; font-weight: 700;
+      cursor: pointer; box-shadow: 0 6px 20px rgba(15, 23, 42, 0.24);
+      opacity: 0; pointer-events: none; transition: opacity 0.2s ease;
+    }
+    .back-top-btn.show { opacity: 1; pointer-events: auto; }
+    @media (max-width: 640px) {
+      .bookmark-bar {
+        flex-wrap: nowrap; overflow-x: auto; -webkit-overflow-scrolling: touch;
+        padding: 8px 10px; margin-bottom: 14px;
+      }
+      .bm-btn { padding: 4px 9px; font-size: 0.8rem; }
+    }
   </style>
 </head>
 <body>
@@ -111,8 +160,40 @@
         <button class="tab-btn" data-filter="g2" type="button">幾何 2（4）</button>
       </div>
     </header>
+    <nav class="bookmark-bar" aria-label="題號快速書籤">
+      <span class="bm-label">快速跳轉：</span>
+      <button class="bm-btn" type="button" data-target="card-g1_1-8" data-group="g1">1.8</button>
+      <button class="bm-btn" type="button" data-target="card-g1_1-9" data-group="g1">1.9</button>
+      <button class="bm-btn" type="button" data-target="card-g1_1-10" data-group="g1">1.10</button>
+      <button class="bm-btn" type="button" data-target="card-g1_1-11" data-group="g1">1.11</button>
+      <button class="bm-btn" type="button" data-target="card-g1_1-12" data-group="g1">1.12</button>
+      <button class="bm-btn" type="button" data-target="card-g1_1-13" data-group="g1">1.13</button>
+      <button class="bm-btn" type="button" data-target="card-g1_1-13s1" data-group="g1">1.13補</button>
+      <button class="bm-btn" type="button" data-target="card-g1_1-14" data-group="g1">1.14</button>
+      <button class="bm-btn" type="button" data-target="card-g1_1-15" data-group="g1">1.15</button>
+      <button class="bm-btn" type="button" data-target="card-g1_1-16" data-group="g1">1.16</button>
+      <button class="bm-btn" type="button" data-target="card-g1_1-17" data-group="g1">1.17</button>
+      <button class="bm-btn" type="button" data-target="card-g1_1-17s1" data-group="g1">1.17補</button>
+      <button class="bm-btn" type="button" data-target="card-g1_1-18" data-group="g1">1.18</button>
+      <button class="bm-btn" type="button" data-target="card-g1_1-19" data-group="g1">1.19</button>
+      <button class="bm-btn" type="button" data-target="card-g1_1-20" data-group="g1">1.20</button>
+      <button class="bm-btn" type="button" data-target="card-g1_1-21" data-group="g1">1.21</button>
+      <button class="bm-btn" type="button" data-target="card-g1_1-22" data-group="g1">1.22</button>
+      <button class="bm-btn" type="button" data-target="card-g1_1-23" data-group="g1">1.23</button>
+      <button class="bm-btn" type="button" data-target="card-g1_1-23s" data-group="g1">1.23補</button>
+      <button class="bm-btn" type="button" data-target="card-g1_1-24" data-group="g1">1.24</button>
+      <button class="bm-btn" type="button" data-target="card-g1_1-25" data-group="g1">1.25</button>
+      <button class="bm-btn" type="button" data-target="card-g1_1-26" data-group="g1">1.26</button>
+      <button class="bm-btn" type="button" data-target="card-g1_1-26s1" data-group="g1">1.26補1</button>
+      <button class="bm-btn" type="button" data-target="card-g1_1-26s2" data-group="g1">1.26補2</button>
+      <span class="bm-sep" aria-hidden="true"></span>
+      <button class="bm-btn g2" type="button" data-target="card-g2_1-3" data-group="g2">幾2 1.3</button>
+      <button class="bm-btn g2" type="button" data-target="card-g2_1-3s1" data-group="g2">補1</button>
+      <button class="bm-btn g2" type="button" data-target="card-g2_1-3s2" data-group="g2">補2</button>
+      <button class="bm-btn g2" type="button" data-target="card-g2_1-3s3" data-group="g2">補3</button>
+    </nav>
     <main class="grid" id="cardGrid">
-      <a class="card" data-group="g1" href="g1_1-8.html">
+      <a id="card-g1_1-8" class="card" data-group="g1" href="g1_1-8.html">
         <div class="card-top">
           <span class="problem-badge">幾何1 例題 1.8</span>
         </div>
@@ -136,7 +217,7 @@
      </svg></div>
         </div>
       </a>
-      <a class="card" data-group="g1" href="g1_1-9.html">
+      <a id="card-g1_1-9" class="card" data-group="g1" href="g1_1-9.html">
         <div class="card-top">
           <span class="problem-badge">幾何1 例題 1.9</span>
         </div>
@@ -158,7 +239,7 @@
      </svg></div>
         </div>
       </a>
-      <a class="card" data-group="g1" href="g1_1-10.html">
+      <a id="card-g1_1-10" class="card" data-group="g1" href="g1_1-10.html">
         <div class="card-top">
           <span class="problem-badge">幾何1 例題 1.10</span>
         </div>
@@ -184,7 +265,7 @@
      </svg></div>
         </div>
       </a>
-      <a class="card" data-group="g1" href="g1_1-11.html">
+      <a id="card-g1_1-11" class="card" data-group="g1" href="g1_1-11.html">
         <div class="card-top">
           <span class="problem-badge">幾何1 例題 1.11</span>
         </div>
@@ -205,7 +286,7 @@
      </svg></div>
         </div>
       </a>
-      <a class="card" data-group="g1" href="g1_1-12.html">
+      <a id="card-g1_1-12" class="card" data-group="g1" href="g1_1-12.html">
         <div class="card-top">
           <span class="problem-badge">幾何1 例題 1.12</span>
         </div>
@@ -226,7 +307,7 @@
      </svg></div>
         </div>
       </a>
-      <a class="card" data-group="g1" href="g1_1-13.html">
+      <a id="card-g1_1-13" class="card" data-group="g1" href="g1_1-13.html">
         <div class="card-top">
           <span class="problem-badge">幾何1 例題 1.13</span>
         </div>
@@ -248,7 +329,7 @@
      </svg></div>
         </div>
       </a>
-      <a class="card" data-group="g1" href="g1_1-13s1.html">
+      <a id="card-g1_1-13s1" class="card" data-group="g1" href="g1_1-13s1.html">
         <div class="card-top">
           <span class="problem-badge">幾何1 例題 1.13 補充素養題</span>
         </div>
@@ -272,7 +353,7 @@
      </svg></div>
         </div>
       </a>
-      <a class="card" data-group="g1" href="g1_1-14.html">
+      <a id="card-g1_1-14" class="card" data-group="g1" href="g1_1-14.html">
         <div class="card-top">
           <span class="problem-badge">幾何1 例題 1.14</span>
         </div>
@@ -294,7 +375,7 @@
      </svg></div>
         </div>
       </a>
-      <a class="card" data-group="g1" href="g1_1-15.html">
+      <a id="card-g1_1-15" class="card" data-group="g1" href="g1_1-15.html">
         <div class="card-top">
           <span class="problem-badge">幾何1 例題 1.15</span>
         </div>
@@ -318,7 +399,7 @@
      </svg></div>
         </div>
       </a>
-      <a class="card" data-group="g1" href="g1_1-16.html">
+      <a id="card-g1_1-16" class="card" data-group="g1" href="g1_1-16.html">
         <div class="card-top">
           <span class="problem-badge">幾何1 例題 1.16（多選四模式）</span>
         </div>
@@ -343,7 +424,7 @@
      </svg></div>
         </div>
       </a>
-      <a class="card" data-group="g1" href="g1_1-17.html">
+      <a id="card-g1_1-17" class="card" data-group="g1" href="g1_1-17.html">
         <div class="card-top">
           <span class="problem-badge">幾何1 例題 1.17</span>
         </div>
@@ -364,7 +445,7 @@
      </svg></div>
         </div>
       </a>
-      <a class="card" data-group="g1" href="g1_1-17s1.html">
+      <a id="card-g1_1-17s1" class="card" data-group="g1" href="g1_1-17s1.html">
         <div class="card-top">
           <span class="problem-badge">幾何1 例題 1.17 補充</span>
         </div>
@@ -386,7 +467,7 @@
      </svg></div>
         </div>
       </a>
-      <a class="card" data-group="g1" href="g1_1-18.html">
+      <a id="card-g1_1-18" class="card" data-group="g1" href="g1_1-18.html">
         <div class="card-top">
           <span class="problem-badge">幾何1 例題 1.18</span>
         </div>
@@ -405,7 +486,7 @@
      </svg></div>
         </div>
       </a>
-      <a class="card" data-group="g1" href="g1_1-19.html">
+      <a id="card-g1_1-19" class="card" data-group="g1" href="g1_1-19.html">
         <div class="card-top">
           <span class="problem-badge">幾何1 例題 1.19</span>
         </div>
@@ -430,7 +511,7 @@
      </svg></div>
         </div>
       </a>
-      <a class="card" data-group="g1" href="g1_1-20.html">
+      <a id="card-g1_1-20" class="card" data-group="g1" href="g1_1-20.html">
         <div class="card-top">
           <span class="problem-badge">幾何1 例題 1.20</span>
         </div>
@@ -453,7 +534,7 @@
      </svg></div>
         </div>
       </a>
-      <a class="card" data-group="g1" href="g1_1-21.html">
+      <a id="card-g1_1-21" class="card" data-group="g1" href="g1_1-21.html">
         <div class="card-top">
           <span class="problem-badge">幾何1 例題 1.21</span>
         </div>
@@ -474,7 +555,7 @@
      </svg></div>
         </div>
       </a>
-      <a class="card" data-group="g1" href="g1_1-22.html">
+      <a id="card-g1_1-22" class="card" data-group="g1" href="g1_1-22.html">
         <div class="card-top">
           <span class="problem-badge">幾何1 例題 1.22</span>
         </div>
@@ -495,7 +576,7 @@
      </svg></div>
         </div>
       </a>
-      <a class="card" data-group="g1" href="g1_1-23.html">
+      <a id="card-g1_1-23" class="card" data-group="g1" href="g1_1-23.html">
         <div class="card-top">
           <span class="problem-badge">幾何1 例題 1.23</span>
         </div>
@@ -516,7 +597,7 @@
      </svg></div>
         </div>
       </a>
-      <a class="card" data-group="g1" href="g1_1-23s.html">
+      <a id="card-g1_1-23s" class="card" data-group="g1" href="g1_1-23s.html">
         <div class="card-top">
           <span class="problem-badge">幾何1 例題 1.23 補充</span>
         </div>
@@ -536,7 +617,7 @@
      </svg></div>
         </div>
       </a>
-      <a class="card" data-group="g1" href="g1_1-24.html">
+      <a id="card-g1_1-24" class="card" data-group="g1" href="g1_1-24.html">
         <div class="card-top">
           <span class="problem-badge">幾何1 例題 1.24</span>
         </div>
@@ -556,7 +637,7 @@
      </svg></div>
         </div>
       </a>
-      <a class="card" data-group="g1" href="g1_1-25.html">
+      <a id="card-g1_1-25" class="card" data-group="g1" href="g1_1-25.html">
         <div class="card-top">
           <span class="problem-badge">幾何1 例題 1.25</span>
         </div>
@@ -579,7 +660,7 @@
      </svg></div>
         </div>
       </a>
-      <a class="card" data-group="g1" href="g1_1-26.html">
+      <a id="card-g1_1-26" class="card" data-group="g1" href="g1_1-26.html">
         <div class="card-top">
           <span class="problem-badge">幾何1 例題 1.26</span>
         </div>
@@ -596,7 +677,7 @@
      </svg></div>
         </div>
       </a>
-      <a class="card" data-group="g1" href="g1_1-26s1.html">
+      <a id="card-g1_1-26s1" class="card" data-group="g1" href="g1_1-26s1.html">
         <div class="card-top">
           <span class="problem-badge">幾何1 例題 1.26 補充 1</span>
         </div>
@@ -617,7 +698,7 @@
      </svg></div>
         </div>
       </a>
-      <a class="card" data-group="g1" href="g1_1-26s2.html">
+      <a id="card-g1_1-26s2" class="card" data-group="g1" href="g1_1-26s2.html">
         <div class="card-top">
           <span class="problem-badge">幾何1 例題 1.26 補充 2</span>
         </div>
@@ -642,7 +723,7 @@
      </svg></div>
         </div>
       </a>
-      <a class="card" data-group="g2" href="g2_1-3.html">
+      <a id="card-g2_1-3" class="card" data-group="g2" href="g2_1-3.html">
         <div class="card-top">
           <span class="problem-badge">幾何2 例題 1.3</span>
         </div>
@@ -663,7 +744,7 @@
      </svg></div>
         </div>
       </a>
-      <a class="card" data-group="g2" href="g2_1-3s1.html">
+      <a id="card-g2_1-3s1" class="card" data-group="g2" href="g2_1-3s1.html">
         <div class="card-top">
           <span class="problem-badge">幾何2 例題 1.3 補充 1</span>
         </div>
@@ -686,7 +767,7 @@
      </svg></div>
         </div>
       </a>
-      <a class="card" data-group="g2" href="g2_1-3s2.html">
+      <a id="card-g2_1-3s2" class="card" data-group="g2" href="g2_1-3s2.html">
         <div class="card-top">
           <span class="problem-badge">幾何2 例題 1.3 補充 2</span>
         </div>
@@ -710,7 +791,7 @@
      </svg></div>
         </div>
       </a>
-      <a class="card" data-group="g2" href="g2_1-3s3.html">
+      <a id="card-g2_1-3s3" class="card" data-group="g2" href="g2_1-3s3.html">
         <div class="card-top">
           <span class="problem-badge">幾何2 例題 1.3 補充 3</span>
         </div>
@@ -736,6 +817,7 @@
       </a>
     </main>
   </div>
+  <button id="backTopBtn" class="back-top-btn" type="button">回頂部書籤</button>
   <script>
     (function () {
       "use strict";
@@ -751,6 +833,32 @@
           });
         });
       });
+
+      const bmBtns = document.querySelectorAll(".bm-btn");
+      bmBtns.forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const targetId = btn.dataset.target;
+          const targetEl = document.getElementById(targetId);
+          if (!targetEl) return;
+          if (targetEl.classList.contains("hidden")) {
+            tabs.forEach((b) => b.classList.toggle("active", b.dataset.filter === "all"));
+            cards.forEach((c) => c.classList.remove("hidden"));
+          }
+          cards.forEach((c) => c.classList.remove("jump-highlight"));
+          targetEl.scrollIntoView({ behavior: "smooth", block: "center" });
+          targetEl.classList.add("jump-highlight");
+          setTimeout(() => targetEl.classList.remove("jump-highlight"), 2000);
+        });
+      });
+      const backTopBtn = document.getElementById("backTopBtn");
+      if (backTopBtn) {
+        window.addEventListener("scroll", () => {
+          backTopBtn.classList.toggle("show", window.scrollY > 260);
+        }, { passive: true });
+        backTopBtn.addEventListener("click", () => {
+          window.scrollTo({ top: 0, behavior: "smooth" });
+        });
+      }
     })();
   </script>
 </body>
