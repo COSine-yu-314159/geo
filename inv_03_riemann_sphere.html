@@ -1,0 +1,696 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>反演 3.1 3D 黎曼球面與球極投影（觸控白板版）</title>
+  <style>
+    :root {
+      --bg-canvas: #ffffff;
+      --bg-bar: #f8fafc;
+      --ink-primary: #0f172a;
+      --ink-secondary: #334155;
+      --border-color: #cbd5e1;
+      --blue-primary: #1d4ed8;
+      --blue-hover: #1e40af;
+      --blue-soft: #eff6ff;
+      --red-primary: #dc2626;
+      --red-hover: #b91c1c;
+      --red-soft: #fef2f2;
+      --teal-primary: #0f766e;
+      --radius-md: 12px;
+      --radius-sm: 10px;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+
+    html, body {
+      width: 100%; height: 100%; height: 100dvh;
+      overflow: hidden; overscroll-behavior: none; touch-action: none;
+      user-select: none; -webkit-user-select: none;
+      background-color: var(--bg-canvas); color: var(--ink-primary);
+      font-family: "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+
+    .app-shell { display: flex; flex-direction: column; width: 100%; height: 100%; background: var(--bg-canvas); }
+
+    .top-bar {
+      flex: 0 0 auto; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+      gap: 8px 16px; padding: 10px 18px; background: var(--bg-bar); border-bottom: 1.5px solid var(--border-color);
+    }
+
+    .top-left { display: flex; align-items: center; gap: 10px; flex: 1 1 360px; min-width: 0; }
+    .back-link {
+      flex: 0 0 auto; display: inline-flex; align-items: center; padding: 4px 10px; border-radius: 8px;
+      border: 1.5px solid var(--border-color); background: #ffffff; color: var(--ink-secondary);
+      font-size: 0.85rem; font-weight: 700; text-decoration: none; white-space: nowrap;
+      transition: border-color 0.14s, color 0.14s;
+    }
+    .back-link:hover { border-color: var(--blue-primary); color: var(--blue-primary); }
+    body.in-frame .back-link { display: none; }
+
+    .problem-text { font-size: clamp(0.95rem, 1.5vw, 1.2rem); font-weight: 700; color: var(--ink-primary); line-height: 1.45; }
+    .problem-badge {
+      display: inline-block; background: var(--ink-primary); color: #ffffff;
+      padding: 2px 10px; border-radius: 6px; margin-right: 8px;
+      font-size: 0.92em; font-weight: 700; letter-spacing: 0.02em; vertical-align: baseline;
+    }
+    .math-it { font-family: Georgia, "Times New Roman", serif; font-style: italic; font-weight: 700; }
+
+    .stage-pill {
+      display: inline-flex; align-items: center; gap: 6px; padding: 5px 14px; border-radius: 999px;
+      font-size: clamp(0.82rem, 1.08vw, 0.96rem); font-weight: 700; white-space: nowrap;
+      border: 1.5px solid #cbd5e1; background: #f1f5f9; color: #334155;
+      transition: background-color 0.2s, color 0.2s, border-color 0.2s;
+    }
+    .stage-pill.stage-2 { background: var(--blue-soft); color: var(--blue-primary); border-color: #93c5fd; }
+    .stage-pill.stage-optimal { background: var(--red-soft); color: var(--red-primary); border-color: #fca5a5; }
+
+    .stage-area { position: relative; flex: 1 1 auto; min-height: 0; width: 100%; background: #ffffff; touch-action: none; overflow: hidden; }
+    canvas { display: block; width: 100%; height: 100%; touch-action: none; cursor: grab; }
+    canvas.dragging { cursor: grabbing; }
+
+    .rec-badge {
+      position: absolute; top: 14px; left: 16px; display: none; align-items: center; gap: 10px;
+      padding: 8px 16px; border-radius: 999px; background: rgba(15, 23, 42, 0.9); color: #ffffff;
+      font-size: 0.95rem; font-weight: 700; pointer-events: none; box-shadow: 0 4px 14px rgba(0, 0, 0, 0.2); z-index: 10;
+    }
+    .rec-badge.active { display: inline-flex; }
+    .rec-dot { width: 11px; height: 11px; border-radius: 50%; background: #ef4444; animation: recPulse 1s infinite ease-in-out; }
+    @keyframes recPulse { 0%, 100% { opacity: 1; transform: scale(1); } 50% { opacity: 0.3; transform: scale(0.82); } }
+
+    .toast {
+      position: absolute; top: 14px; left: 50%; transform: translateX(-50%) translateY(-10px);
+      opacity: 0; pointer-events: none; padding: 10px 20px; border-radius: var(--radius-md);
+      background: rgba(15, 23, 42, 0.92); color: #ffffff; font-size: 0.95rem; font-weight: 600;
+      box-shadow: 0 8px 24px rgba(15, 23, 42, 0.25); transition: opacity 0.22s ease, transform 0.22s ease;
+      z-index: 20; max-width: 90%; text-align: center;
+    }
+    .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+    .toast.error { background: rgba(185, 28, 28, 0.95); }
+
+    .control-bar {
+      flex: 0 0 auto; display: flex; flex-wrap: wrap; align-items: center; justify-content: center;
+      gap: 10px; padding: 10px 14px calc(10px + env(safe-area-inset-bottom, 0px));
+      background: var(--bg-bar); border-top: 1.5px solid var(--border-color);
+    }
+    .control-group { display: inline-flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px; }
+    .divider { width: 1.5px; height: 30px; background: #cbd5e1; margin: 0 2px; }
+
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+      min-height: 48px; padding: 8px 16px; border-radius: var(--radius-sm);
+      border: 1.5px solid #94a3b8; background: #ffffff; color: var(--ink-primary);
+      font-family: inherit; font-size: 0.95rem; font-weight: 700; cursor: pointer;
+      touch-action: manipulation; transition: background-color 0.14s, border-color 0.14s, transform 0.08s; white-space: nowrap;
+    }
+    .btn:active:not(:disabled) { transform: scale(0.97); }
+    .btn-primary { background: var(--blue-primary); border-color: var(--blue-primary); color: #ffffff; }
+    .btn-primary:hover:not(:disabled) { background: var(--blue-hover); border-color: var(--blue-hover); }
+    .btn-optimal { background: var(--red-soft); border-color: #f87171; color: var(--red-primary); }
+    .btn-optimal:hover:not(:disabled) { background: #fee2e2; }
+    .btn-record { background: #fff1f2; border-color: #fda4af; color: #be123c; }
+    .btn-record.recording { background: var(--red-primary); border-color: var(--red-primary); color: #ffffff; }
+
+    .segmented { display: inline-flex; border: 1.5px solid #94a3b8; border-radius: var(--radius-sm); overflow: hidden; background: #ffffff; min-height: 48px; }
+    .seg-btn {
+      min-width: 48px; min-height: 45px; padding: 0 13px; border: none; background: transparent;
+      color: var(--ink-secondary); font-family: inherit; font-size: 0.95rem; font-weight: 700;
+      cursor: pointer; touch-action: manipulation; transition: background-color 0.14s, color 0.14s;
+    }
+    .seg-btn + .seg-btn { border-left: 1.5px solid #cbd5e1; }
+    .seg-btn.active { background: var(--ink-primary); color: #ffffff; }
+
+    .chip {
+      display: inline-flex; align-items: center; justify-content: center; gap: 7px;
+      min-height: 48px; padding: 8px 14px; border-radius: var(--radius-sm);
+      border: 1.5px solid #94a3b8; background: #ffffff; color: var(--ink-secondary);
+      font-family: inherit; font-size: 0.93rem; font-weight: 700; cursor: pointer;
+      touch-action: manipulation; transition: all 0.14s ease; white-space: nowrap;
+    }
+    .chip::before {
+      content: ""; width: 11px; height: 11px; border-radius: 50%; border: 2px solid #94a3b8;
+      background: transparent; flex-shrink: 0; transition: all 0.14s ease;
+    }
+    .chip.active { background: var(--blue-soft); border-color: var(--blue-primary); color: var(--blue-primary); }
+    .chip.active::before { border-color: var(--blue-primary); background: var(--blue-primary); }
+
+    @media (max-width: 960px) {
+      .divider { display: none; }
+      .top-bar { padding: 8px 12px; }
+      .control-bar { gap: 7px; padding: 8px 10px calc(8px + env(safe-area-inset-bottom, 0px)); }
+      .btn, .chip { padding: 6px 12px; font-size: 0.9rem; }
+    }
+
+    .btn-more-ctrl { display: none; background: #f1f5f9; border-color: #64748b; color: #0f172a; }
+    .btn-more-ctrl.open { background: #0f172a; border-color: #0f172a; color: #ffffff; }
+    @media (max-width: 768px) {
+      .top-bar { padding: 6px 10px; gap: 4px 8px; }
+      .problem-text { font-size: clamp(0.78rem, 3.1vw, 0.95rem); line-height: 1.35; }
+      .stage-pill { padding: 3px 10px; font-size: 0.74rem; }
+      .control-bar { padding: 6px 8px calc(6px + env(safe-area-inset-bottom, 0px)); gap: 6px; }
+      .control-group { gap: 6px; }
+      .divider { display: none; }
+      .btn, .chip { min-height: 36px; padding: 5px 10px; font-size: 0.82rem; border-radius: 8px; }
+      .segmented { min-height: 36px; border-radius: 8px; }
+      .seg-btn { min-width: 36px; min-height: 34px; padding: 0 9px; font-size: 0.82rem; }
+      .btn-more-ctrl { display: inline-flex; }
+      .control-bar:not(.mobile-expanded) > *:not(:first-child) { display: none; }
+    }
+    @media (max-width: 480px) {
+      .problem-text { font-size: 0.76rem; }
+      .btn, .chip { min-height: 34px; padding: 4px 8px; font-size: 0.78rem; }
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell" id="appShell">
+    <header class="top-bar">
+      <div class="top-left">
+        <a class="back-link" href="index.html">← 目錄</a>
+        <div class="problem-text">
+          <span class="problem-badge">反演 3.1</span>拖曳旋轉 3D 黎曼球面 <span class="math-it">S</span><sup>2</sup>，觀察北極 <span class="math-it">N</span> 球極投影如何統一平面直線與圓，並見證赤道鏡像翻轉 <span class="math-it">Z</span> ↦ −<span class="math-it">Z</span> 對應單位圓反演。
+        </div>
+      </div>
+      <div id="stagePill" class="stage-pill">思考模式：拖曳畫布旋轉 3D 球面，或按「播放」演示投影</div>
+    </header>
+
+    <main class="stage-area" id="stageArea">
+      <canvas id="geoCanvas"></canvas>
+      <div id="recBadge" class="rec-badge">
+        <span class="rec-dot"></span>
+        <span>錄製中：3D 黎曼球極投影演示（完成後自動下載）</span>
+      </div>
+      <div id="toast" class="toast" role="status" aria-live="polite"></div>
+    </main>
+
+    <footer class="control-bar" id="controlBar" aria-label="動畫控制列">
+      <div class="control-group">
+        <button id="btnPlayPause" class="btn btn-primary" type="button">播放</button>
+        <button id="btnReplay" class="btn" type="button">重設初始視角</button>
+        <button id="btnJumpOptimal" class="btn btn-optimal" type="button">跳至南北翻轉</button>
+        <button id="btnMoreCtrl" class="btn btn-more-ctrl" type="button" aria-expanded="false">輔助／設定</button>
+      </div>
+
+      <div class="divider" aria-hidden="true"></div>
+
+      <div class="segmented" role="group" aria-label="播放速度">
+        <button class="seg-btn" data-speed="0.55" type="button">慢</button>
+        <button class="seg-btn active" data-speed="1.0" type="button">中</button>
+        <button class="seg-btn" data-speed="1.65" type="button">快</button>
+      </div>
+
+      <div class="divider" aria-hidden="true"></div>
+
+      <div class="control-group" role="group" aria-label="3D 圖層開關">
+        <button id="chipMode" class="chip" type="button" aria-pressed="false">切換直線／圓</button>
+        <button id="chipAux1" class="chip" type="button" aria-pressed="false">投影射線</button>
+        <button id="chipAux2" class="chip" type="button" aria-pressed="false">南北翻轉像</button>
+        <button id="chipHud" class="chip" type="button" aria-pressed="false">數值面板</button>
+      </div>
+
+      <div class="divider" aria-hidden="true"></div>
+
+      <div class="control-group">
+        <button id="btnFullscreen" class="btn" type="button">全螢幕</button>
+        <button id="btnRecord" class="btn btn-record" type="button">錄製影片 (WebM)</button>
+      </div>
+    </footer>
+  </div>
+
+  <script>
+    if (window.self !== window.top) document.body.classList.add('in-frame');
+
+    const canvas = document.getElementById('geoCanvas');
+    const ctx = canvas.getContext('2d');
+    const stageArea = document.getElementById('stageArea');
+    const stagePill = document.getElementById('stagePill');
+    const btnPlayPause = document.getElementById('btnPlayPause');
+    const btnReplay = document.getElementById('btnReplay');
+    const btnJumpOptimal = document.getElementById('btnJumpOptimal');
+    const btnMoreCtrl = document.getElementById('btnMoreCtrl');
+    const controlBar = document.getElementById('controlBar');
+    const chipMode = document.getElementById('chipMode');
+    const chipAux1 = document.getElementById('chipAux1');
+    const chipAux2 = document.getElementById('chipAux2');
+    const chipHud = document.getElementById('chipHud');
+    const btnFullscreen = document.getElementById('btnFullscreen');
+    const btnRecord = document.getElementById('btnRecord');
+    const recBadge = document.getElementById('recBadge');
+    const toastEl = document.getElementById('toast');
+
+    const view = { cssW: 1, cssH: 1, dpr: 1, scale: 1, fontScale: 1 };
+
+    function resizeCanvas() {
+      const rect = stageArea.getBoundingClientRect();
+      view.cssW = Math.max(320, Math.round(rect.width));
+      view.cssH = Math.max(240, Math.round(rect.height));
+      view.dpr = Math.min(window.devicePixelRatio || 1, 2.5);
+      canvas.width = Math.round(view.cssW * view.dpr);
+      canvas.height = Math.round(view.cssH * view.dpr);
+      view.scale = Math.min(view.cssW, view.cssH) * 0.255;
+      view.fontScale = Math.max(0.82, Math.min(1.22, Math.min(view.cssW, view.cssH) / 620));
+    }
+
+    function getLabelFont() { return `italic 700 ${Math.round(25 * view.fontScale)}px Georgia, "Times New Roman", serif`; }
+    function getCoordFont() { return `italic 700 ${Math.round(18 * view.fontScale)}px Georgia, "Times New Roman", serif`; }
+
+    function drawLabelWithHalo(text, x, y, opts = {}) {
+      const { font = getLabelFont(), color = '#0f172a', align = 'center', baseline = 'middle', halo = 5 } = opts;
+      ctx.save();
+      ctx.font = font; ctx.textAlign = align; ctx.textBaseline = baseline;
+      ctx.lineJoin = 'round'; ctx.lineWidth = halo; ctx.strokeStyle = 'rgba(255, 255, 255, 0.94)';
+      ctx.strokeText(text, x, y);
+      ctx.fillStyle = color; ctx.fillText(text, x, y);
+      ctx.restore();
+    }
+    function drawRoundedRectPath(x, y, w, h, r) {
+      const rad = Math.min(r, w / 2, h / 2);
+      ctx.beginPath(); ctx.moveTo(x + rad, y);
+      ctx.arcTo(x + w, y, x + w, y + h, rad); ctx.arcTo(x + w, y + h, x, y + h, rad);
+      ctx.arcTo(x, y + h, x, y, rad); ctx.arcTo(x, y, x + w, y, rad); ctx.closePath();
+    }
+
+    let toastTimer = null;
+    function showToast(msg, isError = false) {
+      toastEl.textContent = msg;
+      toastEl.className = 'toast show' + (isError ? ' error' : '');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => { toastEl.classList.remove('show'); }, 2600);
+    }
+
+    const state = {
+      yaw: 0.62,
+      pitch: 0.42,
+      t: 0.85,
+      isPlaying: false,
+      speed: 1.0,
+      mode: 'line', // 'line' or 'circle'
+      showAux1: false,
+      showAux2: false,
+      showHud: false,
+      dragging: false,
+      lastX: 0, lastY: 0
+    };
+
+    // 3D perspective projection (world: x right, y depth, z up)
+    function proj3(x, y, z) {
+      const cy = Math.cos(state.yaw), sy = Math.sin(state.yaw);
+      const cp = Math.cos(state.pitch), sp = Math.sin(state.pitch);
+      const rx = cy * x - sy * y;
+      const ry = sy * x + cy * y;
+      const rz = z;
+      const py = cp * ry - sp * rz;
+      const pz = sp * ry + cp * rz;
+      const camDist = 6.2;
+      const persp = camDist / (camDist - py);
+      return {
+        x: view.cssW * 0.48 + rx * view.scale * persp,
+        y: view.cssH * 0.52 - pz * view.scale * persp,
+        depth: py
+      };
+    }
+
+    function planeToSphere(x, y) {
+      const r2 = x * x + y * y;
+      return { X: (2 * x) / (r2 + 1), Y: (2 * y) / (r2 + 1), Z: (r2 - 1) / (r2 + 1) };
+    }
+
+    function invertPlane(x, y) {
+      const r2 = Math.max(x * x + y * y, 1e-6);
+      return { x: x / r2, y: y / r2 };
+    }
+
+    function sampleCurve(u) {
+      if (state.mode === 'line') {
+        // Line x = 1.35 on complex plane
+        const s = (u - 0.5) * 6.0;
+        return { x: 1.35, y: s };
+      } else {
+        // Circle centered at (1.55, 0.2), radius 0.85
+        const ang = u * Math.PI * 2;
+        return { x: 1.55 + 0.85 * Math.cos(ang), y: 0.2 + 0.85 * Math.sin(ang) };
+      }
+    }
+
+    function draw3DCurve(pts3, strokeStyle, lineWidth, dashed = false) {
+      ctx.save();
+      ctx.strokeStyle = strokeStyle;
+      ctx.lineWidth = lineWidth;
+      if (dashed) ctx.setLineDash([6, 5]);
+      ctx.beginPath();
+      pts3.forEach((pt, idx) => {
+        const s = proj3(pt.x, pt.y, pt.z);
+        if (idx === 0) ctx.moveTo(s.x, s.y);
+        else ctx.lineTo(s.x, s.y);
+      });
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    function syncChips() {
+      chipMode.classList.toggle('active', state.mode === 'circle');
+      chipMode.textContent = state.mode === 'line' ? '目前：平面直線' : '目前：平面圓';
+      chipAux1.classList.toggle('active', state.showAux1);
+      chipAux2.classList.toggle('active', state.showAux2);
+      chipHud.classList.toggle('active', state.showHud);
+    }
+
+    function updateStagePill() {
+      if (state.showAux2) {
+        stagePill.textContent = state.mode === 'line'
+          ? '南北翻轉：直線在球面過北極 N，翻轉後過南極 S → 平面映為過原點之圓'
+          : '南北翻轉：球面圓沿赤道鏡像 Z ↦ −Z，恰對應平面單位圓反演';
+        stagePill.className = 'stage-pill stage-optimal';
+      } else if (state.showAux1) {
+        stagePill.textContent = '球極投影：由北極 N 射線建立複平面與球面的一一對應';
+        stagePill.className = 'stage-pill stage-2';
+      } else {
+        stagePill.textContent = '思考模式：拖曳畫布旋轉 3D 球面，或按「播放」演示投影';
+        stagePill.className = 'stage-pill';
+      }
+    }
+
+    function render() {
+      ctx.save();
+      ctx.scale(view.dpr, view.dpr);
+      ctx.clearRect(0, 0, view.cssW, view.cssH);
+
+      // 1. Equatorial complex plane grid (Z = 0)
+      const planeSize = 2.6;
+      const corners = [
+        proj3(-planeSize, -planeSize, 0),
+        proj3(planeSize, -planeSize, 0),
+        proj3(planeSize, planeSize, 0),
+        proj3(-planeSize, planeSize, 0)
+      ];
+      ctx.save();
+      ctx.beginPath();
+      corners.forEach((c, i) => i === 0 ? ctx.moveTo(c.x, c.y) : ctx.lineTo(c.x, c.y));
+      ctx.closePath();
+      ctx.fillStyle = 'rgba(241, 245, 249, 0.58)';
+      ctx.fill();
+      ctx.lineWidth = 1.5;
+      ctx.strokeStyle = '#94a3b8';
+      ctx.stroke();
+
+      // Grid lines on Z = 0
+      ctx.strokeStyle = 'rgba(148, 163, 184, 0.35)';
+      ctx.lineWidth = 1;
+      for (let g = -2; g <= 2; g++) {
+        const a = proj3(g, -planeSize, 0), b = proj3(g, planeSize, 0);
+        ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
+        const c = proj3(-planeSize, g, 0), d = proj3(planeSize, g, 0);
+        ctx.beginPath(); ctx.moveTo(c.x, c.y); ctx.lineTo(d.x, d.y); ctx.stroke();
+      }
+      ctx.restore();
+
+      // 2. Unit sphere wireframe (latitudes & longitudes)
+      const latVals = [-0.6, -0.3, 0, 0.3, 0.6];
+      latVals.forEach(z => {
+        const rr = Math.sqrt(Math.max(0, 1 - z * z));
+        const pts = [];
+        for (let i = 0; i <= 64; i++) {
+          const a = (i / 64) * Math.PI * 2;
+          pts.push({ x: rr * Math.cos(a), y: rr * Math.sin(a), z });
+        }
+        draw3DCurve(pts, z === 0 ? '#0f172a' : 'rgba(100, 116, 139, 0.25)', z === 0 ? 2.6 : 1.1, z === 0);
+      });
+      for (let m = 0; m < 6; m++) {
+        const phi = (m / 6) * Math.PI;
+        const pts = [];
+        for (let i = 0; i <= 64; i++) {
+          const th = (i / 64) * Math.PI * 2;
+          pts.push({ x: Math.cos(th) * Math.cos(phi), y: Math.cos(th) * Math.sin(phi), z: Math.sin(th) });
+        }
+        draw3DCurve(pts, 'rgba(100, 116, 139, 0.22)', 1.0);
+      }
+
+      // Outer silhouette circle of sphere
+      const sCenter = proj3(0, 0, 0);
+      const sRad = view.scale * (6.2 / 6.2);
+      ctx.save();
+      ctx.beginPath();
+      ctx.arc(sCenter.x, sCenter.y, sRad, 0, Math.PI * 2);
+      ctx.strokeStyle = '#334155';
+      ctx.lineWidth = 2.0;
+      ctx.stroke();
+      ctx.restore();
+
+      // 3. Original curve on plane Z=0 & lifted curve on S^2
+      const N_STEPS = 96;
+      const planePts = [], spherePts = [], invSpherePts = [], invPlanePts = [];
+      for (let i = 0; i <= N_STEPS; i++) {
+        const u = i / N_STEPS;
+        const p = sampleCurve(u);
+        planePts.push({ x: p.x, y: p.y, z: 0 });
+        const q = planeToSphere(p.x, p.y);
+        spherePts.push({ x: q.X, y: q.Y, z: q.Z });
+        invSpherePts.push({ x: q.X, y: q.Y, z: -q.Z });
+        const ip = invertPlane(p.x, p.y);
+        invPlanePts.push({ x: ip.x, y: ip.y, z: 0 });
+      }
+      // Close loop for circle
+      if (state.mode === 'line') {
+        // Complete sphere circle through North Pole N and South Pole S
+        spherePts.push({ x: 0, y: 0, z: 1 });
+        invSpherePts.push({ x: 0, y: 0, z: -1 });
+      }
+
+      draw3DCurve(planePts, '#1d4ed8', 3.0);
+      draw3DCurve(spherePts, '#0f766e', 3.0);
+
+      // Aux 2: Reflected sphere curve (Z -> -Z) and inverted plane curve
+      if (state.showAux2) {
+        draw3DCurve(invSpherePts, '#dc2626', 2.8, true);
+        draw3DCurve(invPlanePts, '#dc2626', 3.0);
+      }
+
+      // Current animated point P on curve
+      const uCur = 0.5 + 0.36 * Math.sin(state.t);
+      const P = sampleCurve(state.mode === 'line' ? uCur : (state.t / (Math.PI * 2)) % 1);
+      const Q = planeToSphere(P.x, P.y);
+      const Qstar = { X: Q.X, Y: Q.Y, Z: -Q.Z };
+      const Pp = invertPlane(P.x, P.y);
+
+      const sN = proj3(0, 0, 1);
+      const sS = proj3(0, 0, -1);
+      const sP = proj3(P.x, P.y, 0);
+      const sQ = proj3(Q.X, Q.Y, Q.Z);
+      const sQstar = proj3(Qstar.X, Qstar.Y, Qstar.Z);
+      const sPp = proj3(Pp.x, Pp.y, 0);
+
+      // Aux 1: Projection rays from North Pole N
+      if (state.showAux1) {
+        ctx.save();
+        ctx.strokeStyle = '#0f766e';
+        ctx.lineWidth = 2.2;
+        ctx.setLineDash([6, 4]);
+        ctx.beginPath(); ctx.moveTo(sN.x, sN.y); ctx.lineTo(sP.x, sP.y); ctx.stroke();
+
+        if (state.showAux2) {
+          ctx.strokeStyle = '#dc2626';
+          ctx.beginPath();
+          ctx.moveTo(sQ.x, sQ.y); ctx.lineTo(sQstar.x, sQstar.y);
+          ctx.moveTo(sN.x, sN.y); ctx.lineTo(sPp.x, sPp.y);
+          ctx.stroke();
+        }
+        ctx.restore();
+      }
+
+      // Draw poles and points
+      const drawDot = (sp, col, rad = 6) => {
+        ctx.beginPath(); ctx.arc(sp.x, sp.y, rad, 0, Math.PI * 2);
+        ctx.fillStyle = col; ctx.fill();
+        ctx.lineWidth = 2; ctx.strokeStyle = '#ffffff'; ctx.stroke();
+      };
+      drawDot(sN, '#0f172a', 6.5);
+      drawDot(sS, '#64748b', 5);
+      drawDot(sP, '#1d4ed8', 7);
+      drawDot(sQ, '#0f766e', 7);
+
+      drawLabelWithHalo('N(0,0,1)', sN.x + 14, sN.y - 16, { font: getCoordFont(), color: '#0f172a', align: 'left' });
+      drawLabelWithHalo('S', sS.x + 14, sS.y + 14, { font: getCoordFont(), color: '#64748b', align: 'left' });
+      drawLabelWithHalo('P', sP.x + 16, sP.y + 16, { color: '#1d4ed8' });
+      drawLabelWithHalo('Q', sQ.x + 16, sQ.y - 16, { color: '#0f766e' });
+
+      if (state.showAux2) {
+        drawDot(sQstar, '#dc2626', 6.5);
+        drawDot(sPp, '#dc2626', 6.5);
+        drawLabelWithHalo('Q*', sQstar.x - 18, sQstar.y + 16, { color: '#dc2626' });
+        drawLabelWithHalo("P'", sPp.x - 16, sPp.y - 16, { color: '#dc2626' });
+      }
+
+      if (state.showHud) {
+        drawHud(P, Pp, Q, Qstar);
+      }
+
+      ctx.restore();
+    }
+
+    function drawHud(P, Pp, Q, Qstar) {
+      const pad = 14;
+      const boxW = Math.min(315, view.cssW - 28);
+      const rP = Math.hypot(P.x, P.y), rPp = Math.hypot(Pp.x, Pp.y);
+      const rows = [
+        { k: '平面點 P(x, y)', v: `(${P.x.toFixed(2)}, ${P.y.toFixed(2)})`, c: '#1d4ed8' },
+        { k: '球面像 Q(X,Y,Z)', v: `(${Q.X.toFixed(2)}, ${Q.Y.toFixed(2)}, ${Q.Z.toFixed(2)})`, c: '#0f766e' },
+        { k: '鏡像點 Q*(X,Y,-Z)', v: `(${Qstar.X.toFixed(2)}, ${Qstar.Y.toFixed(2)}, ${Qstar.Z.toFixed(2)})`, c: '#dc2626' },
+        { k: '反演點 P\'', v: `(${Pp.x.toFixed(2)}, ${Pp.y.toFixed(2)})`, c: '#dc2626' },
+        { k: '驗證 OP · OP\'', v: `${(rP * rPp).toFixed(2)} = 1.00`, c: '#0f172a' }
+      ];
+      const lineH = 26;
+      const boxH = 38 + rows.length * lineH + 10;
+      const x = view.cssW - boxW - 14, y = 14;
+
+      ctx.save();
+      drawRoundedRectPath(x, y, boxW, boxH, 12);
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.94)'; ctx.fill();
+      ctx.lineWidth = 1.5; ctx.strokeStyle = '#cbd5e1'; ctx.stroke();
+
+      ctx.font = '700 14px "Noto Sans TC", sans-serif';
+      ctx.fillStyle = '#0f172a'; ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+      ctx.fillText('球極投影即時座標', x + pad, y + 20);
+
+      rows.forEach((row, idx) => {
+        const ry = y + 46 + idx * lineH;
+        ctx.font = '600 13px "Noto Sans TC", sans-serif';
+        ctx.fillStyle = '#475569'; ctx.textAlign = 'left';
+        ctx.fillText(row.k, x + pad, ry);
+        ctx.font = '700 13px Georgia, "Times New Roman", serif';
+        ctx.fillStyle = row.c; ctx.textAlign = 'right';
+        ctx.fillText(row.v, x + boxW - pad, ry);
+      });
+      ctx.restore();
+    }
+
+    // 3D Orbit Dragging
+    canvas.addEventListener('pointerdown', e => {
+      state.dragging = true;
+      state.lastX = e.clientX; state.lastY = e.clientY;
+      canvas.classList.add('dragging');
+      canvas.setPointerCapture(e.pointerId);
+    });
+    canvas.addEventListener('pointermove', e => {
+      if (!state.dragging) return;
+      const dx = e.clientX - state.lastX;
+      const dy = e.clientY - state.lastY;
+      state.lastX = e.clientX; state.lastY = e.clientY;
+      state.yaw += dx * 0.008;
+      state.pitch = Math.max(-1.25, Math.min(1.25, state.pitch + dy * 0.008));
+    });
+    const endDrag = () => { state.dragging = false; canvas.classList.remove('dragging'); };
+    canvas.addEventListener('pointerup', endDrag);
+    canvas.addEventListener('pointercancel', endDrag);
+
+    btnPlayPause.addEventListener('click', () => {
+      state.isPlaying = !state.isPlaying;
+      btnPlayPause.textContent = state.isPlaying ? '暫停' : '播放';
+      if (state.isPlaying && !state.showAux1) { state.showAux1 = true; syncChips(); }
+      updateStagePill();
+    });
+
+    btnReplay.addEventListener('click', () => {
+      state.isPlaying = false; btnPlayPause.textContent = '播放';
+      state.yaw = 0.62; state.pitch = 0.42; state.t = 0.85;
+      state.showAux1 = false; state.showAux2 = false; state.showHud = false;
+      syncChips(); updateStagePill();
+    });
+
+    btnJumpOptimal.addEventListener('click', () => {
+      state.isPlaying = false; btnPlayPause.textContent = '播放';
+      state.yaw = 0.48; state.pitch = 0.28; state.t = 0.6;
+      state.showAux1 = true; state.showAux2 = true; state.showHud = true;
+      syncChips(); updateStagePill();
+    });
+
+    chipMode.addEventListener('click', () => {
+      state.mode = state.mode === 'line' ? 'circle' : 'line';
+      syncChips(); updateStagePill();
+    });
+    chipAux1.addEventListener('click', () => { state.showAux1 = !state.showAux1; syncChips(); updateStagePill(); });
+    chipAux2.addEventListener('click', () => {
+      state.showAux2 = !state.showAux2;
+      if (state.showAux2) state.showAux1 = true;
+      syncChips(); updateStagePill();
+    });
+    chipHud.addEventListener('click', () => { state.showHud = !state.showHud; syncChips(); updateStagePill(); });
+
+    document.querySelectorAll('.seg-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.seg-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        state.speed = parseFloat(btn.dataset.speed) || 1.0;
+      });
+    });
+
+    btnMoreCtrl.addEventListener('click', () => {
+      const open = controlBar.classList.toggle('mobile-expanded');
+      btnMoreCtrl.classList.toggle('open', open);
+      btnMoreCtrl.setAttribute('aria-expanded', String(open));
+    });
+
+    btnFullscreen.addEventListener('click', () => {
+      const el = document.getElementById('appShell');
+      if (!document.fullscreenElement) {
+        if (el.requestFullscreen) el.requestFullscreen().catch(() => showToast('目前環境不支援全螢幕模式', true));
+        else showToast('目前瀏覽器不支援全螢幕模式', true);
+      } else {
+        document.exitFullscreen().catch(() => {});
+      }
+    });
+
+    let mediaRecorder = null, recChunks = [];
+    btnRecord.addEventListener('click', () => {
+      if (mediaRecorder && mediaRecorder.state === 'recording') { mediaRecorder.stop(); return; }
+      if (!canvas.captureStream || typeof MediaRecorder === 'undefined') {
+        showToast('目前瀏覽器不支援 WebM 畫布錄影', true); return;
+      }
+      try {
+        const stream = canvas.captureStream(30);
+        const mime = MediaRecorder.isTypeSupported('video/webm;codecs=vp9') ? 'video/webm;codecs=vp9' : 'video/webm';
+        mediaRecorder = new MediaRecorder(stream, { mimeType: mime });
+        recChunks = [];
+        mediaRecorder.ondataavailable = e => { if (e.data.size > 0) recChunks.push(e.data); };
+        mediaRecorder.onstop = () => {
+          recBadge.classList.remove('active');
+          btnRecord.classList.remove('recording');
+          btnRecord.textContent = '錄製影片 (WebM)';
+          const blob = new Blob(recChunks, { type: 'video/webm' });
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          a.href = url; a.download = '反演3-1_3D黎曼球面.webm'; a.click();
+          setTimeout(() => URL.revokeObjectURL(url), 4000);
+          showToast('影片錄製完成，已開始下載');
+        };
+        mediaRecorder.start();
+        recBadge.classList.add('active');
+        btnRecord.classList.add('recording');
+        btnRecord.textContent = '停止錄製';
+        state.isPlaying = true; state.showAux1 = true; state.showAux2 = true; state.showHud = true;
+        btnPlayPause.textContent = '暫停'; syncChips(); updateStagePill();
+      } catch (err) {
+        showToast('無法啟動錄影功能', true);
+      }
+    });
+
+    let lastTs = performance.now();
+    function tick(ts) {
+      const dt = Math.min(0.05, (ts - lastTs) / 1000);
+      lastTs = ts;
+      if (state.isPlaying) {
+        state.t += dt * 1.15 * state.speed;
+        if (!state.dragging) state.yaw += dt * 0.28 * state.speed;
+      }
+      render();
+      requestAnimationFrame(tick);
+    }
+
+    window.addEventListener('resize', resizeCanvas);
+    resizeCanvas();
+    syncChips();
+    updateStagePill();
+    requestAnimationFrame(tick);
+  </script>
+</body>
+</html>

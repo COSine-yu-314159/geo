@@ -145,6 +145,30 @@
       }
       .bm-btn { padding: 4px 9px; font-size: 0.8rem; }
     }
+  
+    .player-launch-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 44px;
+      padding: 0 16px;
+      border-radius: 10px;
+      background: #1d4ed8;
+      color: #ffffff;
+      font-size: 15px;
+      font-weight: 700;
+      text-decoration: none;
+      box-shadow: 0 2px 8px rgba(29, 78, 216, 0.25);
+      transition: background 0.15s ease, transform 0.15s ease;
+      white-space: nowrap;
+    }
+    .player-launch-btn:hover {
+      background: #1e40af;
+      transform: translateY(-1px);
+    }
+    .bm-btn.inv { border-color: #c4b5fd; color: #5b21b6; background: #f5f3ff; }
+    .bm-btn.inv:hover { background: #6d28d9; color: #ffffff; }
+    .card[data-group="inv"] .problem-badge { background: #f5f3ff; color: #5b21b6; border-color: #ddd6fe; }
   </style>
 </head>
 <body>
@@ -152,12 +176,16 @@
     <header>
       <div>
         <h1>幾何動態教學演示目錄</h1>
-        <div class="sub">點擊任一題目卡片進入互動演示（共 28 題，皆預設暫停無輔助線）</div>
+        <div class="sub">點擊任一題目卡片進入互動演示（共 49 題，皆預設暫停無輔助線）</div>
       </div>
-      <div class="tabs" role="group" aria-label="章節篩選">
-        <button class="tab-btn active" data-filter="all" type="button">全部（28）</button>
-        <button class="tab-btn" data-filter="g1" type="button">幾何 1（24）</button>
-        <button class="tab-btn" data-filter="g2" type="button">幾何 2（4）</button>
+      <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+        <a class="player-launch-btn" href="player.html">課堂左側選單播放</a>
+        <div class="tabs" role="group" aria-label="章節篩選">
+          <button class="tab-btn active" data-filter="all" type="button">全部（35）</button>
+          <button class="tab-btn" data-filter="g1" type="button">幾何 1（24）</button>
+          <button class="tab-btn" data-filter="g2" type="button">幾何 2（4）</button>
+          <button class="tab-btn" data-filter="inv" type="button">反演變換（21）</button>
+        </div>
       </div>
     </header>
     <nav class="bookmark-bar" aria-label="題號快速書籤">
@@ -191,6 +219,28 @@
       <button class="bm-btn g2" type="button" data-target="card-g2_1-3s1" data-group="g2">補1</button>
       <button class="bm-btn g2" type="button" data-target="card-g2_1-3s2" data-group="g2">補2</button>
       <button class="bm-btn g2" type="button" data-target="card-g2_1-3s3" data-group="g2">補3</button>
+      <span class="bm-sep" aria-hidden="true"></span>
+      <button class="bm-btn inv" type="button" data-target="card-inv_01" data-group="inv">反1.1</button>
+      <button class="bm-btn inv" type="button" data-target="card-inv_07" data-group="inv">反1.5</button>
+      <button class="bm-btn inv" type="button" data-target="card-inv_02" data-group="inv">反2.1</button>
+      <button class="bm-btn inv" type="button" data-target="card-inv_08" data-group="inv">反2.2</button>
+      <button class="bm-btn inv" type="button" data-target="card-inv_14" data-group="inv">反2.4</button>
+      <button class="bm-btn inv" type="button" data-target="card-inv_15" data-group="inv">反2.5</button>
+      <button class="bm-btn inv" type="button" data-target="card-inv_09" data-group="inv">反3.0</button>
+      <button class="bm-btn inv" type="button" data-target="card-inv_04" data-group="inv">反3.1</button>
+      <button class="bm-btn inv" type="button" data-target="card-inv_10" data-group="inv">反3.2</button>
+      <button class="bm-btn inv" type="button" data-target="card-inv_11" data-group="inv">反3.3</button>
+      <button class="bm-btn inv" type="button" data-target="card-inv_12" data-group="inv">反3.4</button>
+      <button class="bm-btn inv" type="button" data-target="card-inv_03" data-group="inv">反4.0</button>
+      <button class="bm-btn inv" type="button" data-target="card-inv_16" data-group="inv">反4.1</button>
+      <button class="bm-btn inv" type="button" data-target="card-inv_17" data-group="inv">反4.2</button>
+      <button class="bm-btn inv" type="button" data-target="card-inv_18" data-group="inv">反4.3</button>
+      <button class="bm-btn inv" type="button" data-target="card-inv_13" data-group="inv">反4.4</button>
+      <button class="bm-btn inv" type="button" data-target="card-inv_05" data-group="inv">反5.1</button>
+      <button class="bm-btn inv" type="button" data-target="card-inv_06" data-group="inv">反5.2</button>
+      <button class="bm-btn inv" type="button" data-target="card-inv_19" data-group="inv">反5.3</button>
+      <button class="bm-btn inv" type="button" data-target="card-inv_20" data-group="inv">反5.4</button>
+      <button class="bm-btn inv" type="button" data-target="card-inv_21" data-group="inv">反5.5</button>
     </nav>
     <main class="grid" id="cardGrid">
       <a id="card-g1_1-8" class="card" data-group="g1" href="g1_1-8.html">
@@ -813,6 +863,322 @@
         <text x="55" y="117" font-size="12" font-weight="700" fill="#475569">9</text>
         <text x="169" y="117" font-size="12" font-weight="700" fill="#475569">4</text>
      </svg></div>
+        </div>
+      </a>
+
+      <a id="card-inv_01" class="card" data-group="inv" href="inv_01_def_complex.html">
+        <div class="card-top">
+          <span class="problem-badge">反演變換 1.1</span>
+        </div>
+        <div class="card-body">
+          <div class="problem-full">給定反演圓 (<span class="math-it">O</span>, <span class="math-it">R</span>)，拖曳點 <span class="math-it">P</span> 觀察反演點 <span class="math-it">P'</span> 滿足 <span class="math-it">OP</span> · <span class="math-it">OP'</span> = <span class="math-it">R</span>² 之切線弦作圖，並對照複數公式 <span class="math-it">z'</span> = <span class="math-it">R</span>²/<span class="math-it">z̄</span> 與常見誤區 <span class="math-it">R</span>²/<span class="math-it">z</span>。</div>
+          <div class="thumb-box" aria-label="反演 1.1 縮圖"><svg viewBox="0 0 210 130" xmlns="http://www.w3.org/2000/svg" font-family="Georgia, 'Times New Roman', serif">
+            <circle cx="72" cy="68" r="42" fill="#eff6ff" stroke="#1d4ed8" stroke-width="2" stroke-dasharray="5,3"/>
+            <line x1="72" y1="68" x2="178" y2="42" stroke="#0f172a" stroke-width="1.6"/>
+            <line x1="178" y1="42" x2="88" y2="29" stroke="#d97706" stroke-width="1.5"/>
+            <line x1="88" y1="29" x2="96" y2="62" stroke="#d97706" stroke-width="1.5" stroke-dasharray="3,2"/>
+            <circle cx="72" cy="68" r="3.2" fill="#0f172a"/>
+            <circle cx="178" cy="42" r="4" fill="#dc2626"/>
+            <circle cx="96" cy="62" r="4" fill="#059669"/>
+            <text x="58" y="82" font-size="13" font-style="italic" font-weight="700" fill="#0f172a">O</text>
+            <text x="182" y="38" font-size="13" font-style="italic" font-weight="700" fill="#dc2626">P</text>
+            <text x="98" y="80" font-size="13" font-style="italic" font-weight="700" fill="#059669">P'</text>
+            <text x="128" y="114" font-size="12" font-style="italic" font-weight="700" fill="#1d4ed8">OP·OP' = R²</text>
+          </svg></div>
+        </div>
+      </a>
+      <a id="card-inv_07" class="card" data-group="inv" href="inv_07_line_to_circle_ex15.html">
+        <div class="card-top">
+          <span class="problem-badge">反演變換 1.5</span>
+        </div>
+        <div class="card-body">
+          <div class="problem-full">例題 1.5 直線反演成圓：在反演 <span class="math-it">z</span> = 40/<span class="math-it">w̄</span> 下拖曳直線 <span class="math-it">u</span> = 1 上的點 <span class="math-it">W</span>，由 △<span class="math-it">OWH</span> ∼ △<span class="math-it">OH'Z</span> 見證 ∠<span class="math-it">OZH'</span> = 90° 與直徑圓 <span class="math-it">x</span>² + <span class="math-it">y</span>² = 40<span class="math-it">x</span>，並切換檢視半平面翻轉與區域 <span class="math-it">A</span> 面積。</div>
+          <div class="thumb-box" aria-label="反演 1.5 縮圖"><svg viewBox="0 0 210 130" xmlns="http://www.w3.org/2000/svg" font-family="Georgia, 'Times New Roman', serif">
+            <circle cx="118" cy="70" r="46" fill="#eff6ff" fill-opacity="0.55" stroke="#1d4ed8" stroke-width="2"/>
+            <circle cx="72" cy="70" r="38" fill="none" stroke="#94a3b8" stroke-width="1.3" stroke-dasharray="4,3"/>
+            <line x1="20" y1="70" x2="194" y2="70" stroke="#94a3b8" stroke-width="1.2"/>
+            <line x1="72" y1="12" x2="72" y2="122" stroke="#94a3b8" stroke-width="1.2"/>
+            <line x1="90" y1="12" x2="90" y2="122" stroke="#d97706" stroke-width="2"/>
+            <line x1="72" y1="70" x2="106" y2="26" stroke="#0f172a" stroke-width="1.5"/>
+            <line x1="106" y1="26" x2="164" y2="70" stroke="#1d4ed8" stroke-width="1.4" stroke-dasharray="3,2"/>
+            <circle cx="72" cy="70" r="3" fill="#0f172a"/>
+            <circle cx="90" cy="47" r="3.5" fill="#d97706"/>
+            <circle cx="106" cy="26" r="3.5" fill="#1d4ed8"/>
+            <circle cx="164" cy="70" r="3" fill="#1d4ed8"/>
+            <text x="58" y="84" font-size="12" font-style="italic" font-weight="700" fill="#0f172a">O</text>
+            <text x="94" y="44" font-size="12" font-style="italic" font-weight="700" fill="#b45309">W</text>
+            <text x="108" y="21" font-size="12" font-style="italic" font-weight="700" fill="#1d4ed8">Z</text>
+            <text x="166" y="84" font-size="12" font-style="italic" font-weight="700" fill="#1d4ed8">H'</text>
+          </svg></div>
+        </div>
+      </a>
+      <a id="card-inv_02" class="card" data-group="inv" href="inv_02_generalized_circles.html">
+        <div class="card-top">
+          <span class="problem-badge">反演變換 2.1</span>
+        </div>
+        <div class="card-body">
+          <div class="problem-full">廣義圓四大反演定理：自由拖曳圖形圓與半徑，當圓穿過反演中心 <span class="math-it">O</span> 時自動吸附並瞬間拉直為直線，同時揭穿圓心反演點不等於反演圓圓心的常見迷思。</div>
+          <div class="thumb-box" aria-label="反演 2.1 縮圖"><svg viewBox="0 0 210 130" xmlns="http://www.w3.org/2000/svg" font-family="Georgia, 'Times New Roman', serif">
+            <circle cx="74" cy="68" r="36" fill="none" stroke="#94a3b8" stroke-width="1.6" stroke-dasharray="4,3"/>
+            <circle cx="106" cy="68" r="32" fill="#fef2f2" fill-opacity="0.5" stroke="#dc2626" stroke-width="2"/>
+            <line x1="154" y1="14" x2="154" y2="120" stroke="#059669" stroke-width="2.4"/>
+            <circle cx="74" cy="68" r="3.2" fill="#0f172a"/>
+            <circle cx="106" cy="68" r="3" fill="#dc2626"/>
+            <text x="58" y="74" font-size="13" font-style="italic" font-weight="700" fill="#0f172a">O</text>
+            <text x="103" y="58" font-size="12" font-style="italic" font-weight="700" fill="#dc2626">C</text>
+            <text x="160" y="34" font-size="13" font-style="italic" font-weight="700" fill="#059669">ℓ</text>
+          </svg></div>
+        </div>
+      </a>
+      <a id="card-inv_03" class="card" data-group="inv" href="inv_03_riemann_sphere.html">
+        <div class="card-top">
+          <span class="problem-badge">反演變換 3.1</span>
+        </div>
+        <div class="card-body">
+          <div class="problem-full">3D 黎曼球面與立體投影：可拖曳旋轉 3D 球面，切換直線與圓觀察球面大圓與小圓投影，並動畫演示赤道面鏡射 <span class="math-it">Z</span> → −<span class="math-it">Z</span> 如何與平面單位圓反演完全等價。</div>
+          <div class="thumb-box" aria-label="反演 3.1 縮圖"><svg viewBox="0 0 210 130" xmlns="http://www.w3.org/2000/svg" font-family="Georgia, 'Times New Roman', serif">
+            <polygon points="18,92 66,64 196,64 148,92" fill="#f1f5f9" stroke="#cbd5e1" stroke-width="1.2"/>
+            <circle cx="106" cy="60" r="36" fill="#eff6ff" fill-opacity="0.7" stroke="#1d4ed8" stroke-width="2"/>
+            <ellipse cx="106" cy="60" rx="36" ry="11" fill="none" stroke="#1d4ed8" stroke-width="1.3" stroke-dasharray="4,3"/>
+            <line x1="106" y1="24" x2="162" y2="82" stroke="#dc2626" stroke-width="1.6"/>
+            <circle cx="106" cy="24" r="3.2" fill="#0f172a"/>
+            <circle cx="136" cy="55" r="3.5" fill="#dc2626"/>
+            <circle cx="162" cy="82" r="3.5" fill="#059669"/>
+            <text x="112" y="23" font-size="12" font-style="italic" font-weight="700" fill="#0f172a">N</text>
+            <text x="166" y="88" font-size="12" font-style="italic" font-weight="700" fill="#059669">P</text>
+          </svg></div>
+        </div>
+      </a>
+      <a id="card-inv_04" class="card" data-group="inv" href="inv_04_pappus_chain.html">
+        <div class="card-top">
+          <span class="problem-badge">反演變換 4.1</span>
+        </div>
+        <div class="card-body">
+          <div class="problem-full">帕普斯鞋匠刀圓鏈：拖曳切點 <span class="math-it">C</span> 即時重算相切圓鏈 <span class="math-it">C</span>₁～<span class="math-it">C</span>₅，並以切點 <span class="math-it">A</span> 為中心反演將雙拱拉直為兩平行線間等圓，直觀驗證 <span class="math-it">h</span>ₙ = 2<span class="math-it">n</span><span class="math-it">r</span>ₙ。</div>
+          <div class="thumb-box" aria-label="反演 4.1 縮圖"><svg viewBox="0 0 210 130" xmlns="http://www.w3.org/2000/svg" font-family="Georgia, 'Times New Roman', serif">
+            <line x1="18" y1="102" x2="192" y2="102" stroke="#0f172a" stroke-width="1.6"/>
+            <path d="M 24 102 A 80 80 0 0 1 184 102" fill="none" stroke="#1d4ed8" stroke-width="2"/>
+            <path d="M 24 102 A 48 48 0 0 1 120 102" fill="none" stroke="#0f172a" stroke-width="1.8"/>
+            <path d="M 120 102 A 32 32 0 0 1 184 102" fill="none" stroke="#0f172a" stroke-width="1.8"/>
+            <circle cx="145" cy="70" r="21" fill="#fef3c7" stroke="#d97706" stroke-width="1.7"/>
+            <circle cx="117" cy="48" r="14" fill="#ecfdf5" stroke="#059669" stroke-width="1.7"/>
+            <circle cx="96" cy="40" r="9" fill="#eff6ff" stroke="#2563eb" stroke-width="1.6"/>
+            <text x="16" y="116" font-size="12" font-style="italic" font-weight="700" fill="#dc2626">A</text>
+            <text x="116" y="116" font-size="12" font-style="italic" font-weight="700" fill="#0f172a">C</text>
+            <text x="180" y="116" font-size="12" font-style="italic" font-weight="700" fill="#0f172a">B</text>
+          </svg></div>
+        </div>
+      </a>
+      <a id="card-inv_05" class="card" data-group="inv" href="inv_05_steiner_chain.html">
+        <div class="card-top">
+          <span class="problem-badge">反演變換 4.2</span>
+        </div>
+        <div class="card-body">
+          <div class="problem-full">史坦納圓鏈閉合定理：拖曳起始圓 <span class="math-it">C</span>₁ 繞偏心雙圓滑動，見證 6 圓鏈處處自動首尾相切；一鍵平滑反演至同心圓環，立刻看穿為何閉合性與起點無關。</div>
+          <div class="thumb-box" aria-label="反演 4.2 縮圖"><svg viewBox="0 0 210 130" xmlns="http://www.w3.org/2000/svg" font-family="Georgia, 'Times New Roman', serif">
+            <circle cx="105" cy="65" r="52" fill="#f8fafc" stroke="#1d4ed8" stroke-width="2"/>
+            <circle cx="94" cy="65" r="20" fill="#ffffff" stroke="#0f172a" stroke-width="2"/>
+            <circle cx="135" cy="65" r="21" fill="#fef2f2" stroke="#dc2626" stroke-width="1.6"/>
+            <circle cx="117" cy="34" r="15" fill="#fef3c7" stroke="#d97706" stroke-width="1.5"/>
+            <circle cx="84" cy="33" r="12" fill="#ecfdf5" stroke="#059669" stroke-width="1.5"/>
+            <circle cx="64" cy="65" r="10" fill="#eff6ff" stroke="#2563eb" stroke-width="1.5"/>
+            <circle cx="84" cy="97" r="12" fill="#f5f3ff" stroke="#7c3aed" stroke-width="1.5"/>
+            <circle cx="117" cy="96" r="15" fill="#fdf2f8" stroke="#db2777" stroke-width="1.5"/>
+          </svg></div>
+        </div>
+      </a>
+      <a id="card-inv_06" class="card" data-group="inv" href="inv_06_feuerbach.html">
+        <div class="card-top">
+          <span class="problem-badge">反演變換 4.3</span>
+        </div>
+        <div class="card-body">
+          <div class="problem-full">費爾巴哈九點圓定理：拖曳 △<span class="math-it">ABC</span> 頂點 <span class="math-it">A</span> 觀察九點圓始終與內切圓、旁切圓相切於費爾巴哈點；以底邊中點 <span class="math-it">M</span> 反演固定兩切圓，將九點圓拉直為第四條內公切線。</div>
+          <div class="thumb-box" aria-label="反演 4.3 縮圖"><svg viewBox="0 0 210 130" xmlns="http://www.w3.org/2000/svg" font-family="Georgia, 'Times New Roman', serif">
+            <polygon points="44,104 166,104 82,24" fill="none" stroke="#0f172a" stroke-width="1.8" stroke-linejoin="round"/>
+            <circle cx="91" cy="80" r="24" fill="#eff6ff" fill-opacity="0.6" stroke="#2563eb" stroke-width="1.7"/>
+            <circle cx="105" cy="70" r="34" fill="none" stroke="#dc2626" stroke-width="2"/>
+            <line x1="22" y1="62" x2="188" y2="90" stroke="#7c3aed" stroke-width="1.6" stroke-dasharray="5,3"/>
+            <circle cx="105" cy="104" r="3.2" fill="#059669"/>
+            <text x="34" y="114" font-size="12" font-style="italic" font-weight="700" fill="#0f172a">B</text>
+            <text x="168" y="114" font-size="12" font-style="italic" font-weight="700" fill="#0f172a">C</text>
+            <text x="78" y="18" font-size="12" font-style="italic" font-weight="700" fill="#0f172a">A</text>
+            <text x="100" y="119" font-size="12" font-style="italic" font-weight="700" fill="#059669">M</text>
+          </svg></div>
+        </div>
+      </a>
+      <a id="card-inv_08" class="card" data-group="inv" href="inv_08_ptolemy.html">
+        <div class="card-top"><span class="problem-badge">反演變換 2.2</span></div>
+        <div class="card-body">
+          <div class="problem-full">托勒密不等式與定理：以 <span class="math-it">D</span> 為反演中心將四點拉直成三角形不等式 <span class="math-it">A'B'+B'C' ≥ A'C'</span>，動態驗證依序共圓與依序共線等號條件。</div>
+          <div class="thumb-box" aria-label="反演 2.2 縮圖"><svg viewBox="0 0 210 130" xmlns="http://www.w3.org/2000/svg">
+            <circle cx="105" cy="68" r="42" fill="none" stroke="#94a3b8" stroke-width="1.4" stroke-dasharray="4 3"/>
+            <polygon points="105,110 66,54 116,28 144,54" fill="rgba(29,78,216,0.06)" stroke="#0f172a" stroke-width="1.8"/>
+            <line x1="66" y1="54" x2="144" y2="54" stroke="#dc2626" stroke-width="1.5" stroke-dasharray="4 3"/>
+            <line x1="105" y1="110" x2="116" y2="28" stroke="#dc2626" stroke-width="1.5" stroke-dasharray="4 3"/>
+            <line x1="62" y1="74" x2="148" y2="74" stroke="#0f766e" stroke-width="2.2"/>
+            <circle cx="116" cy="28" r="4" fill="#1d4ed8"/><circle cx="105" cy="110" r="3.5" fill="#0f172a"/>
+          </svg></div>
+        </div>
+      </a>
+      <a id="card-inv_09" class="card" data-group="inv" href="inv_09_conformal_orthogonal.html">
+        <div class="card-top"><span class="problem-badge">反演變換 3.0</span></div>
+        <div class="card-body">
+          <div class="problem-full">保角反定向性與正交圓：拖曳交點 <span class="math-it">P</span> 驗證反演後夾角大小守恆、方向反轉，並切換正交圓 <span class="math-it">ω ⊥ Ω</span> 反演映回自身模式。</div>
+          <div class="thumb-box" aria-label="反演 3.0 縮圖"><svg viewBox="0 0 210 130" xmlns="http://www.w3.org/2000/svg">
+            <circle cx="80" cy="66" r="38" fill="rgba(241,245,249,0.5)" stroke="#64748b" stroke-width="1.6" stroke-dasharray="5 3"/>
+            <circle cx="136" cy="66" r="41" fill="rgba(15,118,110,0.06)" stroke="#0f766e" stroke-width="2"/>
+            <line x1="80" y1="66" x2="105" y2="38" stroke="#dc2626" stroke-width="1.4" stroke-dasharray="3 3"/>
+            <line x1="136" y1="66" x2="105" y2="38" stroke="#dc2626" stroke-width="1.4" stroke-dasharray="3 3"/>
+            <circle cx="105" cy="38" r="3.5" fill="#dc2626"/>
+          </svg></div>
+        </div>
+      </a>
+      <a id="card-inv_10" class="card" data-group="inv" href="inv_10_coaxial_concentric.html">
+        <div class="card-top"><span class="problem-badge">反演變換 3.2</span></div>
+        <div class="card-body">
+          <div class="problem-full">兩內含不相交圓化為同心圓：拖曳內圓圓心 <span class="math-it">O₂</span>，作根軸與極限點 <span class="math-it">L₁, L₂</span>，以 <span class="math-it">L₁</span> 為中心反演將雙圓化為同心圓。</div>
+          <div class="thumb-box" aria-label="反演 3.2 縮圖"><svg viewBox="0 0 210 130" xmlns="http://www.w3.org/2000/svg">
+            <circle cx="72" cy="66" r="42" fill="none" stroke="#0f172a" stroke-width="1.8"/>
+            <circle cx="86" cy="66" r="18" fill="rgba(29,78,216,0.07)" stroke="#1d4ed8" stroke-width="1.8"/>
+            <circle cx="148" cy="66" r="34" fill="none" stroke="#0f766e" stroke-width="2"/>
+            <circle cx="148" cy="66" r="17" fill="rgba(220,38,38,0.07)" stroke="#dc2626" stroke-width="2"/>
+            <circle cx="148" cy="66" r="3.2" fill="#0f766e"/>
+          </svg></div>
+        </div>
+      </a>
+      <a id="card-inv_11" class="card" data-group="inv" href="inv_11_mannheim.html">
+        <div class="card-top"><span class="problem-badge">反演變換 3.3</span></div>
+        <div class="card-body">
+          <div class="problem-full">曼海姆定理（<span class="math-it">A</span>-偽內切圓）：以 <span class="math-it">√(bc)</span> 反演將偽內切圓 <span class="math-it">ω</span> 映成旁切圓 <span class="math-it">ωₐ</span>，並動態驗證內心 <span class="math-it">I</span> 恆為切點弦 <span class="math-it">DE</span> 中點。</div>
+          <div class="thumb-box" aria-label="反演 3.3 縮圖"><svg viewBox="0 0 210 130" xmlns="http://www.w3.org/2000/svg">
+            <circle cx="105" cy="66" r="44" fill="none" stroke="#64748b" stroke-width="1.5"/>
+            <polygon points="94,23 68,90 142,90" fill="none" stroke="#0f172a" stroke-width="1.8"/>
+            <circle cx="102" cy="79" r="24" fill="rgba(29,78,216,0.08)" stroke="#1d4ed8" stroke-width="2"/>
+            <line x1="78" y1="68" x2="124" y2="73" stroke="#dc2626" stroke-width="2.2"/>
+            <circle cx="101" cy="70.5" r="3.5" fill="#dc2626"/>
+          </svg></div>
+        </div>
+      </a>
+      <a id="card-inv_12" class="card" data-group="inv" href="inv_12_archimedes_semicircle.html">
+        <div class="card-top"><span class="problem-badge">反演變換 3.4–3.5</span></div>
+        <div class="card-body">
+          <div class="problem-full">阿基米德引理與半圓內切圓垂直定理（雙題切換）：演示相切圓反演成平行線夾圓與直角 <span class="math-it">∠CYX = 90°</span> 經典構造。</div>
+          <div class="thumb-box" aria-label="反演 3.4-3.5 縮圖"><svg viewBox="0 0 210 130" xmlns="http://www.w3.org/2000/svg">
+            <circle cx="105" cy="64" r="44" fill="none" stroke="#0f172a" stroke-width="1.8"/>
+            <line x1="56" y1="80" x2="154" y2="80" stroke="#0f172a" stroke-width="1.8"/>
+            <circle cx="116" cy="56" r="24" fill="rgba(29,78,216,0.08)" stroke="#1d4ed8" stroke-width="2"/>
+            <line x1="105" y1="108" x2="125" y2="25" stroke="#dc2626" stroke-width="2.2"/>
+            <circle cx="105" cy="108" r="3.5" fill="#dc2626"/>
+          </svg></div>
+        </div>
+      </a>
+      <a id="card-inv_13" class="card" data-group="inv" href="inv_13_poincare_disk.html">
+        <div class="card-top"><span class="problem-badge">反演變換 4.4</span></div>
+        <div class="card-body">
+          <div class="problem-full">龐加萊圓盤模型：以單位圓為界，拖曳圓盤內動點繪製正交雙曲直線，並以圓反演操作雙曲等距反射驗證 <span class="math-it">d_ℍ(X, P) = d_ℍ(X', P)</span>。</div>
+          <div class="thumb-box" aria-label="反演 4.4 縮圖"><svg viewBox="0 0 210 130" xmlns="http://www.w3.org/2000/svg">
+            <circle cx="105" cy="65" r="46" fill="rgba(239,246,255,0.5)" stroke="#0f172a" stroke-width="2"/>
+            <path d="M 65 42 A 64 64 0 0 0 146 42" fill="none" stroke="#1d4ed8" stroke-width="2.4"/>
+            <path d="M 74 98 A 56 56 0 0 1 136 98" fill="none" stroke="#0f766e" stroke-width="1.8" stroke-dasharray="4 3"/>
+            <circle cx="84" cy="57" r="3.5" fill="#1d4ed8"/><circle cx="126" cy="57" r="3.5" fill="#1d4ed8"/>
+            <circle cx="102" cy="92" r="3.5" fill="#dc2626"/>
+          </svg></div>
+        </div>
+      </a>
+      <a id="card-inv_14" class="card" data-group="inv" href="inv_14_ex24_arc_midpoints.html">
+        <div class="card-top"><span class="problem-badge">反演變換 2.4</span></div>
+        <div class="card-body">
+          <div class="problem-full">三外接圓弧中點共圓：<span class="math-it">D, E, F</span> 為 △<span class="math-it">BPC, CPA, APB</span> 弧中點，以 <span class="math-it">P</span> 反演轉 Menelaus 證 <span class="math-it">P, D, E, F</span> 共圓。</div>
+          <div class="thumb-box" aria-label="反演 2.4 縮圖"><svg viewBox="0 0 210 130" xmlns="http://www.w3.org/2000/svg">
+            <polygon points="96,24 54,102 152,102" fill="none" stroke="#0f172a" stroke-width="1.8"/>
+            <circle cx="104" cy="72" r="38" fill="rgba(220,38,38,0.06)" stroke="#dc2626" stroke-width="2"/>
+            <circle cx="100" cy="64" r="3.8" fill="#1d4ed8"/><circle cx="104" cy="110" r="3.2" fill="#dc2626"/>
+          </svg></div>
+        </div>
+      </a>
+      <a id="card-inv_15" class="card" data-group="inv" href="inv_15_ex25_orthocenter_collinear.html">
+        <div class="card-top"><span class="problem-badge">反演變換 2.5</span></div>
+        <div class="card-body">
+          <div class="problem-full">垂心反演三點共線：過垂心 <span class="math-it">H</span> 作 <span class="math-it">AP, BP, CP</span> 垂線交三邊於 <span class="math-it">D, E, F</span>，以垂心反演證 <span class="math-it">D, E, F</span> 共線。</div>
+          <div class="thumb-box" aria-label="反演 2.5 縮圖"><svg viewBox="0 0 210 130" xmlns="http://www.w3.org/2000/svg">
+            <polygon points="96,24 58,98 148,98" fill="none" stroke="#0f172a" stroke-width="1.8"/>
+            <circle cx="116" cy="58" r="24" fill="rgba(15,118,110,0.06)" stroke="#0f766e" stroke-width="1.6" stroke-dasharray="4 3"/>
+            <line x1="40" y1="88" x2="176" y2="54" stroke="#dc2626" stroke-width="2.2"/>
+            <circle cx="96" cy="68" r="3.5" fill="#0f766e"/>
+          </svg></div>
+        </div>
+      </a>
+      <a id="card-inv_16" class="card" data-group="inv" href="inv_16_ex41_poncelet_triangle.html">
+        <div class="card-top"><span class="problem-badge">反演變換 4.1</span></div>
+        <div class="card-body">
+          <div class="problem-full">三角形龐色列閉合定理：在 <span class="math-it">Ω₁</span> 任取 <span class="math-it">D</span> 作 <span class="math-it">Ω₂</span> 兩切線交 <span class="math-it">Ω₁</span> 於 <span class="math-it">E, F</span>，對 <span class="math-it">Ω₂</span> 反演證 <span class="math-it">EF</span> 恆切 <span class="math-it">Ω₂</span>。</div>
+          <div class="thumb-box" aria-label="反演 4.1 縮圖"><svg viewBox="0 0 210 130" xmlns="http://www.w3.org/2000/svg">
+            <circle cx="105" cy="65" r="46" fill="none" stroke="#0f172a" stroke-width="1.8"/>
+            <circle cx="122" cy="65" r="18" fill="rgba(29,78,216,0.08)" stroke="#1d4ed8" stroke-width="2"/>
+            <polygon points="90,22 68,94 148,80" fill="none" stroke="#0f172a" stroke-width="1.6"/>
+            <line x1="68" y1="94" x2="148" y2="80" stroke="#dc2626" stroke-width="2.4"/>
+          </svg></div>
+        </div>
+      </a>
+      <a id="card-inv_17" class="card" data-group="inv" href="inv_17_ex42_ninepoint_boc.html">
+        <div class="card-top"><span class="problem-badge">反演變換 4.2</span></div>
+        <div class="card-body">
+          <div class="problem-full">九點圓與 <span class="math-it">(BOC)</span> 交點等角：以 <span class="math-it">√(bc)</span> 反演互換兩圓與兩交點 <span class="math-it">X, Y</span>，證 <span class="math-it">∠BAX = ∠CAY</span>。</div>
+          <div class="thumb-box" aria-label="反演 4.2 縮圖"><svg viewBox="0 0 210 130" xmlns="http://www.w3.org/2000/svg">
+            <polygon points="92,22 64,92 146,92" fill="none" stroke="#0f172a" stroke-width="1.8"/>
+            <circle cx="100" cy="66" r="22" fill="rgba(29,78,216,0.06)" stroke="#1d4ed8" stroke-width="1.8"/>
+            <circle cx="105" cy="100" r="36" fill="none" stroke="#0f766e" stroke-width="1.8"/>
+            <line x1="92" y1="22" x2="82" y2="76" stroke="#dc2626" stroke-width="2"/>
+            <line x1="92" y1="22" x2="120" y2="72" stroke="#dc2626" stroke-width="2"/>
+          </svg></div>
+        </div>
+      </a>
+      <a id="card-inv_18" class="card" data-group="inv" href="inv_18_ex43_incircle_ef_angles.html">
+        <div class="card-top"><span class="problem-badge">反演變換 4.3</span></div>
+        <div class="card-body">
+          <div class="problem-full">內切圓反演與角和公式：直線 <span class="math-it">EF</span> 交外接圓於 <span class="math-it">P, Q</span>，對內切圓反演證 <span class="math-it">∠DPA + ∠AQD = ∠QIP</span>。</div>
+          <div class="thumb-box" aria-label="反演 4.3 縮圖"><svg viewBox="0 0 210 130" xmlns="http://www.w3.org/2000/svg">
+            <circle cx="105" cy="65" r="44" fill="none" stroke="#475569" stroke-width="1.6"/>
+            <polygon points="94,22 66,92 144,92" fill="none" stroke="#0f172a" stroke-width="1.8"/>
+            <circle cx="102" cy="74" r="18" fill="rgba(29,78,216,0.08)" stroke="#1d4ed8" stroke-width="1.8"/>
+            <line x1="62" y1="54" x2="148" y2="62" stroke="#0f766e" stroke-width="2.2"/>
+          </svg></div>
+        </div>
+      </a>
+      <a id="card-inv_19" class="card" data-group="inv" href="inv_19_ex53_quebbemann_tangent.html">
+        <div class="card-top"><span class="problem-badge">反演變換 5.3</span></div>
+        <div class="card-body">
+          <div class="problem-full">垂心反演兩圓相切：<span class="math-it">∠AQH = ∠QKH = 90°</span>，以垂心 <span class="math-it">H</span> 反演將 <span class="math-it">(QKH)</span> 拉直成切線證與 <span class="math-it">(KDM)</span> 相切。</div>
+          <div class="thumb-box" aria-label="反演 5.3 縮圖"><svg viewBox="0 0 210 130" xmlns="http://www.w3.org/2000/svg">
+            <circle cx="105" cy="65" r="44" fill="none" stroke="#475569" stroke-width="1.6"/>
+            <circle cx="88" cy="54" r="22" fill="rgba(29,78,216,0.08)" stroke="#1d4ed8" stroke-width="2"/>
+            <circle cx="96" cy="92" r="24" fill="rgba(220,38,38,0.06)" stroke="#dc2626" stroke-width="2"/>
+            <circle cx="78" cy="74" r="3.6" fill="#dc2626"/>
+          </svg></div>
+        </div>
+      </a>
+      <a id="card-inv_20" class="card" data-group="inv" href="inv_20_ex54_incircle_midpoint_tangent.html">
+        <div class="card-top"><span class="problem-badge">反演變換 5.4</span></div>
+        <div class="card-body">
+          <div class="problem-full">內心中點與外接圓相切：<span class="math-it">M</span> 為 <span class="math-it">ID</span> 中點、<span class="math-it">A'M</span> 交外接圓於 <span class="math-it">Q</span>，以 <span class="math-it">√(bc)</span> 反演證 <span class="math-it">(QDA)</span> 切 <span class="math-it">BC</span>。</div>
+          <div class="thumb-box" aria-label="反演 5.4 縮圖"><svg viewBox="0 0 210 130" xmlns="http://www.w3.org/2000/svg">
+            <circle cx="105" cy="65" r="44" fill="none" stroke="#475569" stroke-width="1.6"/>
+            <polygon points="94,22 66,92 144,92" fill="none" stroke="#0f172a" stroke-width="1.8"/>
+            <circle cx="102" cy="57" r="35" fill="rgba(220,38,38,0.06)" stroke="#dc2626" stroke-width="2"/>
+            <circle cx="102" cy="92" r="3.6" fill="#dc2626"/>
+          </svg></div>
+        </div>
+      </a>
+      <a id="card-inv_21" class="card" data-group="inv" href="inv_21_ex55_mixtilinear_mn_collinear.html">
+        <div class="card-top"><span class="problem-badge">反演變換 5.5</span></div>
+        <div class="card-body">
+          <div class="problem-full">中點外切圓與 <span class="math-it">G, D, X</span> 共線：過中點 <span class="math-it">M, N</span> 圓切外接圓於 <span class="math-it">X</span>，以冪 <span class="math-it">(1/2)bc</span> 反演證 <span class="math-it">G, D, X</span> 共線。</div>
+          <div class="thumb-box" aria-label="反演 5.5 縮圖"><svg viewBox="0 0 210 130" xmlns="http://www.w3.org/2000/svg">
+            <circle cx="105" cy="65" r="44" fill="none" stroke="#475569" stroke-width="1.6"/>
+            <polygon points="94,22 66,92 144,92" fill="none" stroke="#0f172a" stroke-width="1.8"/>
+            <circle cx="106" cy="76" r="33" fill="rgba(29,78,216,0.07)" stroke="#1d4ed8" stroke-width="2"/>
+            <line x1="102" y1="68" x2="112" y2="108" stroke="#dc2626" stroke-width="2.4"/>
+          </svg></div>
         </div>
       </a>
     </main>

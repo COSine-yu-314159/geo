@@ -1,0 +1,780 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>反演 1.1 定義與複數共軛陷阱（觸控白板版）</title>
+  <style>
+    :root {
+      --bg-canvas: #ffffff;
+      --bg-bar: #f8fafc;
+      --ink-primary: #0f172a;
+      --ink-secondary: #334155;
+      --border-color: #cbd5e1;
+      --blue-primary: #1d4ed8;
+      --blue-hover: #1e40af;
+      --blue-soft: #eff6ff;
+      --red-primary: #dc2626;
+      --red-hover: #b91c1c;
+      --red-soft: #fef2f2;
+      --teal-primary: #0f766e;
+      --radius-md: 12px;
+      --radius-sm: 10px;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+
+    html, body {
+      width: 100%; height: 100%; height: 100dvh;
+      overflow: hidden; overscroll-behavior: none; touch-action: none;
+      user-select: none; -webkit-user-select: none;
+      background-color: var(--bg-canvas); color: var(--ink-primary);
+      font-family: "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+
+    .app-shell { display: flex; flex-direction: column; width: 100%; height: 100%; background: var(--bg-canvas); }
+
+    .top-bar {
+      flex: 0 0 auto; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+      gap: 8px 16px; padding: 10px 18px; background: var(--bg-bar); border-bottom: 1.5px solid var(--border-color);
+    }
+
+    .top-left { display: flex; align-items: center; gap: 10px; flex: 1 1 360px; min-width: 0; }
+    .back-link {
+      flex: 0 0 auto; display: inline-flex; align-items: center; padding: 4px 10px; border-radius: 8px;
+      border: 1.5px solid var(--border-color); background: #ffffff; color: var(--ink-secondary);
+      font-size: 0.85rem; font-weight: 700; text-decoration: none; white-space: nowrap;
+      transition: border-color 0.14s, color 0.14s;
+    }
+    .back-link:hover { border-color: var(--blue-primary); color: var(--blue-primary); }
+    body.in-frame .back-link { display: none; }
+
+    .problem-text { font-size: clamp(0.95rem, 1.5vw, 1.2rem); font-weight: 700; color: var(--ink-primary); line-height: 1.45; }
+    .problem-badge {
+      display: inline-block; background: var(--ink-primary); color: #ffffff;
+      padding: 2px 10px; border-radius: 6px; margin-right: 8px;
+      font-size: 0.92em; font-weight: 700; letter-spacing: 0.02em; vertical-align: baseline;
+    }
+    .math-it { font-family: Georgia, "Times New Roman", serif; font-style: italic; font-weight: 700; }
+
+    .stage-pill {
+      display: inline-flex; align-items: center; gap: 6px; padding: 5px 14px; border-radius: 999px;
+      font-size: clamp(0.82rem, 1.08vw, 0.96rem); font-weight: 700; white-space: nowrap;
+      border: 1.5px solid #cbd5e1; background: #f1f5f9; color: #334155;
+      transition: background-color 0.2s, color 0.2s, border-color 0.2s;
+    }
+    .stage-pill.stage-2 { background: var(--blue-soft); color: var(--blue-primary); border-color: #93c5fd; }
+    .stage-pill.stage-optimal { background: var(--red-soft); color: var(--red-primary); border-color: #fca5a5; }
+
+    .stage-area { position: relative; flex: 1 1 auto; min-height: 0; width: 100%; background: #ffffff; touch-action: none; overflow: hidden; }
+    canvas { display: block; width: 100%; height: 100%; touch-action: none; cursor: grab; }
+    canvas.dragging { cursor: grabbing; }
+
+    .rec-badge {
+      position: absolute; top: 14px; left: 16px; display: none; align-items: center; gap: 10px;
+      padding: 8px 16px; border-radius: 999px; background: rgba(15, 23, 42, 0.9); color: #ffffff;
+      font-size: 0.95rem; font-weight: 700; pointer-events: none; box-shadow: 0 4px 14px rgba(0, 0, 0, 0.2); z-index: 10;
+    }
+    .rec-badge.active { display: inline-flex; }
+    .rec-dot { width: 11px; height: 11px; border-radius: 50%; background: #ef4444; animation: recPulse 1s infinite ease-in-out; }
+    @keyframes recPulse { 0%, 100% { opacity: 1; transform: scale(1); } 50% { opacity: 0.3; transform: scale(0.82); } }
+
+    .toast {
+      position: absolute; top: 14px; left: 50%; transform: translateX(-50%) translateY(-10px);
+      opacity: 0; pointer-events: none; padding: 10px 20px; border-radius: var(--radius-md);
+      background: rgba(15, 23, 42, 0.92); color: #ffffff; font-size: 0.95rem; font-weight: 600;
+      box-shadow: 0 8px 24px rgba(15, 23, 42, 0.25); transition: opacity 0.22s ease, transform 0.22s ease;
+      z-index: 20; max-width: 90%; text-align: center;
+    }
+    .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+    .toast.error { background: rgba(185, 28, 28, 0.95); }
+
+    .control-bar {
+      flex: 0 0 auto; display: flex; flex-wrap: wrap; align-items: center; justify-content: center;
+      gap: 10px; padding: 10px 14px calc(10px + env(safe-area-inset-bottom, 0px));
+      background: var(--bg-bar); border-top: 1.5px solid var(--border-color);
+    }
+    .control-group { display: inline-flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px; }
+    .divider { width: 1.5px; height: 30px; background: #cbd5e1; margin: 0 2px; }
+
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+      min-height: 48px; padding: 8px 16px; border-radius: var(--radius-sm);
+      border: 1.5px solid #94a3b8; background: #ffffff; color: var(--ink-primary);
+      font-family: inherit; font-size: 0.95rem; font-weight: 700; cursor: pointer;
+      touch-action: manipulation; transition: background-color 0.14s, border-color 0.14s, transform 0.08s; white-space: nowrap;
+    }
+    .btn:active:not(:disabled) { transform: scale(0.97); }
+    .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+    .btn-primary { background: var(--blue-primary); border-color: var(--blue-primary); color: #ffffff; }
+    .btn-primary:hover:not(:disabled) { background: var(--blue-hover); border-color: var(--blue-hover); }
+    .btn-optimal { background: var(--red-soft); border-color: #f87171; color: var(--red-primary); }
+    .btn-optimal:hover:not(:disabled) { background: #fee2e2; }
+    .btn-record { background: #fff1f2; border-color: #fda4af; color: #be123c; }
+    .btn-record.recording { background: var(--red-primary); border-color: var(--red-primary); color: #ffffff; }
+
+    .segmented { display: inline-flex; border: 1.5px solid #94a3b8; border-radius: var(--radius-sm); overflow: hidden; background: #ffffff; min-height: 48px; }
+    .seg-btn {
+      min-width: 48px; min-height: 45px; padding: 0 13px; border: none; background: transparent;
+      color: var(--ink-secondary); font-family: inherit; font-size: 0.95rem; font-weight: 700;
+      cursor: pointer; touch-action: manipulation; transition: background-color 0.14s, color 0.14s;
+    }
+    .seg-btn + .seg-btn { border-left: 1.5px solid #cbd5e1; }
+    .seg-btn.active { background: var(--ink-primary); color: #ffffff; }
+
+    .chip {
+      display: inline-flex; align-items: center; justify-content: center; gap: 7px;
+      min-height: 48px; padding: 8px 14px; border-radius: var(--radius-sm);
+      border: 1.5px solid #94a3b8; background: #ffffff; color: var(--ink-secondary);
+      font-family: inherit; font-size: 0.93rem; font-weight: 700; cursor: pointer;
+      touch-action: manipulation; transition: all 0.14s ease; white-space: nowrap;
+    }
+    .chip::before {
+      content: ""; width: 11px; height: 11px; border-radius: 50%; border: 2px solid #94a3b8;
+      background: transparent; flex-shrink: 0; transition: all 0.14s ease;
+    }
+    .chip.active { background: var(--blue-soft); border-color: var(--blue-primary); color: var(--blue-primary); }
+    .chip.active::before { border-color: var(--blue-primary); background: var(--blue-primary); }
+    .chip:disabled { opacity: 0.45; cursor: not-allowed; }
+
+    @media (max-width: 960px) {
+      .divider { display: none; }
+      .top-bar { padding: 8px 12px; }
+      .control-bar { gap: 7px; padding: 8px 10px calc(8px + env(safe-area-inset-bottom, 0px)); }
+      .btn, .chip { padding: 6px 12px; font-size: 0.9rem; }
+    }
+
+    .btn-more-ctrl { display: none; background: #f1f5f9; border-color: #64748b; color: #0f172a; }
+    .btn-more-ctrl.open { background: #0f172a; border-color: #0f172a; color: #ffffff; }
+    @media (max-width: 768px) {
+      .top-bar { padding: 6px 10px; gap: 4px 8px; }
+      .problem-text { font-size: clamp(0.78rem, 3.1vw, 0.95rem); line-height: 1.35; }
+      .stage-pill { padding: 3px 10px; font-size: 0.74rem; }
+      .control-bar { padding: 6px 8px calc(6px + env(safe-area-inset-bottom, 0px)); gap: 6px; }
+      .control-group { gap: 6px; }
+      .divider { display: none; }
+      .btn, .chip { min-height: 36px; padding: 5px 10px; font-size: 0.82rem; border-radius: 8px; }
+      .segmented { min-height: 36px; border-radius: 8px; }
+      .seg-btn { min-width: 36px; min-height: 34px; padding: 0 9px; font-size: 0.82rem; }
+      .btn-more-ctrl { display: inline-flex; }
+      .control-bar:not(.mobile-expanded) > *:not(:first-child) { display: none; }
+    }
+    @media (max-width: 480px) {
+      .problem-text { font-size: 0.76rem; }
+      .btn, .chip { min-height: 34px; padding: 4px 8px; font-size: 0.78rem; }
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell" id="appShell">
+    <header class="top-bar">
+      <div class="top-left">
+        <a class="back-link" href="index.html">← 目錄</a>
+        <div class="problem-text">
+          <span class="problem-badge">反演 1.1</span>給定反演圓 (<span class="math-it">O</span>, <span class="math-it">R</span>)，<span class="math-it">R</span> = 3，拖曳動點 <span class="math-it">P</span>(<span class="math-it">z</span>) 觀察反演點 <span class="math-it">P'</span> 滿足 <span class="math-it">OP</span> · <span class="math-it">OP'</span> = <span class="math-it">R</span><sup>2</sup>，並比較正確公式 <span class="math-it">z'</span> = <span class="math-it">R</span><sup>2</sup>/<span style="text-decoration:overline;" class="math-it">z</span> 與陷阱 <span class="math-it">R</span><sup>2</sup>/<span class="math-it">z</span>。
+        </div>
+      </div>
+      <div id="stagePill" class="stage-pill">思考模式：按「播放」或拖曳動點 P 觀察反演對應</div>
+    </header>
+
+    <main class="stage-area" id="stageArea">
+      <canvas id="geoCanvas"></canvas>
+      <div id="recBadge" class="rec-badge">
+        <span class="rec-dot"></span>
+        <span>錄製中：階段一 → 階段二（完成後自動下載）</span>
+      </div>
+      <div id="toast" class="toast" role="status" aria-live="polite"></div>
+    </main>
+
+    <footer class="control-bar" id="controlBar" aria-label="動畫控制列">
+      <div class="control-group">
+        <button id="btnPlayPause" class="btn btn-primary" type="button">播放</button>
+        <button id="btnReplay" class="btn" type="button">重設初始畫面</button>
+        <button id="btnJumpOptimal" class="btn btn-optimal" type="button">跳至共軛對照</button>
+        <button id="btnMoreCtrl" class="btn btn-more-ctrl" type="button" aria-expanded="false">輔助／設定</button>
+      </div>
+
+      <div class="divider" aria-hidden="true"></div>
+
+      <div class="segmented" role="group" aria-label="播放速度">
+        <button class="seg-btn" data-speed="0.55" type="button">慢</button>
+        <button class="seg-btn active" data-speed="1.0" type="button">中</button>
+        <button class="seg-btn" data-speed="1.65" type="button">快</button>
+      </div>
+
+      <div class="divider" aria-hidden="true"></div>
+
+      <div class="control-group" role="group" aria-label="輔助線顯示開關">
+        <button id="chipAux1" class="chip" type="button" aria-pressed="false">切線圓冪構造</button>
+        <button id="chipAux2" class="chip" type="button" aria-pressed="false">複數共軛陷阱</button>
+        <button id="chipHud" class="chip" type="button" aria-pressed="false">數值面板</button>
+      </div>
+
+      <div class="divider" aria-hidden="true"></div>
+
+      <div class="control-group">
+        <button id="btnFullscreen" class="btn" type="button">全螢幕</button>
+        <button id="btnRecord" class="btn btn-record" type="button">錄製影片 (WebM)</button>
+      </div>
+    </footer>
+  </div>
+
+  <script>
+    if (window.self !== window.top) document.body.classList.add('in-frame');
+
+    const canvas = document.getElementById('geoCanvas');
+    const ctx = canvas.getContext('2d');
+    const stageArea = document.getElementById('stageArea');
+    const stagePill = document.getElementById('stagePill');
+    const btnPlayPause = document.getElementById('btnPlayPause');
+    const btnReplay = document.getElementById('btnReplay');
+    const btnJumpOptimal = document.getElementById('btnJumpOptimal');
+    const btnMoreCtrl = document.getElementById('btnMoreCtrl');
+    const controlBar = document.getElementById('controlBar');
+    const chipAux1 = document.getElementById('chipAux1');
+    const chipAux2 = document.getElementById('chipAux2');
+    const chipHud = document.getElementById('chipHud');
+    const btnFullscreen = document.getElementById('btnFullscreen');
+    const btnRecord = document.getElementById('btnRecord');
+    const recBadge = document.getElementById('recBadge');
+    const toastEl = document.getElementById('toast');
+
+    const HIT_RADIUS_PX = 54;
+    const STROKE = { main: 3.0, active: 3.2, aux: 2.3, thin: 1.6 };
+    const R = 3.0;
+    const WORLD = { minX: -5.2, maxX: 8.2, minY: -4.6, maxY: 4.8 };
+    const view = { cssW: 1, cssH: 1, dpr: 1, scale: 1, ox: 0, oy: 0, fontScale: 1 };
+
+    function resizeCanvas() {
+      const rect = stageArea.getBoundingClientRect();
+      view.cssW = Math.max(320, Math.round(rect.width));
+      view.cssH = Math.max(240, Math.round(rect.height));
+      view.dpr = Math.min(window.devicePixelRatio || 1, 2.5);
+      canvas.width = Math.round(view.cssW * view.dpr);
+      canvas.height = Math.round(view.cssH * view.dpr);
+
+      const worldW = WORLD.maxX - WORLD.minX;
+      const worldH = WORLD.maxY - WORLD.minY;
+      view.scale = Math.min(view.cssW / worldW, view.cssH / worldH);
+      const midX = (WORLD.minX + WORLD.maxX) / 2;
+      const midY = (WORLD.minY + WORLD.maxY) / 2;
+      view.ox = view.cssW / 2 - midX * view.scale;
+      view.oy = view.cssH / 2 + midY * view.scale;
+      view.fontScale = Math.max(0.82, Math.min(1.22, Math.min(view.cssW, view.cssH) / 620));
+    }
+
+    function w2s(p) { return { x: view.ox + p.x * view.scale, y: view.oy - p.y * view.scale }; }
+    function s2w(x, y) { return { x: (x - view.ox) / view.scale, y: (view.oy - y) / view.scale }; }
+    function getLabelFont() { return `italic 700 ${Math.round(26 * view.fontScale)}px Georgia, "Times New Roman", serif`; }
+    function getCoordFont() { return `italic 700 ${Math.round(19 * view.fontScale)}px Georgia, "Times New Roman", serif`; }
+    function getNumFont() { return `700 ${Math.round(18 * view.fontScale)}px Georgia, "Times New Roman", serif`; }
+
+    function drawLabelWithHalo(text, x, y, opts = {}) {
+      const { font = getLabelFont(), color = '#0f172a', align = 'center', baseline = 'middle', halo = 5 } = opts;
+      ctx.save();
+      ctx.font = font; ctx.textAlign = align; ctx.textBaseline = baseline;
+      ctx.lineJoin = 'round'; ctx.lineWidth = halo; ctx.strokeStyle = 'rgba(255, 255, 255, 0.94)';
+      ctx.strokeText(text, x, y);
+      ctx.fillStyle = color; ctx.fillText(text, x, y);
+      ctx.restore();
+    }
+    function drawVertexLabel(text, x, y, color = '#0f172a', align = 'center') {
+      drawLabelWithHalo(text, x, y, { font: getLabelFont(), color, align, halo: 5 });
+    }
+    function drawCoordLabel(text, x, y, color = '#0f172a', align = 'center') {
+      drawLabelWithHalo(text, x, y, { font: getCoordFont(), color, align, halo: 5 });
+    }
+    function drawNumLabel(text, x, y, color = '#0f172a', align = 'center') {
+      drawLabelWithHalo(text, x, y, { font: getNumFont(), color, align, halo: 5 });
+    }
+    function drawRoundedRectPath(x, y, w, h, r) {
+      const rad = Math.min(r, w / 2, h / 2);
+      ctx.beginPath(); ctx.moveTo(x + rad, y);
+      ctx.arcTo(x + w, y, x + w, y + h, rad); ctx.arcTo(x + w, y + h, x, y + h, rad);
+      ctx.arcTo(x, y + h, x, y, rad); ctx.arcTo(x, y, x + w, y, rad); ctx.closePath();
+    }
+    function drawRightAngleMark(vertex, p1, p2, size = 13, color = '#334155', lineWidth = 1.8) {
+      const v = w2s(vertex), s1 = w2s(p1), s2 = w2s(p2);
+      const u1x = s1.x - v.x, u1y = s1.y - v.y, l1 = Math.hypot(u1x, u1y) || 1;
+      const u2x = s2.x - v.x, u2y = s2.y - v.y, l2 = Math.hypot(u2x, u2y) || 1;
+      const d1x = (u1x / l1) * size, d1y = (u1y / l1) * size;
+      const d2x = (u2x / l2) * size, d2y = (u2y / l2) * size;
+      ctx.save(); ctx.strokeStyle = color; ctx.lineWidth = lineWidth;
+      ctx.beginPath(); ctx.moveTo(v.x + d1x, v.y + d1y); ctx.lineTo(v.x + d1x + d2x, v.y + d1y + d2y); ctx.lineTo(v.x + d2x, v.y + d2y); ctx.stroke();
+      ctx.restore();
+    }
+    function drawDraggablePoint(worldPt, color = '#1d4ed8', pulsePhase = 0) {
+      const sp = w2s(worldPt);
+      const pulse = 0.5 + 0.5 * Math.sin(pulsePhase);
+      ctx.save();
+      ctx.beginPath(); ctx.arc(sp.x, sp.y, 13 + pulse * 4, 0, Math.PI * 2);
+      ctx.fillStyle = color === '#dc2626' ? 'rgba(220, 38, 38, 0.16)' : 'rgba(29, 78, 216, 0.16)';
+      ctx.fill();
+      ctx.beginPath(); ctx.arc(sp.x, sp.y, 8, 0, Math.PI * 2);
+      ctx.fillStyle = '#ffffff'; ctx.fill(); ctx.lineWidth = 3; ctx.strokeStyle = color; ctx.stroke();
+      ctx.beginPath(); ctx.arc(sp.x, sp.y, 3.5, 0, Math.PI * 2);
+      ctx.fillStyle = color; ctx.fill();
+      ctx.restore();
+    }
+
+    let toastTimer = null;
+    function showToast(msg, isError = false) {
+      toastEl.textContent = msg;
+      toastEl.className = 'toast show' + (isError ? ' error' : '');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => { toastEl.classList.remove('show'); }, 2600);
+    }
+
+    const state = {
+      px: 4.5, py: 2.4,
+      isPlaying: false,
+      speed: 1.0,
+      phase: 0, // 0..1 stage 1, 1..2 stage 2, 2..2.5 pause
+      auxAlpha: 0,
+      showAux1: false,
+      showAux2: false,
+      showHud: false,
+      dragging: false,
+      pulse: 0
+    };
+
+    function invertPt(x, y) {
+      const r2 = x * x + y * y;
+      const k = (R * R) / Math.max(r2, 1e-6);
+      return { x: x * k, y: y * k };
+    }
+
+    function syncChips() {
+      chipAux1.classList.toggle('active', state.showAux1);
+      chipAux1.setAttribute('aria-pressed', String(state.showAux1));
+      chipAux2.classList.toggle('active', state.showAux2);
+      chipAux2.setAttribute('aria-pressed', String(state.showAux2));
+      chipHud.classList.toggle('active', state.showHud);
+      chipHud.setAttribute('aria-pressed', String(state.showHud));
+    }
+
+    function updateStagePill() {
+      const r = Math.hypot(state.px, state.py);
+      if (Math.abs(r - R) < 0.04) {
+        stagePill.textContent = '不動點吸附：P 落在反演圓上，P 與 P\' 完全重合';
+        stagePill.className = 'stage-pill stage-optimal';
+      } else if (state.showAux2) {
+        stagePill.textContent = '共軛對照：z\' = R²/z̄ 與 P 同向，R²/z 會翻折至實軸下方';
+        stagePill.className = 'stage-pill stage-optimal';
+      } else if (state.showAux1 || state.showHud) {
+        stagePill.textContent = '階段二：切線圓冪證明 OP · OP\' = R²';
+        stagePill.className = 'stage-pill stage-2';
+      } else if (state.isPlaying) {
+        stagePill.textContent = '階段一：觀察 P 內外移動時 P\' 的對合縮放';
+        stagePill.className = 'stage-pill';
+      } else {
+        stagePill.textContent = '思考模式：按「播放」或拖曳動點 P 觀察反演對應';
+        stagePill.className = 'stage-pill';
+      }
+    }
+
+    function render() {
+      ctx.save();
+      ctx.scale(view.dpr, view.dpr);
+      ctx.clearRect(0, 0, view.cssW, view.cssH);
+
+      const O = { x: 0, y: 0 };
+      const sO = w2s(O);
+      const P = { x: state.px, y: state.py };
+      const Pp = invertPt(P.x, P.y);
+      const W = { x: Pp.x, y: -Pp.y }; // Trap point R^2 / z
+      const sP = w2s(P), sPp = w2s(Pp), sW = w2s(W);
+      const r = Math.hypot(P.x, P.y);
+      const rp = (R * R) / r;
+      const theta = Math.atan2(P.y, P.x);
+
+      // Subtle coordinate axes (Real & Imaginary)
+      ctx.save();
+      ctx.strokeStyle = '#cbd5e1';
+      ctx.lineWidth = 1.4;
+      ctx.beginPath();
+      ctx.moveTo(w2s({ x: WORLD.minX, y: 0 }).x, sO.y);
+      ctx.lineTo(w2s({ x: WORLD.maxX, y: 0 }).x, sO.y);
+      ctx.moveTo(sO.x, w2s({ x: 0, y: WORLD.minY }).y);
+      ctx.lineTo(sO.x, w2s({ x: 0, y: WORLD.maxY }).y);
+      ctx.stroke();
+      drawCoordLabel('Re (x)', w2s({ x: WORLD.maxX - 0.55, y: -0.35 }).x, w2s({ x: WORLD.maxX - 0.55, y: -0.35 }).y, '#64748b', 'right');
+      drawCoordLabel('Im (y)', w2s({ x: 0.25, y: WORLD.maxY - 0.35 }).x, w2s({ x: 0.25, y: WORLD.maxY - 0.35 }).y, '#64748b', 'left');
+      ctx.restore();
+
+      // Inversion circle (O, R)
+      ctx.save();
+      ctx.beginPath();
+      ctx.arc(sO.x, sO.y, R * view.scale, 0, Math.PI * 2);
+      ctx.fillStyle = 'rgba(239, 246, 255, 0.28)';
+      ctx.fill();
+      ctx.lineWidth = STROKE.main;
+      ctx.strokeStyle = '#0f172a';
+      ctx.stroke();
+      drawNumLabel('R = 3', sO.x - R * view.scale * 0.72, sO.y - R * view.scale * 0.72 - 14, '#0f172a');
+      ctx.restore();
+
+      // Ray OP (and beyond to max(P, P'))
+      const far = r >= rp ? P : Pp;
+      const sFar = w2s(far);
+      ctx.save();
+      ctx.strokeStyle = '#1d4ed8';
+      ctx.lineWidth = STROKE.active;
+      ctx.beginPath();
+      ctx.moveTo(sO.x, sO.y);
+      ctx.lineTo(sFar.x, sFar.y);
+      ctx.stroke();
+      ctx.restore();
+
+      // Aux 1: Tangent-chord construction (power of a point)
+      if (state.showAux1 && Math.abs(r - R) > 0.05) {
+        ctx.save();
+        const outer = r > R ? P : Pp;
+        const inner = r > R ? Pp : P;
+        const dOut = Math.hypot(outer.x, outer.y);
+        const alpha = Math.acos(Math.min(1, R / dOut));
+        const ang = Math.atan2(outer.y, outer.x);
+        const T1 = { x: R * Math.cos(ang + alpha), y: R * Math.sin(ang + alpha) };
+        const T2 = { x: R * Math.cos(ang - alpha), y: R * Math.sin(ang - alpha) };
+        const sT1 = w2s(T1), sT2 = w2s(T2), sOut = w2s(outer);
+
+        // Tangents outer -> T1, outer -> T2
+        ctx.setLineDash([7, 5]);
+        ctx.strokeStyle = '#0f766e';
+        ctx.lineWidth = STROKE.aux;
+        ctx.beginPath();
+        ctx.moveTo(sOut.x, sOut.y); ctx.lineTo(sT1.x, sT1.y);
+        ctx.moveTo(sOut.x, sOut.y); ctx.lineTo(sT2.x, sT2.y);
+        ctx.stroke();
+
+        // Radius OT1 and chord T1T2
+        ctx.setLineDash([]);
+        ctx.strokeStyle = '#0f766e';
+        ctx.lineWidth = 2.4;
+        ctx.beginPath();
+        ctx.moveTo(sO.x, sO.y); ctx.lineTo(sT1.x, sT1.y);
+        ctx.moveTo(sT1.x, sT1.y); ctx.lineTo(sT2.x, sT2.y);
+        ctx.stroke();
+
+        drawRightAngleMark(T1, O, outer, 12, '#0f766e', 1.8);
+        drawRightAngleMark(inner, O, T1, 12, '#0f766e', 1.8);
+
+        // Dots for T1, T2
+        [sT1, sT2].forEach(sp => {
+          ctx.beginPath(); ctx.arc(sp.x, sp.y, 5, 0, Math.PI * 2);
+          ctx.fillStyle = '#0f766e'; ctx.fill();
+        });
+        drawVertexLabel('T₁', sT1.x + (T1.x >= 0 ? 18 : -18), sT1.y - 16, '#0f766e');
+        drawVertexLabel('T₂', sT2.x + (T2.x >= 0 ? 18 : -18), sT2.y + 18, '#0f766e');
+        ctx.restore();
+      }
+
+      // Aux 2: Complex conjugate trap W = R^2 / z
+      if (state.showAux2) {
+        ctx.save();
+        // Dashed vertical reflection segment between P' and W
+        ctx.setLineDash([6, 5]);
+        ctx.strokeStyle = '#dc2626';
+        ctx.lineWidth = STROKE.aux;
+        ctx.beginPath();
+        ctx.moveTo(sPp.x, sPp.y); ctx.lineTo(sW.x, sW.y);
+        ctx.moveTo(sO.x, sO.y); ctx.lineTo(sW.x, sW.y);
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        // Angle arcs +theta and -theta
+        const arcR = Math.min(46, Math.hypot(sPp.x - sO.x, sPp.y - sO.y) * 0.65);
+        if (arcR > 16 && Math.abs(P.y) > 0.15) {
+          ctx.strokeStyle = '#1d4ed8'; ctx.lineWidth = 2.0;
+          ctx.beginPath();
+          ctx.arc(sO.x, sO.y, arcR, 0, -theta, theta > 0);
+          ctx.stroke();
+          ctx.strokeStyle = '#dc2626'; ctx.lineWidth = 2.0;
+          ctx.beginPath();
+          ctx.arc(sO.x, sO.y, arcR + 6, 0, theta, theta < 0);
+          ctx.stroke();
+        }
+
+        // Trap point W
+        ctx.beginPath(); ctx.arc(sW.x, sW.y, 7, 0, Math.PI * 2);
+        ctx.fillStyle = '#dc2626'; ctx.fill();
+        ctx.lineWidth = 2.5; ctx.strokeStyle = '#ffffff'; ctx.stroke();
+
+        const wOffY = W.y <= 0 ? 24 : -24;
+        drawCoordLabel('陷阱 R²/z (幅角 -θ)', sW.x + 12, sW.y + wOffY, '#dc2626', 'left');
+        ctx.restore();
+      }
+
+      // Origin O
+      ctx.beginPath(); ctx.arc(sO.x, sO.y, 5.5, 0, Math.PI * 2);
+      ctx.fillStyle = '#0f172a'; ctx.fill();
+      drawVertexLabel('O', sO.x - 18, sO.y + 20, '#0f172a');
+
+      // Inverse point P'
+      ctx.beginPath(); ctx.arc(sPp.x, sPp.y, 7.5, 0, Math.PI * 2);
+      ctx.fillStyle = '#0f766e'; ctx.fill();
+      ctx.lineWidth = 2.5; ctx.strokeStyle = '#ffffff'; ctx.stroke();
+
+      // Draggable point P
+      drawDraggablePoint(P, '#1d4ed8', state.pulse);
+
+      // Labels for P and P' (prevent overlap when close)
+      const distScreen = Math.hypot(sP.x - sPp.x, sP.y - sPp.y);
+      const pOffY = P.y >= 0 ? -24 : 24;
+      if (distScreen < 22) {
+        drawCoordLabel(`P = P' (${P.x.toFixed(2)}, ${P.y.toFixed(2)})`, sP.x + 16, sP.y + pOffY, '#dc2626', 'left');
+      } else {
+        drawVertexLabel('P', sP.x + 18, sP.y + pOffY, '#1d4ed8');
+        drawVertexLabel("P'", sPp.x - 18, sPp.y + (Pp.y >= 0 ? -22 : 24), '#0f766e');
+      }
+
+      // Floating top-right HUD (only when showHud is true)
+      if (state.showHud) {
+        drawHud(P, Pp, W, r, rp);
+      }
+
+      ctx.restore();
+    }
+
+    function fmtComplex(x, y) {
+      const sx = x.toFixed(2);
+      const sy = Math.abs(y).toFixed(2);
+      return `${sx} ${y >= 0 ? '+' : '−'} ${sy}i`;
+    }
+
+    function drawHud(P, Pp, W, r, rp) {
+      const pad = 14;
+      const boxW = Math.min(300, view.cssW - 28);
+      const rows = [
+        { k: '反演半徑 R', v: `${R.toFixed(2)}  (R² = ${(R * R).toFixed(2)})`, c: '#0f172a' },
+        { k: 'OP 與 OP\'', v: `${r.toFixed(2)} × ${rp.toFixed(2)} = ${(r * rp).toFixed(2)}`, c: '#1d4ed8' },
+        { k: '原點 z', v: fmtComplex(P.x, P.y), c: '#1d4ed8' },
+        { k: '反演點 z\' = R²/z̄', v: fmtComplex(Pp.x, Pp.y), c: '#0f766e' }
+      ];
+      if (state.showAux2) {
+        rows.push({ k: '陷阱點 R²/z', v: fmtComplex(W.x, W.y), c: '#dc2626' });
+      }
+      const lineH = 26;
+      const boxH = 38 + rows.length * lineH + 10;
+      const x = view.cssW - boxW - 14;
+      const y = 14;
+
+      ctx.save();
+      drawRoundedRectPath(x, y, boxW, boxH, 12);
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.94)';
+      ctx.fill();
+      ctx.lineWidth = 1.5;
+      ctx.strokeStyle = '#cbd5e1';
+      ctx.stroke();
+
+      ctx.font = '700 14px "Noto Sans TC", sans-serif';
+      ctx.fillStyle = '#0f172a';
+      ctx.textAlign = 'left';
+      ctx.textBaseline = 'middle';
+      ctx.fillText('即時反演數值監測', x + pad, y + 20);
+
+      rows.forEach((row, idx) => {
+        const ry = y + 46 + idx * lineH;
+        ctx.font = '600 13px "Noto Sans TC", sans-serif';
+        ctx.fillStyle = '#475569';
+        ctx.textAlign = 'left';
+        ctx.fillText(row.k, x + pad, ry);
+        ctx.font = '700 13.5px Georgia, "Times New Roman", serif';
+        ctx.fillStyle = row.c;
+        ctx.textAlign = 'right';
+        ctx.fillText(row.v, x + boxW - pad, ry);
+      });
+      ctx.restore();
+    }
+
+    function setPClamped(wx, wy) {
+      let r = Math.hypot(wx, wy);
+      if (r < 0.95) {
+        const ang = r < 1e-4 ? 0.5 : Math.atan2(wy, wx);
+        wx = 0.95 * Math.cos(ang); wy = 0.95 * Math.sin(ang);
+        r = 0.95;
+      } else if (r > 7.4) {
+        const ang = Math.atan2(wy, wx);
+        wx = 7.4 * Math.cos(ang); wy = 7.4 * Math.sin(ang);
+        r = 7.4;
+      }
+      if (Math.abs(r - R) < 0.16) {
+        const ang = Math.atan2(wy, wx);
+        wx = R * Math.cos(ang); wy = R * Math.sin(ang);
+      }
+      state.px = wx;
+      state.py = wy;
+    }
+
+    // Pointer Events
+    canvas.addEventListener('pointerdown', e => {
+      const rect = canvas.getBoundingClientRect();
+      const sx = e.clientX - rect.left, sy = e.clientY - rect.top;
+      const sP = w2s({ x: state.px, y: state.py });
+      if (Math.hypot(sx - sP.x, sy - sP.y) <= HIT_RADIUS_PX) {
+        state.dragging = true;
+        state.isPlaying = false;
+        btnPlayPause.textContent = '播放';
+        canvas.classList.add('dragging');
+        canvas.setPointerCapture(e.pointerId);
+      }
+    });
+    canvas.addEventListener('pointermove', e => {
+      if (!state.dragging) return;
+      const rect = canvas.getBoundingClientRect();
+      const w = s2w(e.clientX - rect.left, e.clientY - rect.top);
+      setPClamped(w.x, w.y);
+      updateStagePill();
+    });
+    const endDrag = () => {
+      if (!state.dragging) return;
+      state.dragging = false;
+      canvas.classList.remove('dragging');
+    };
+    canvas.addEventListener('pointerup', endDrag);
+    canvas.addEventListener('pointercancel', endDrag);
+
+    // Controls
+    btnPlayPause.addEventListener('click', () => {
+      state.isPlaying = !state.isPlaying;
+      btnPlayPause.textContent = state.isPlaying ? '暫停' : '播放';
+      updateStagePill();
+    });
+
+    btnReplay.addEventListener('click', () => {
+      state.isPlaying = false;
+      state.phase = 0;
+      state.px = 4.5; state.py = 2.4;
+      state.showAux1 = false; state.showAux2 = false; state.showHud = false;
+      btnPlayPause.textContent = '播放';
+      syncChips();
+      updateStagePill();
+    });
+
+    btnJumpOptimal.addEventListener('click', () => {
+      state.isPlaying = false;
+      btnPlayPause.textContent = '播放';
+      state.px = 4.4; state.py = 2.8;
+      state.showAux1 = true; state.showAux2 = true; state.showHud = true;
+      syncChips();
+      updateStagePill();
+    });
+
+    chipAux1.addEventListener('click', () => { state.showAux1 = !state.showAux1; syncChips(); updateStagePill(); });
+    chipAux2.addEventListener('click', () => { state.showAux2 = !state.showAux2; syncChips(); updateStagePill(); });
+    chipHud.addEventListener('click', () => { state.showHud = !state.showHud; syncChips(); updateStagePill(); });
+
+    document.querySelectorAll('.seg-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.seg-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        state.speed = parseFloat(btn.dataset.speed) || 1.0;
+      });
+    });
+
+    btnMoreCtrl.addEventListener('click', () => {
+      const open = controlBar.classList.toggle('mobile-expanded');
+      btnMoreCtrl.classList.toggle('open', open);
+      btnMoreCtrl.setAttribute('aria-expanded', String(open));
+    });
+
+    btnFullscreen.addEventListener('click', () => {
+      const el = document.getElementById('appShell');
+      if (!document.fullscreenElement) {
+        if (el.requestFullscreen) {
+          el.requestFullscreen().catch(() => showToast('目前環境不支援全螢幕模式', true));
+        } else {
+          showToast('目前瀏覽器不支援全螢幕模式', true);
+        }
+      } else {
+        document.exitFullscreen().catch(() => {});
+      }
+    });
+
+    // WebM Recording
+    let mediaRecorder = null;
+    let recChunks = [];
+    btnRecord.addEventListener('click', () => {
+      if (mediaRecorder && mediaRecorder.state === 'recording') {
+        mediaRecorder.stop();
+        return;
+      }
+      if (!canvas.captureStream || typeof MediaRecorder === 'undefined') {
+        showToast('目前瀏覽器不支援 WebM 畫布錄影', true);
+        return;
+      }
+      try {
+        const stream = canvas.captureStream(30);
+        const mime = MediaRecorder.isTypeSupported('video/webm;codecs=vp9') ? 'video/webm;codecs=vp9' : 'video/webm';
+        mediaRecorder = new MediaRecorder(stream, { mimeType: mime });
+        recChunks = [];
+        mediaRecorder.ondataavailable = e => { if (e.data.size > 0) recChunks.push(e.data); };
+        mediaRecorder.onstop = () => {
+          recBadge.classList.remove('active');
+          btnRecord.classList.remove('recording');
+          btnRecord.textContent = '錄製影片 (WebM)';
+          const blob = new Blob(recChunks, { type: 'video/webm' });
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          a.href = url; a.download = '反演1-1_定義與複數共軛.webm'; a.click();
+          setTimeout(() => URL.revokeObjectURL(url), 4000);
+          showToast('影片錄製完成，已開始下載');
+        };
+        mediaRecorder.start();
+        recBadge.classList.add('active');
+        btnRecord.classList.add('recording');
+        btnRecord.textContent = '停止錄製';
+        state.phase = 0; state.isPlaying = true; btnPlayPause.textContent = '暫停';
+      } catch (err) {
+        showToast('無法啟動錄影功能', true);
+      }
+    });
+
+    // Main loop
+    let lastTs = performance.now();
+    function tick(ts) {
+      const dt = Math.min(0.05, (ts - lastTs) / 1000);
+      lastTs = ts;
+      state.pulse += dt * 3.0;
+
+      if (state.isPlaying && !state.dragging) {
+        state.phase += dt * 0.22 * state.speed;
+        if (state.phase < 1.0) {
+          // Stage 1: sweep P from outside to inside and back
+          const u = state.phase;
+          const r = 5.4 - 3.6 * Math.sin(u * Math.PI);
+          const ang = 0.45 + 0.55 * Math.sin(u * Math.PI * 2);
+          state.px = r * Math.cos(ang);
+          state.py = r * Math.sin(ang);
+        } else if (state.phase < 2.0) {
+          // Stage 2: reveal tangent + conjugate comparison
+          if (!state.showAux1) { state.showAux1 = true; state.showHud = true; syncChips(); }
+          const u = state.phase - 1.0;
+          if (u > 0.45 && !state.showAux2) { state.showAux2 = true; syncChips(); }
+          const r = 4.6 + 0.8 * Math.sin(u * Math.PI);
+          const ang = 0.58 + 0.32 * Math.sin(u * Math.PI);
+          state.px = r * Math.cos(ang);
+          state.py = r * Math.sin(ang);
+        } else if (state.phase >= 2.55) {
+          state.phase = 0;
+          if (mediaRecorder && mediaRecorder.state === 'recording') {
+            mediaRecorder.stop();
+            state.isPlaying = false;
+            btnPlayPause.textContent = '播放';
+          }
+        }
+        updateStagePill();
+      }
+
+      render();
+      requestAnimationFrame(tick);
+    }
+
+    window.addEventListener('resize', resizeCanvas);
+    resizeCanvas();
+    syncChips();
+    updateStagePill();
+    requestAnimationFrame(tick);
+  </script>
+</body>
+</html>

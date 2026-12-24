@@ -1,0 +1,952 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<title>幾何動態教學 — 課堂左側選單播放器</title>
+<style>
+  :root {
+    --bg: #f8fafc;
+    --panel: #ffffff;
+    --ink: #0f172a;
+    --muted: #475569;
+    --border: #cbd5e1;
+    --primary: #1d4ed8;
+    --primary-hover: #1e40af;
+    --primary-soft: #eff6ff;
+    --sidebar-w: 300px;
+  }
+
+  * {
+    box-sizing: border-box;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  html, body {
+    margin: 0;
+    padding: 0;
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: "Noto Sans TC", "Microsoft JhengHei", -apple-system, BlinkMacSystemFont, sans-serif;
+  }
+
+  /* Full-screen iframe stage */
+  .stage-wrap {
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    background: #ffffff;
+    transition: padding-left 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  body.pinned.sidebar-open .stage-wrap {
+    padding-left: var(--sidebar-w);
+  }
+
+  #animFrame {
+    width: 100%;
+    height: 100%;
+    border: none;
+    display: block;
+    background: #ffffff;
+  }
+
+  /* Subtle backdrop when sidebar is open in overlay mode */
+  .backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgba(15, 23, 42, 0.24);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.22s ease;
+    z-index: 40;
+  }
+
+  body.sidebar-open:not(.pinned) .backdrop {
+    opacity: 1;
+    pointer-events: auto;
+  }
+
+  /* Floating left-edge handle (avoids top-left back link and bottom control bar) */
+  .edge-handle {
+    position: fixed;
+    left: 0;
+    top: 44%;
+    transform: translateY(-50%);
+    z-index: 35;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    min-width: 38px;
+    min-height: 76px;
+    padding: 10px 7px;
+    background: rgba(15, 23, 42, 0.88);
+    color: #ffffff;
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    border-left: none;
+    border-radius: 0 12px 12px 0;
+    box-shadow: 0 4px 14px rgba(15, 23, 42, 0.22);
+    cursor: pointer;
+    font-size: 14px;
+    font-weight: 700;
+    letter-spacing: 2px;
+    writing-mode: vertical-rl;
+    transition: background 0.18s ease, transform 0.18s ease, opacity 0.2s ease;
+    touch-action: manipulation;
+  }
+
+  .edge-handle:hover {
+    background: var(--primary);
+  }
+
+  body.sidebar-open .edge-handle {
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  /* Collapsible Left Sidebar */
+  .sidebar {
+    position: fixed;
+    top: 0;
+    left: 0;
+    bottom: 0;
+    width: var(--sidebar-w);
+    max-width: 86vw;
+    background: var(--panel);
+    border-right: 1px solid var(--border);
+    box-shadow: 4px 0 24px rgba(15, 23, 42, 0.14);
+    display: flex;
+    flex-direction: column;
+    transform: translateX(-100%);
+    transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+    z-index: 50;
+  }
+
+  body.sidebar-open .sidebar {
+    transform: translateX(0);
+  }
+
+  .sb-header {
+    padding: 12px 12px 10px;
+    border-bottom: 1px solid #e2e8f0;
+    background: #f8fafc;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .sb-title-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+  }
+
+  .sb-title {
+    font-size: 16px;
+    font-weight: 800;
+    color: var(--ink);
+    margin: 0;
+  }
+
+  .sb-top-actions {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .sb-btn-sm {
+    min-height: 36px;
+    padding: 0 10px;
+    border-radius: 8px;
+    border: 1px solid var(--border);
+    background: #ffffff;
+    color: var(--ink);
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    text-decoration: none;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    transition: all 0.15s ease;
+  }
+
+  .sb-btn-sm:hover {
+    border-color: var(--primary);
+    color: var(--primary);
+  }
+
+  .sb-btn-sm.active {
+    background: var(--primary-soft);
+    border-color: var(--primary);
+    color: var(--primary);
+  }
+
+  .sb-filters {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 6px;
+    padding: 0 14px 10px;
+  }
+
+  .filter-btn {
+    min-height: 36px;
+    border-radius: 8px;
+    border: 1px solid var(--border);
+    background: #ffffff;
+    color: var(--muted);
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.15s ease;
+  }
+
+  .filter-btn.active {
+    background: var(--ink);
+    border-color: var(--ink);
+    color: #ffffff;
+  }
+
+  .sb-search {
+    width: 100%;
+    min-height: 36px;
+    padding: 6px 10px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    font-size: 14px;
+    color: var(--ink);
+    background: #ffffff;
+    outline: none;
+  }
+
+  .sb-search:focus {
+    border-color: var(--primary);
+    box-shadow: 0 0 0 2px rgba(29, 78, 216, 0.14);
+  }
+
+  /* Scrollable problem list */
+  .sb-list {
+    flex: 1;
+    overflow-y: auto;
+    padding: 8px 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .prob-item {
+    width: 100%;
+    text-align: left;
+    padding: 10px 11px;
+    border-radius: 10px;
+    border: 1px solid #e2e8f0;
+    background: #ffffff;
+    color: var(--ink);
+    cursor: pointer;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    transition: all 0.15s ease;
+    touch-action: manipulation;
+  }
+
+  .prob-item:hover {
+    border-color: #93c5fd;
+    background: #f8fafc;
+  }
+
+  .prob-item.active {
+    background: var(--primary);
+    border-color: var(--primary);
+    color: #ffffff;
+    box-shadow: 0 2px 10px rgba(29, 78, 216, 0.28);
+  }
+
+  .prob-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+  }
+
+  .prob-badge {
+    display: inline-block;
+    padding: 2px 8px;
+    border-radius: 6px;
+    background: var(--ink);
+    color: #ffffff;
+    font-size: 13px;
+    font-weight: 700;
+  }
+
+  .prob-item.active .prob-badge {
+    background: rgba(255, 255, 255, 0.2);
+    color: #ffffff;
+  }
+
+  .prob-group {
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--muted);
+  }
+
+  .prob-item.active .prob-group {
+    color: rgba(255, 255, 255, 0.85);
+  }
+
+  .prob-summary {
+    font-size: 12.5px;
+    line-height: 1.38;
+    color: var(--muted);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .prob-item.active .prob-summary {
+    color: rgba(255, 255, 255, 0.92);
+  }
+
+  /* Footer prev / next navigation */
+  .sb-footer {
+    padding: 10px;
+    border-top: 1px solid #e2e8f0;
+    background: #f8fafc;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .nav-row {
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .nav-btn {
+    min-height: 44px;
+    border-radius: 10px;
+    border: 1px solid var(--border);
+    background: #ffffff;
+    color: var(--ink);
+    font-size: 15px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.15s ease;
+  }
+
+  .nav-btn:hover:not(:disabled) {
+    background: var(--primary);
+    border-color: var(--primary);
+    color: #ffffff;
+  }
+
+  .nav-btn:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+  }
+
+  .nav-counter {
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--muted);
+    min-width: 52px;
+    text-align: center;
+  }
+
+  .sb-empty {
+    text-align: center;
+    padding: 28px 12px;
+    color: var(--muted);
+    font-size: 14px;
+  }
+
+  @media (max-width: 900px) {
+    #pinBtn {
+      display: none;
+    }
+  }
+</style>
+</head>
+<body>
+
+<div class="stage-wrap">
+  <iframe id="animFrame" title="幾何動態教學畫布" allowfullscreen></iframe>
+</div>
+
+<div class="backdrop" id="backdrop"></div>
+
+<button type="button" class="edge-handle" id="openBtn" aria-label="展開題目選單">題目選單</button>
+
+<aside class="sidebar" id="sidebar" aria-label="幾何例題切換選單">
+  <div class="sb-header">
+    <div class="sb-title-row">
+      <h1 class="sb-title">幾何動畫切換</h1>
+      <div class="sb-top-actions">
+        <a class="sb-btn-sm" href="index.html">目錄</a>
+        <button type="button" class="sb-btn-sm" id="pinBtn" title="切換固定側邊欄或選題後自動收合">固定</button>
+        <button type="button" class="sb-btn-sm" id="closeBtn">收合</button>
+      </div>
+    </div>
+    <div class="sb-filters" role="group" aria-label="章節篩選">
+      <button type="button" class="filter-btn active" data-group="all">全部 (<span id="cntAll">0</span>)</button>
+      <button type="button" class="filter-btn" data-group="g1">幾何 1 (<span id="cntG1">0</span>)</button>
+      <button type="button" class="filter-btn" data-group="g2">幾何 2 (<span id="cntG2">0</span>)</button>
+      <button type="button" class="filter-btn" data-group="inv">反演變換 (<span id="cntInv">0</span>)</button>
+    </div>
+    <input type="search" id="searchInput" class="sb-search" placeholder="搜尋題號或關鍵字（如 1.18、圓）" autocomplete="off" />
+  </div>
+
+  <div class="sb-list" id="probList"></div>
+
+  <div class="sb-footer">
+    <div class="nav-row">
+      <button type="button" class="nav-btn" id="prevBtn">上一題</button>
+      <div class="nav-counter" id="navCounter">1 / 28</div>
+      <button type="button" class="nav-btn" id="nextBtn">下一題</button>
+    </div>
+  </div>
+</aside>
+
+<script>
+// =========================================================================
+// 題目清單設定表：以後新增獨立動畫檔時，只需在下方陣列多加一行即可自動上架
+// 格式：{ file: "檔名.html", group: "g1"、"g2" 或 "inv", badge: "例題 X.Y", fullBadge: "幾何1 例題 X.Y", summary: "簡短題目說明" }
+// =========================================================================
+const PROBLEMS = [
+  {
+    "file": "g1_1-8.html",
+    "group": "g1",
+    "badge": "例題 1.8",
+    "fullBadge": "幾何1 例題 1.8",
+    "summary": "在正方形 ABCD 中，點 E 、 F 將對角線 AC 三等分，且 …"
+  },
+  {
+    "file": "g1_1-9.html",
+    "group": "g1",
+    "badge": "例題 1.9",
+    "fullBadge": "幾何1 例題 1.9",
+    "summary": "銳角 △ ABC 中， BC = 4，∠ ABC = 60°， BD…"
+  },
+  {
+    "file": "g1_1-10.html",
+    "group": "g1",
+    "badge": "例題 1.10",
+    "fullBadge": "幾何1 例題 1.10",
+    "summary": "菱形 ABCD 中，對角線 AC 、 BD 交於 O ，∠ BAD …"
+  },
+  {
+    "file": "g1_1-11.html",
+    "group": "g1",
+    "badge": "例題 1.11",
+    "fullBadge": "幾何1 例題 1.11",
+    "summary": "扇形 BOC 中，∠ BOC = 60°， OD 平分 ∠ BOC …"
+  },
+  {
+    "file": "g1_1-12.html",
+    "group": "g1",
+    "badge": "例題 1.12",
+    "fullBadge": "幾何1 例題 1.12",
+    "summary": "撞球檯下緣 OD 與 x 軸重合，上緣為 y = 6，母球 A (4…"
+  },
+  {
+    "file": "g1_1-13.html",
+    "group": "g1",
+    "badge": "例題 1.13",
+    "fullBadge": "幾何1 例題 1.13",
+    "summary": "已知 ∠ AOB = 60° 在平面直角坐標系中，內部有一點 P (…"
+  },
+  {
+    "file": "g1_1-13s1.html",
+    "group": "g1",
+    "badge": "例題 1.13 補充素養題",
+    "fullBadge": "幾何1 例題 1.13 補充素養題",
+    "summary": "生態公園兩步道夾角 ∠ AOB = 60°，無人機起飛站 P 與充電…"
+  },
+  {
+    "file": "g1_1-14.html",
+    "group": "g1",
+    "badge": "例題 1.14",
+    "fullBadge": "幾何1 例題 1.14",
+    "summary": "在邊長為 1 的菱形 ABCD 中，∠ ABC = 60°，將 △ …"
+  },
+  {
+    "file": "g1_1-15.html",
+    "group": "g1",
+    "badge": "例題 1.15",
+    "fullBadge": "幾何1 例題 1.15",
+    "summary": "正方形 ABCD 中， AB = 8， AC 與 BD 交於點 O …"
+  },
+  {
+    "file": "g1_1-16.html",
+    "group": "g1",
+    "badge": "例題 1.16（多選四模式）",
+    "fullBadge": "幾何1 例題 1.16（多選四模式）",
+    "summary": "E 是 AB 上一點，同側正 △ ADE 與正 △ BCE ， P …"
+  },
+  {
+    "file": "g1_1-17.html",
+    "group": "g1",
+    "badge": "例題 1.17",
+    "fullBadge": "幾何1 例題 1.17",
+    "summary": "圓 C 的圓心在 (4, 3)，半徑為 1，直線 L ： y = √…"
+  },
+  {
+    "file": "g1_1-17s1.html",
+    "group": "g1",
+    "badge": "例題 1.17 補充",
+    "fullBadge": "幾何1 例題 1.17 補充",
+    "summary": "已知圓 C ₁ 的圓心為 O ₁(10, 0)、半徑為 1，圓 C …"
+  },
+  {
+    "file": "g1_1-18.html",
+    "group": "g1",
+    "badge": "例題 1.18",
+    "fullBadge": "幾何1 例題 1.18",
+    "summary": "在 △ ABD 中，∠ ABD = 90°， C 在 BD 上，使得…"
+  },
+  {
+    "file": "g1_1-19.html",
+    "group": "g1",
+    "badge": "例題 1.19",
+    "fullBadge": "幾何1 例題 1.19",
+    "summary": "長方形 ABCD 中， AB = 8， BC = 4， E 在 AB…"
+  },
+  {
+    "file": "g1_1-20.html",
+    "group": "g1",
+    "badge": "例題 1.20",
+    "fullBadge": "幾何1 例題 1.20",
+    "summary": "邊長為 8 的正方形 ABCD 中，以 A 為圓心、 AB 為半徑作…"
+  },
+  {
+    "file": "g1_1-21.html",
+    "group": "g1",
+    "badge": "例題 1.21",
+    "fullBadge": "幾何1 例題 1.21",
+    "summary": "直角 △ ABC 中，∠ BAC = 90°， O (0, 0)， …"
+  },
+  {
+    "file": "g1_1-22.html",
+    "group": "g1",
+    "badge": "例題 1.22",
+    "fullBadge": "幾何1 例題 1.22",
+    "summary": "坐標平面中， O 為原點，邊長為 2 的菱形 ABCD 中， A 在…"
+  },
+  {
+    "file": "g1_1-23.html",
+    "group": "g1",
+    "badge": "例題 1.23",
+    "fullBadge": "幾何1 例題 1.23",
+    "summary": "坐標平面中， O 為原點，△ ABC 中， A 在 x 軸正向上， …"
+  },
+  {
+    "file": "g1_1-23s.html",
+    "group": "g1",
+    "badge": "例題 1.23 補充",
+    "fullBadge": "幾何1 例題 1.23 補充",
+    "summary": "直線 OM ⊥ 直線 ON ，直徑為 12 公分的半圓鐵片圓心為 S…"
+  },
+  {
+    "file": "g1_1-24.html",
+    "group": "g1",
+    "badge": "例題 1.24",
+    "fullBadge": "幾何1 例題 1.24",
+    "summary": "△ ABC 、△ DEF 均為等腰直角三角形，且 ∠ ABC = ∠…"
+  },
+  {
+    "file": "g1_1-25.html",
+    "group": "g1",
+    "badge": "例題 1.25",
+    "fullBadge": "幾何1 例題 1.25",
+    "summary": "E 、 A 、 B 三點共線，且 AE = 3， AB = 4，等腰…"
+  },
+  {
+    "file": "g1_1-26.html",
+    "group": "g1",
+    "badge": "例題 1.26",
+    "fullBadge": "幾何1 例題 1.26",
+    "summary": "等腰 △ ABC 中， AB = AC ，且 D 、 E 分別在 A…"
+  },
+  {
+    "file": "g1_1-26s1.html",
+    "group": "g1",
+    "badge": "例題 1.26 補充 1",
+    "fullBadge": "幾何1 例題 1.26 補充 1",
+    "summary": "P 為 ∠ MAN 內部一定點，過 P 點作一直線交射線 AM 、 …"
+  },
+  {
+    "file": "g1_1-26s2.html",
+    "group": "g1",
+    "badge": "例題 1.26 補充 2",
+    "fullBadge": "幾何1 例題 1.26 補充 2",
+    "summary": "∠ MAN = 90°， P 為其內部一點，且 P 到射線 AM 、…"
+  },
+  {
+    "file": "g2_1-3.html",
+    "group": "g2",
+    "badge": "例題 1.3",
+    "fullBadge": "幾何2 例題 1.3",
+    "summary": "如圖， ABCD 和 CEFG 均為正方形， B 、 C 、 E 三…"
+  },
+  {
+    "file": "g2_1-3s1.html",
+    "group": "g2",
+    "badge": "例題 1.3 補充 1",
+    "fullBadge": "幾何2 例題 1.3 補充 1",
+    "summary": "如圖， ABCD 、 CEFG 皆為正方形，邊長分別為 a 、 b …"
+  },
+  {
+    "file": "g2_1-3s2.html",
+    "group": "g2",
+    "badge": "例題 1.3 補充 2",
+    "fullBadge": "幾何2 例題 1.3 補充 2",
+    "summary": "如圖， ABCD 、 CEFG 、 EHIJ 皆為正方形，且 B 、…"
+  },
+  {
+    "file": "g2_1-3s3.html",
+    "group": "g2",
+    "badge": "例題 1.3 補充 3",
+    "fullBadge": "幾何2 例題 1.3 補充 3",
+    "summary": "如圖， ABCD 、 CEFG 、 EHIJ 皆為正方形，且 B 、…"
+  },
+  {
+    "file": "inv_01_def_complex.html",
+    "group": "inv",
+    "badge": "反演 1.1",
+    "fullBadge": "反演變換 1.1 定義與複數陷阱",
+    "summary": "OP·OP' = R² 切線弦作圖與複數公式 z' = R²/z̄（對照共軛陷阱 R²/z）"
+  },
+  {
+    "file": "inv_07_line_to_circle_ex15.html",
+    "group": "inv",
+    "badge": "反演 1.5",
+    "fullBadge": "反演變換 1.5 直線反演成圓與區域 A",
+    "summary": "拖曳直線 u = 1 上點 W，由 SAS 相似見證反演像 Z 落於直徑圓 x² + y² = 40x 與半平面翻轉"
+  },
+  {
+    "file": "inv_02_generalized_circles.html",
+    "group": "inv",
+    "badge": "反演 2.1",
+    "fullBadge": "反演變換 2.1 廣義圓四大定理",
+    "summary": "拖曳圓穿過反演中心 O 瞬間變直線，並驗證圓心反演不等於反演圓的圓心"
+  },
+  {
+    "file": "inv_08_ptolemy.html",
+    "group": "inv",
+    "badge": "反演 2.2",
+    "fullBadge": "反演變換 2.2 托勒密不等式與定理",
+    "summary": "以 D 為反演中心把四點拉直成三角形不等式，動態切換依序共圓與依序共線等號條件"
+  },
+  {
+    "file": "inv_14_ex24_arc_midpoints.html",
+    "group": "inv",
+    "badge": "反演 2.4",
+    "fullBadge": "反演變換 2.4 三外接圓弧中點共圓",
+    "summary": "以公共點 P 反演將三外接圓變三直線，弧中點轉為角平分線交點由 Menelaus 證共線"
+  },
+  {
+    "file": "inv_15_ex25_orthocenter_collinear.html",
+    "group": "inv",
+    "badge": "反演 2.5",
+    "fullBadge": "反演變換 2.5 垂心反演三點共線",
+    "summary": "以垂心 H 作垂心反演，將三邊化為直徑圓，四像點共直徑圓 (HP') 還原證 D, E, F 共線"
+  },
+  {
+    "file": "inv_09_conformal_orthogonal.html",
+    "group": "inv",
+    "badge": "反演 3.0",
+    "fullBadge": "反演變換 3.0 保角反定向性與正交圓",
+    "summary": "拖曳交點驗證反演夾角大小守恆、旋轉方向相反，並切換正交圓反演回自身模式"
+  },
+  {
+    "file": "inv_04_pappus_chain.html",
+    "group": "inv",
+    "badge": "反演 3.1",
+    "fullBadge": "反演變換 3.1 帕普斯鞋匠刀圓鏈",
+    "summary": "以切點 A 反演將拱形轉為兩平行線間等圓，一眼看懂 hₙ = 2nrₙ"
+  },
+  {
+    "file": "inv_10_coaxial_concentric.html",
+    "group": "inv",
+    "badge": "反演 3.2",
+    "fullBadge": "反演變換 3.2 兩內含圓化為同心圓",
+    "summary": "左右拖曳內圓圓心，動態作根軸與極限點 L₁, L₂，以 L₁ 反演將兩圓同時映成同心圓"
+  },
+  {
+    "file": "inv_11_mannheim.html",
+    "group": "inv",
+    "badge": "反演 3.3",
+    "fullBadge": "反演變換 3.3 曼海姆定理（A-偽內切圓）",
+    "summary": "以 √(bc) 反演將 A-偽內切圓精確映成 A-旁切圓，並即時驗算內心 I 為弦 DE 中點"
+  },
+  {
+    "file": "inv_12_archimedes_semicircle.html",
+    "group": "inv",
+    "badge": "反演 3.4–3.5",
+    "fullBadge": "反演變換 3.4–3.5 阿基米德引理與半圓內切圓",
+    "summary": "雙題切換模式：例題 3.4 證 A, Y, X 共線且 AY·AX = AB²；例題 3.5 證 ∠CYX 恆為 90°"
+  },
+  {
+    "file": "inv_03_riemann_sphere.html",
+    "group": "inv",
+    "badge": "反演 4.0",
+    "fullBadge": "反演變換 4.0 黎曼球面與球極投影",
+    "summary": "3D 黎曼球面立體投影演示，赤道鏡射 Z → −Z 與平面單位圓反演完全等價"
+  },
+  {
+    "file": "inv_16_ex41_poncelet_triangle.html",
+    "group": "inv",
+    "badge": "反演 4.1",
+    "fullBadge": "反演變換 4.1 三角形龐色列閉合定理",
+    "summary": "沿外接圓 Ω₁ 拖曳頂點 D，第三邊 EF 恆切內切圓 Ω₂；對 Ω₂ 反演像圓半徑皆為 r/2"
+  },
+  {
+    "file": "inv_17_ex42_ninepoint_boc.html",
+    "group": "inv",
+    "badge": "反演 4.2",
+    "fullBadge": "反演變換 4.2 九點圓與 (BOC) 交點等角",
+    "summary": "以 √(bc) 反演互換九點圓與 (BOC)，交點 X ↔ Y 互換立得 ∠BAX = ∠CAY"
+  },
+  {
+    "file": "inv_18_ex43_incircle_ef_angles.html",
+    "group": "inv",
+    "badge": "反演 4.3",
+    "fullBadge": "反演變換 4.3 內切圓反演與角和公式",
+    "summary": "對內切圓 ω_I 反演將外接圓映成 △DEF 九點圓，即時驗證 ∠DPA + ∠AQD = ∠QIP"
+  },
+  {
+    "file": "inv_13_poincare_disk.html",
+    "group": "inv",
+    "badge": "反演 4.4",
+    "fullBadge": "反演變換 4.4 龐加萊圓盤與雙曲幾何",
+    "summary": "拖曳單位圓盤內點 P, Q, X，以正交圓弧繪製雙曲直線並用圓反演驗證雙曲等距反射"
+  },
+  {
+    "file": "inv_05_steiner_chain.html",
+    "group": "inv",
+    "badge": "反演 5.1",
+    "fullBadge": "反演變換 5.1 施泰納圓鏈閉合定理",
+    "summary": "拖曳 C₁ 沿兩圓間滑動始終 6 圓閉合，反演成同心圓環立即看懂閉合性"
+  },
+  {
+    "file": "inv_06_feuerbach.html",
+    "group": "inv",
+    "badge": "反演 5.2",
+    "fullBadge": "反演變換 5.2 費爾巴哈九點圓相切",
+    "summary": "以底邊中點 M 反演固定內切圓與旁切圓，將九點圓拉直為第四條內公切線"
+  },
+  {
+    "file": "inv_19_ex53_quebbemann_tangent.html",
+    "group": "inv",
+    "badge": "反演 5.3",
+    "fullBadge": "反演變換 5.3 垂心反演兩圓相切",
+    "summary": "外接圓上 ∠AQH = ∠QKH = 90°，以垂心 H 反演將 (QKH) 拉直成切線證與 (KDM) 相切"
+  },
+  {
+    "file": "inv_20_ex54_incircle_midpoint_tangent.html",
+    "group": "inv",
+    "badge": "反演 5.4",
+    "fullBadge": "反演變換 5.4 內心中點與外接圓相切",
+    "summary": "M 為 ID 中點、A'M 交外接圓於 Q，以 √(bc) 反演將 (QDA) 拉直成切線證切 BC"
+  },
+  {
+    "file": "inv_21_ex55_mixtilinear_mn_collinear.html",
+    "group": "inv",
+    "badge": "反演 5.5",
+    "fullBadge": "反演變換 5.5 中點外切圓與 G, D, X 共線",
+    "summary": "過中點 M, N 之圓切外接圓於 X，以冪 (1/2)bc 反演轉為等腰切圓並驗證 G, D, X 共線"
+  }
+];
+
+const STORAGE_LAST = "geo_player_last_file_v1";
+const STORAGE_PIN = "geo_player_pinned_v1";
+
+const frame = document.getElementById("animFrame");
+const probListEl = document.getElementById("probList");
+const searchInput = document.getElementById("searchInput");
+const openBtn = document.getElementById("openBtn");
+const closeBtn = document.getElementById("closeBtn");
+const pinBtn = document.getElementById("pinBtn");
+const backdrop = document.getElementById("backdrop");
+const prevBtn = document.getElementById("prevBtn");
+const nextBtn = document.getElementById("nextBtn");
+const navCounter = document.getElementById("navCounter");
+
+let currentGroup = "all";
+let currentQuery = "";
+let currentFile = PROBLEMS[0].file;
+let isPinned = false;
+
+function initCounts() {
+  document.getElementById("cntAll").textContent = PROBLEMS.length;
+  document.getElementById("cntG1").textContent = PROBLEMS.filter(p => p.group === "g1").length;
+  document.getElementById("cntG2").textContent = PROBLEMS.filter(p => p.group === "g2").length;
+  document.getElementById("cntInv").textContent = PROBLEMS.filter(p => p.group === "inv").length;
+}
+
+function setSidebarOpen(open) {
+  document.body.classList.toggle("sidebar-open", open);
+}
+
+function setPinned(pin) {
+  isPinned = pin && window.innerWidth > 900;
+  document.body.classList.toggle("pinned", isPinned);
+  pinBtn.classList.toggle("active", isPinned);
+  pinBtn.textContent = isPinned ? "已固定" : "固定";
+  try { localStorage.setItem(STORAGE_PIN, isPinned ? "1" : "0"); } catch (e) {}
+}
+
+function getFiltered() {
+  const q = currentQuery.trim().toLowerCase();
+  return PROBLEMS.filter(p => {
+    if (currentGroup !== "all" && p.group !== currentGroup) return false;
+    if (!q) return true;
+    return (
+      p.badge.toLowerCase().includes(q) ||
+      p.fullBadge.toLowerCase().includes(q) ||
+      p.summary.toLowerCase().includes(q) ||
+      p.file.toLowerCase().includes(q)
+    );
+  });
+}
+
+function renderList() {
+  const items = getFiltered();
+  probListEl.innerHTML = "";
+  if (!items.length) {
+    probListEl.innerHTML = '<div class="sb-empty">找不到符合條件的題目</div>';
+    return;
+  }
+  items.forEach(p => {
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "prob-item" + (p.file === currentFile ? " active" : "");
+    btn.dataset.file = p.file;
+    btn.innerHTML = `
+      <div class="prob-head">
+        <span class="prob-badge">${p.badge}</span>
+        <span class="prob-group">${p.group === "g1" ? "幾何 1" : (p.group === "g2" ? "幾何 2" : "反演變換")}</span>
+      </div>
+      <div class="prob-summary">${p.summary}</div>
+    `;
+    btn.addEventListener("click", () => {
+      loadProblem(p.file, true);
+    });
+    probListEl.appendChild(btn);
+  });
+  scrollActiveIntoView();
+}
+
+function scrollActiveIntoView() {
+  const activeEl = probListEl.querySelector(".prob-item.active");
+  if (activeEl) {
+    activeEl.scrollIntoView({ block: "nearest", behavior: "smooth" });
+  }
+}
+
+function updateNavButtons() {
+  const idx = PROBLEMS.findIndex(p => p.file === currentFile);
+  prevBtn.disabled = idx <= 0;
+  nextBtn.disabled = idx < 0 || idx >= PROBLEMS.length - 1;
+  navCounter.textContent = `${idx + 1} / ${PROBLEMS.length}`;
+}
+
+function loadProblem(file, fromUserClick) {
+  const found = PROBLEMS.find(p => p.file === file) || PROBLEMS[0];
+  currentFile = found.file;
+  frame.src = found.file;
+  document.title = `${found.fullBadge} — 幾何動態教學`;
+
+  try {
+    const url = new URL(window.location.href);
+    url.searchParams.set("p", currentFile);
+    window.history.replaceState(null, "", url.toString());
+    localStorage.setItem(STORAGE_LAST, currentFile);
+  } catch (e) {}
+
+  renderList();
+  updateNavButtons();
+
+  if (fromUserClick && !isPinned) {
+    setSidebarOpen(false);
+  }
+}
+
+// Events
+openBtn.addEventListener("click", () => setSidebarOpen(true));
+closeBtn.addEventListener("click", () => setSidebarOpen(false));
+backdrop.addEventListener("click", () => setSidebarOpen(false));
+pinBtn.addEventListener("click", () => {
+  setPinned(!isPinned);
+  if (isPinned) setSidebarOpen(true);
+});
+
+document.querySelectorAll(".filter-btn").forEach(btn => {
+  btn.addEventListener("click", () => {
+    document.querySelectorAll(".filter-btn").forEach(b => b.classList.remove("active"));
+    btn.classList.add("active");
+    currentGroup = btn.dataset.group;
+    renderList();
+  });
+});
+
+searchInput.addEventListener("input", () => {
+  currentQuery = searchInput.value;
+  renderList();
+});
+
+prevBtn.addEventListener("click", () => {
+  const idx = PROBLEMS.findIndex(p => p.file === currentFile);
+  if (idx > 0) loadProblem(PROBLEMS[idx - 1].file, false);
+});
+
+nextBtn.addEventListener("click", () => {
+  const idx = PROBLEMS.findIndex(p => p.file === currentFile);
+  if (idx >= 0 && idx < PROBLEMS.length - 1) loadProblem(PROBLEMS[idx + 1].file, false);
+});
+
+window.addEventListener("keydown", e => {
+  if (e.key === "Escape" && !isPinned) setSidebarOpen(false);
+  if (e.altKey && e.key === "ArrowLeft") prevBtn.click();
+  if (e.altKey && e.key === "ArrowRight") nextBtn.click();
+});
+
+// Bootstrap
+initCounts();
+let initialFile = null;
+try {
+  const params = new URLSearchParams(window.location.search);
+  const qGroup = params.get("group");
+  if (qGroup && ["all", "g1", "g2", "inv"].includes(qGroup)) {
+    currentGroup = qGroup;
+    document.querySelectorAll(".filter-btn").forEach(b => {
+      b.classList.toggle("active", b.dataset.group === qGroup);
+    });
+  }
+  const qFile = params.get("p");
+  if (qFile && PROBLEMS.some(p => p.file === qFile)) {
+    initialFile = qFile;
+  } else {
+    const saved = localStorage.getItem(STORAGE_LAST);
+    if (saved && PROBLEMS.some(p => p.file === saved)) initialFile = saved;
+  }
+  if (localStorage.getItem(STORAGE_PIN) === "1" && window.innerWidth > 900) {
+    setPinned(true);
+    setSidebarOpen(true);
+  }
+} catch (e) {}
+
+loadProblem(initialFile || PROBLEMS[0].file, false);
+</script>
+</body>
+</html>

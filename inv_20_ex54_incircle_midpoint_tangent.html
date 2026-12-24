@@ -1,0 +1,656 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>反演 5.4 內心中點與外接圓相切（觸控白板版）</title>
+  <style>
+    :root {
+      --bg-canvas: #ffffff;
+      --bg-bar: #f8fafc;
+      --ink-primary: #0f172a;
+      --ink-secondary: #334155;
+      --border-color: #cbd5e1;
+      --blue-primary: #1d4ed8;
+      --blue-hover: #1e40af;
+      --blue-soft: #eff6ff;
+      --red-primary: #dc2626;
+      --red-hover: #b91c1c;
+      --red-soft: #fef2f2;
+      --teal-primary: #0f766e;
+      --radius-md: 12px;
+      --radius-sm: 10px;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+    html, body {
+      width: 100%; height: 100%; height: 100dvh;
+      overflow: hidden; overscroll-behavior: none; touch-action: none;
+      user-select: none; -webkit-user-select: none;
+      background-color: var(--bg-canvas); color: var(--ink-primary);
+      font-family: "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+    .app-shell { display: flex; flex-direction: column; width: 100%; height: 100%; background: var(--bg-canvas); }
+    .top-bar {
+      flex: 0 0 auto; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+      gap: 8px 16px; padding: 10px 18px; background: var(--bg-bar); border-bottom: 1.5px solid var(--border-color);
+    }
+    .top-left { display: flex; align-items: center; gap: 10px; flex: 1 1 360px; min-width: 0; }
+    .back-link {
+      flex: 0 0 auto; display: inline-flex; align-items: center; padding: 4px 10px; border-radius: 8px;
+      border: 1.5px solid var(--border-color); background: #ffffff; color: var(--ink-secondary);
+      font-size: 0.85rem; font-weight: 700; text-decoration: none; white-space: nowrap;
+      transition: border-color 0.14s, color 0.14s;
+    }
+    .back-link:hover { border-color: var(--blue-primary); color: var(--blue-primary); }
+    body.in-frame .back-link { display: none; }
+    .problem-text { font-size: clamp(0.95rem, 1.5vw, 1.18rem); font-weight: 700; color: var(--ink-primary); line-height: 1.45; }
+    .problem-badge {
+      display: inline-block; background: var(--ink-primary); color: #ffffff;
+      padding: 2px 10px; border-radius: 6px; margin-right: 8px;
+      font-size: 0.92em; font-weight: 700; letter-spacing: 0.02em; vertical-align: baseline;
+    }
+    .math-it { font-family: Georgia, "Times New Roman", serif; font-style: italic; font-weight: 700; }
+    .stage-pill {
+      display: inline-flex; align-items: center; gap: 6px; padding: 5px 14px; border-radius: 999px;
+      font-size: clamp(0.82rem, 1.08vw, 0.96rem); font-weight: 700; white-space: nowrap;
+      border: 1.5px solid #cbd5e1; background: #f1f5f9; color: #334155;
+      transition: background-color 0.2s, color 0.2s, border-color 0.2s;
+    }
+    .stage-pill.stage-2 { background: var(--blue-soft); color: var(--blue-primary); border-color: #93c5fd; }
+    .stage-pill.stage-optimal { background: var(--red-soft); color: var(--red-primary); border-color: #fca5a5; }
+    .stage-area { position: relative; flex: 1 1 auto; min-height: 0; width: 100%; background: #ffffff; touch-action: none; overflow: hidden; }
+    canvas { display: block; width: 100%; height: 100%; touch-action: none; cursor: grab; }
+    canvas.dragging { cursor: grabbing; }
+    .rec-badge {
+      position: absolute; top: 14px; left: 16px; display: none; align-items: center; gap: 10px;
+      padding: 8px 16px; border-radius: 999px; background: rgba(15, 23, 42, 0.9); color: #ffffff;
+      font-size: 0.95rem; font-weight: 700; pointer-events: none; box-shadow: 0 4px 14px rgba(0, 0, 0, 0.2); z-index: 10;
+    }
+    .rec-badge.active { display: inline-flex; }
+    .rec-dot { width: 11px; height: 11px; border-radius: 50%; background: #ef4444; animation: recPulse 1s infinite ease-in-out; }
+    @keyframes recPulse { 0%, 100% { opacity: 1; transform: scale(1); } 50% { opacity: 0.3; transform: scale(0.82); } }
+    .toast {
+      position: absolute; top: 14px; left: 50%; transform: translateX(-50%) translateY(-10px);
+      opacity: 0; pointer-events: none; padding: 10px 20px; border-radius: var(--radius-md);
+      background: rgba(15, 23, 42, 0.92); color: #ffffff; font-size: 0.95rem; font-weight: 600;
+      box-shadow: 0 8px 24px rgba(15, 23, 42, 0.25); transition: opacity 0.22s ease, transform 0.22s ease;
+      z-index: 20; max-width: 90%; text-align: center;
+    }
+    .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+    .toast.error { background: rgba(185, 28, 28, 0.95); }
+    .control-bar {
+      flex: 0 0 auto; display: flex; flex-wrap: wrap; align-items: center; justify-content: center;
+      gap: 10px; padding: 10px 14px calc(10px + env(safe-area-inset-bottom, 0px));
+      background: var(--bg-bar); border-top: 1.5px solid var(--border-color);
+    }
+    .control-group { display: inline-flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px; }
+    .divider { width: 1.5px; height: 30px; background: #cbd5e1; margin: 0 2px; }
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+      min-height: 48px; padding: 8px 16px; border-radius: var(--radius-sm);
+      border: 1.5px solid #94a3b8; background: #ffffff; color: var(--ink-primary);
+      font-family: inherit; font-size: 0.95rem; font-weight: 700; cursor: pointer;
+      touch-action: manipulation; transition: background-color 0.14s, border-color 0.14s, transform 0.08s; white-space: nowrap;
+    }
+    .btn:active:not(:disabled) { transform: scale(0.97); }
+    .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+    .btn-primary { background: var(--blue-primary); border-color: var(--blue-primary); color: #ffffff; }
+    .btn-primary:hover:not(:disabled) { background: var(--blue-hover); border-color: var(--blue-hover); }
+    .btn-optimal { background: var(--red-soft); border-color: #f87171; color: var(--red-primary); }
+    .btn-optimal:hover:not(:disabled) { background: #fee2e2; }
+    .btn-record { background: #fff1f2; border-color: #fda4af; color: #be123c; }
+    .btn-record.recording { background: var(--red-primary); border-color: var(--red-primary); color: #ffffff; }
+    .segmented { display: inline-flex; border: 1.5px solid #94a3b8; border-radius: var(--radius-sm); overflow: hidden; background: #ffffff; min-height: 48px; }
+    .seg-btn {
+      min-width: 48px; min-height: 45px; padding: 0 13px; border: none; background: transparent;
+      color: var(--ink-secondary); font-family: inherit; font-size: 0.95rem; font-weight: 700;
+      cursor: pointer; touch-action: manipulation; transition: background-color 0.14s, color 0.14s;
+    }
+    .seg-btn + .seg-btn { border-left: 1.5px solid #cbd5e1; }
+    .seg-btn.active { background: var(--ink-primary); color: #ffffff; }
+    .chip {
+      display: inline-flex; align-items: center; justify-content: center; gap: 7px;
+      min-height: 48px; padding: 8px 14px; border-radius: var(--radius-sm);
+      border: 1.5px solid #94a3b8; background: #ffffff; color: var(--ink-secondary);
+      font-family: inherit; font-size: 0.93rem; font-weight: 700; cursor: pointer;
+      touch-action: manipulation; transition: all 0.14s ease; white-space: nowrap;
+    }
+    .chip::before {
+      content: ""; width: 11px; height: 11px; border-radius: 50%; border: 2px solid #94a3b8;
+      background: transparent; flex-shrink: 0; transition: all 0.14s ease;
+    }
+    .chip.active { background: var(--blue-soft); border-color: var(--blue-primary); color: var(--blue-primary); }
+    .chip.active::before { border-color: var(--blue-primary); background: var(--blue-primary); }
+    .chip:disabled { opacity: 0.45; cursor: not-allowed; }
+    @media (max-width: 960px) {
+      .divider { display: none; }
+      .top-bar { padding: 8px 12px; }
+      .control-bar { gap: 7px; padding: 8px 10px calc(8px + env(safe-area-inset-bottom, 0px)); }
+      .btn, .chip { padding: 6px 12px; font-size: 0.9rem; }
+    }
+    .btn-more-ctrl { display: none; background: #f1f5f9; border-color: #64748b; color: #0f172a; }
+    .btn-more-ctrl.open { background: #0f172a; border-color: #0f172a; color: #ffffff; }
+    @media (max-width: 768px) {
+      .top-bar { padding: 6px 10px; gap: 4px 8px; }
+      .problem-text { font-size: clamp(0.78rem, 3.1vw, 0.95rem); line-height: 1.35; }
+      .stage-pill { padding: 3px 10px; font-size: 0.74rem; }
+      .control-bar { padding: 6px 8px calc(6px + env(safe-area-inset-bottom, 0px)); gap: 6px; }
+      .control-group { gap: 6px; }
+      .divider { display: none; }
+      .btn, .chip { min-height: 36px; padding: 5px 10px; font-size: 0.82rem; border-radius: 8px; }
+      .segmented { min-height: 36px; border-radius: 8px; }
+      .seg-btn { min-width: 36px; min-height: 34px; padding: 0 9px; font-size: 0.82rem; }
+      .btn-more-ctrl { display: inline-flex; }
+      .control-bar:not(.mobile-expanded) > *:not(:first-child) { display: none; }
+    }
+    @media (max-width: 480px) {
+      .problem-text { font-size: 0.76rem; }
+      .btn, .chip { min-height: 34px; padding: 4px 8px; font-size: 0.78rem; }
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell" id="appShell">
+    <header class="top-bar">
+      <div class="top-left">
+        <a class="back-link" href="index.html">← 目錄</a>
+        <div class="problem-text"><span class="problem-badge">例題 5.4</span><span class="math-it">M</span> 為 <span class="math-it">ID</span> 中點，對徑點 <span class="math-it">A'</span> 連 <span class="math-it">M</span> 交外接圓於 <span class="math-it">Q</span>，以 <span class="math-it">√(bc)</span> 反演證 <span class="math-it">(QDA)</span> 切 <span class="math-it">BC</span>。</div>
+      </div>
+      <div id="stagePill" class="stage-pill">思考模式：按「播放」或拖曳動點開始演示</div>
+    </header>
+    <main class="stage-area" id="stageArea">
+      <canvas id="geoCanvas"></canvas>
+      <div id="recBadge" class="rec-badge">
+        <span class="rec-dot"></span>
+        <span>錄製中：階段一 → 階段二（完成後自動下載）</span>
+      </div>
+      <div id="toast" class="toast" role="status" aria-live="polite"></div>
+    </main>
+    <footer class="control-bar" aria-label="動畫控制列">
+      
+      <div class="control-group">
+        <button id="btnPlayPause" class="btn btn-primary" type="button">播放</button>
+        <button id="btnReplay" class="btn" type="button">重設初始畫面</button>
+        <button id="btnJumpOptimal" class="btn btn-optimal" type="button">跳至相切結論</button>
+        <button id="btnMoreCtrl" class="btn btn-more-ctrl" type="button" aria-expanded="false">輔助／設定</button>
+      </div>
+      <div class="divider" aria-hidden="true"></div>
+      <div class="segmented" role="group" aria-label="播放速度">
+        <button class="seg-btn" data-speed="0.55" type="button">慢</button>
+        <button class="seg-btn active" data-speed="1.0" type="button">中</button>
+        <button class="seg-btn" data-speed="1.65" type="button">快</button>
+      </div>
+      <div class="divider" aria-hidden="true"></div>
+      <div class="control-group" role="group" aria-label="顯示開關">
+        <button id="chipAux1" class="chip" type="button" aria-pressed="false">√(bc) 反演切線 Q'D'</button>
+        <button id="chipAux2" class="chip" type="button" aria-pressed="false">外接圓 (QDA) 切 BC</button>
+        <button id="chipHud" class="chip" type="button" aria-pressed="false">數值面板</button>
+      </div>
+      <div class="divider" aria-hidden="true"></div>
+      <div class="control-group">
+        <button id="btnFullscreen" class="btn" type="button">全螢幕</button>
+        <button id="btnRecord" class="btn btn-record" type="button">錄製影片 (WebM)</button>
+      </div>
+
+    </footer>
+  </div>
+  <script>
+    if (window.self !== window.top) { document.body.classList.add('in-frame'); }
+    const canvas = document.getElementById('geoCanvas');
+    const ctx = canvas.getContext('2d');
+    const stageArea = document.getElementById('stageArea');
+    const stagePill = document.getElementById('stagePill');
+    const recBadge = document.getElementById('recBadge');
+    const toastEl = document.getElementById('toast');
+    const controlBar = document.querySelector('.control-bar');
+    const btnMoreCtrl = document.getElementById('btnMoreCtrl');
+    if (btnMoreCtrl) {
+      btnMoreCtrl.addEventListener('click', () => {
+        const open = controlBar.classList.toggle('mobile-expanded');
+        btnMoreCtrl.classList.toggle('open', open);
+        btnMoreCtrl.setAttribute('aria-expanded', String(open));
+      });
+    }
+
+    let toastTimer = null;
+    function showToast(msg, isError = false) {
+      toastEl.textContent = msg;
+      toastEl.classList.toggle('error', isError);
+      toastEl.classList.add('show');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => toastEl.classList.remove('show'), 2600);
+    }
+
+    const HIT_RADIUS_PX = 54;
+    const STROKE = { main: 3.0, active: 3.2, aux: 2.3, thin: 1.6 };
+    const view = { cssW: 1, cssH: 1, dpr: 1, scale: 1, ox: 0, oy: 0, fontScale: 1 };
+
+    function w2s(p) { return { x: view.ox + p.x * view.scale, y: view.oy - p.y * view.scale }; }
+    function s2w(x, y) { return { x: (x - view.ox) / view.scale, y: (view.oy - y) / view.scale }; }
+    function getLabelFont() { return `italic 700 ${Math.round(26 * view.fontScale)}px Georgia, "Times New Roman", serif`; }
+    function getCoordFont() { return `italic 700 ${Math.round(19 * view.fontScale)}px Georgia, "Times New Roman", serif`; }
+    function getNumFont() { return `700 ${Math.round(18 * view.fontScale)}px Georgia, "Times New Roman", serif`; }
+    function getVarFont() { return `italic 700 ${Math.round(20 * view.fontScale)}px Georgia, "Times New Roman", serif`; }
+
+    function drawLabelWithHalo(text, x, y, opts = {}) {
+      const { font = getLabelFont(), color = '#0f172a', align = 'center', baseline = 'middle', halo = 5 } = opts;
+      ctx.save();
+      ctx.font = font; ctx.textAlign = align; ctx.textBaseline = baseline;
+      ctx.lineJoin = 'round'; ctx.lineWidth = halo;
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.94)';
+      ctx.strokeText(text, x, y);
+      ctx.fillStyle = color;
+      ctx.fillText(text, x, y);
+      ctx.restore();
+    }
+    function drawVertexLabel(text, x, y, color = '#0f172a', align = 'center') { drawLabelWithHalo(text, x, y, { font: getLabelFont(), color, align, halo: 5 }); }
+    function drawCoordLabel(text, x, y, color = '#0f172a', align = 'center') { drawLabelWithHalo(text, x, y, { font: getCoordFont(), color, align, halo: 5 }); }
+    function drawNumLabel(text, x, y, color = '#0f172a', align = 'center') { drawLabelWithHalo(text, x, y, { font: getNumFont(), color, align, halo: 5 }); }
+
+    function drawRoundedRectPath(x, y, w, h, r) {
+      const rad = Math.min(r, w / 2, h / 2);
+      ctx.beginPath();
+      ctx.moveTo(x + rad, y);
+      ctx.arcTo(x + w, y, x + w, y + h, rad);
+      ctx.arcTo(x + w, y + h, x, y + h, rad);
+      ctx.arcTo(x, y + h, x, y, rad);
+      ctx.arcTo(x, y, x + w, y, rad);
+      ctx.closePath();
+    }
+    function drawRightAngleMark(vertex, p1, p2, size = 14, color = '#334155', lineWidth = 1.8) {
+      const v = w2s(vertex), s1 = w2s(p1), s2 = w2s(p2);
+      const u1x = s1.x - v.x, u1y = s1.y - v.y, l1 = Math.hypot(u1x, u1y) || 1;
+      const u2x = s2.x - v.x, u2y = s2.y - v.y, l2 = Math.hypot(u2x, u2y) || 1;
+      const d1x = (u1x / l1) * size, d1y = (u1y / l1) * size;
+      const d2x = (u2x / l2) * size, d2y = (u2y / l2) * size;
+      ctx.save(); ctx.strokeStyle = color; ctx.lineWidth = lineWidth;
+      ctx.beginPath();
+      ctx.moveTo(v.x + d1x, v.y + d1y);
+      ctx.lineTo(v.x + d1x + d2x, v.y + d1y + d2y);
+      ctx.lineTo(v.x + d2x, v.y + d2y);
+      ctx.stroke(); ctx.restore();
+    }
+    function drawTickMark(p1, p2, count = 1, color = '#334155') {
+      const s1 = w2s(p1), s2 = w2s(p2);
+      const mx = (s1.x + s2.x) / 2, my = (s1.y + s2.y) / 2;
+      const dx = s2.x - s1.x, dy = s2.y - s1.y, len = Math.hypot(dx, dy) || 1;
+      const ux = dx / len, uy = dy / len, nx = -uy, ny = ux;
+      ctx.save(); ctx.strokeStyle = color; ctx.lineWidth = 2.0;
+      const gap = 5, half = 6;
+      for (let i = 0; i < count; i++) {
+        const off = (i - (count - 1) / 2) * gap;
+        ctx.beginPath();
+        ctx.moveTo(mx + ux * off - nx * half, my + uy * off - ny * half);
+        ctx.lineTo(mx + ux * off + nx * half, my + uy * off + ny * half);
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+    function drawDraggablePoint(worldPt, color = '#1d4ed8', pulsePhase = 0) {
+      const sp = w2s(worldPt);
+      const pulse = 0.5 + 0.5 * Math.sin(pulsePhase);
+      ctx.save();
+      ctx.beginPath(); ctx.arc(sp.x, sp.y, 13 + pulse * 4, 0, Math.PI * 2);
+      ctx.fillStyle = color === '#dc2626' ? 'rgba(220, 38, 38, 0.16)' : (color === '#0f766e' ? 'rgba(15, 118, 110, 0.16)' : 'rgba(29, 78, 216, 0.16)');
+      ctx.fill();
+      ctx.beginPath(); ctx.arc(sp.x, sp.y, 8, 0, Math.PI * 2);
+      ctx.fillStyle = '#ffffff'; ctx.fill(); ctx.lineWidth = 3; ctx.strokeStyle = color; ctx.stroke();
+      ctx.beginPath(); ctx.arc(sp.x, sp.y, 3.5, 0, Math.PI * 2);
+      ctx.fillStyle = color; ctx.fill();
+      ctx.restore();
+    }
+    function drawDot(worldPt, r = 5, color = '#0f172a') {
+      const sp = w2s(worldPt);
+      ctx.save(); ctx.beginPath(); ctx.arc(sp.x, sp.y, r, 0, Math.PI * 2);
+      ctx.fillStyle = color; ctx.fill(); ctx.restore();
+    }
+    function drawSeg(p1, p2, color = '#0f172a', width = STROKE.main, dash = []) {
+      const s1 = w2s(p1), s2 = w2s(p2);
+      ctx.save(); ctx.strokeStyle = color; ctx.lineWidth = width; ctx.setLineDash(dash);
+      ctx.beginPath(); ctx.moveTo(s1.x, s1.y); ctx.lineTo(s2.x, s2.y); ctx.stroke(); ctx.restore();
+    }
+    function drawCircleW(center, rad, strokeColor = '#0f172a', width = STROKE.main, dash = [], fillColor = null) {
+      const sc = w2s(center), sr = Math.abs(rad * view.scale);
+      if (sr < 0.5 || sr > 20000) return;
+      ctx.save();
+      ctx.beginPath(); ctx.arc(sc.x, sc.y, sr, 0, Math.PI * 2);
+      if (fillColor) { ctx.fillStyle = fillColor; ctx.fill(); }
+      if (strokeColor) { ctx.strokeStyle = strokeColor; ctx.lineWidth = width; ctx.setLineDash(dash); ctx.stroke(); }
+      ctx.restore();
+    }
+    function drawHudBox(lines, title = '即時數值面板') {
+      if (view.cssW < 420) return;
+      ctx.save();
+      const fs = view.fontScale;
+      const padX = 14, padY = 12, lineH = Math.round(23 * fs);
+      const titleFont = `700 ${Math.round(15 * fs)}px "Noto Sans TC", sans-serif`;
+      const bodyFont = `700 ${Math.round(14.5 * fs)}px Georgia, "Times New Roman", "Noto Sans TC", serif`;
+      ctx.font = bodyFont;
+      let maxW = 190;
+      for (const item of lines) {
+        const txt = typeof item === 'string' ? item : item.text;
+        maxW = Math.max(maxW, ctx.measureText(txt).width + padX * 2 + 8);
+      }
+      const w = Math.min(maxW, view.cssW * 0.44);
+      const h = padY * 2 + Math.round(22 * fs) + lines.length * lineH;
+      const x = view.cssW - w - 16, y = 14;
+      drawRoundedRectPath(x, y, w, h, 12);
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.94)';
+      ctx.shadowColor = 'rgba(15, 23, 42, 0.12)'; ctx.shadowBlur = 14; ctx.shadowOffsetY = 4;
+      ctx.fill();
+      ctx.shadowColor = 'transparent';
+      ctx.lineWidth = 1.5; ctx.strokeStyle = '#cbd5e1'; ctx.stroke();
+      ctx.font = titleFont; ctx.fillStyle = '#0f172a'; ctx.textAlign = 'left'; ctx.textBaseline = 'top';
+      ctx.fillText(title, x + padX, y + padY);
+      ctx.font = bodyFont;
+      lines.forEach((item, idx) => {
+        const txt = typeof item === 'string' ? item : item.text;
+        const col = typeof item === 'string' ? '#334155' : (item.color || '#334155');
+        ctx.fillStyle = col;
+        ctx.fillText(txt, x + padX, y + padY + Math.round(24 * fs) + idx * lineH);
+      });
+      ctx.restore();
+    }
+    function setupFullscreenAndRecord(startRecordFlow, stopRecordFlow) {
+      const btnFs = document.getElementById('btnFullscreen');
+      const btnRec = document.getElementById('btnRecord');
+      if (btnFs) {
+        btnFs.addEventListener('click', async () => {
+          try {
+            if (!document.fullscreenElement) {
+              await document.documentElement.requestFullscreen();
+              btnFs.textContent = '退出全螢幕';
+            } else {
+              await document.exitFullscreen();
+              btnFs.textContent = '全螢幕';
+            }
+          } catch (e) { showToast('目前瀏覽器或嵌入視窗不支援全螢幕', true); }
+        });
+      }
+      let recorder = null, chunks = [], isRecording = false;
+      function finishRec() {
+        if (!isRecording) return;
+        isRecording = false;
+        recBadge.classList.remove('active');
+        btnRec.classList.remove('recording');
+        btnRec.textContent = '錄製影片 (WebM)';
+        if (recorder && recorder.state !== 'inactive') recorder.stop();
+        if (stopRecordFlow) stopRecordFlow();
+      }
+      if (btnRec) {
+        btnRec.addEventListener('click', () => {
+          if (isRecording) { finishRec(); return; }
+          if (typeof MediaRecorder === 'undefined' || !canvas.captureStream) {
+            showToast('此瀏覽器不支援畫布錄影功能', true); return;
+          }
+          try {
+            const stream = canvas.captureStream(30);
+            const mime = MediaRecorder.isTypeSupported('video/webm;codecs=vp9') ? 'video/webm;codecs=vp9' : 'video/webm';
+            recorder = new MediaRecorder(stream, { mimeType: mime });
+            chunks = [];
+            recorder.ondataavailable = e => { if (e.data && e.data.size > 0) chunks.push(e.data); };
+            recorder.onstop = () => {
+              const blob = new Blob(chunks, { type: mime });
+              const url = URL.createObjectURL(blob);
+              const a = document.createElement('a');
+              a.href = url; a.download = document.title.replace(/\s+/g, '_') + '.webm';
+              a.click(); setTimeout(() => URL.revokeObjectURL(url), 4000);
+              showToast('錄影完成，已開始下載 WebM 影片');
+            };
+            isRecording = true;
+            recBadge.classList.add('active');
+            btnRec.classList.add('recording');
+            btnRec.textContent = '停止錄製';
+            recorder.start();
+            if (startRecordFlow) startRecordFlow(finishRec);
+          } catch (e) { showToast('啟動錄影失敗，請改用桌面 Chrome 或 Edge', true); }
+        });
+      }
+    }
+
+    
+    function dist(p, q) { return Math.hypot(p.x - q.x, p.y - q.y); }
+    function unit(dx, dy) { const l = Math.hypot(dx, dy) || 1; return { x: dx / l, y: dy / l }; }
+    function circumcircle(a, b, c) {
+      const d = 2 * (a.x * (b.y - c.y) + b.x * (c.y - a.y) + c.x * (a.y - b.y));
+      if (Math.abs(d) < 1e-7) return null;
+      const a2 = a.x * a.x + a.y * a.y, b2 = b.x * b.x + b.y * b.y, c2 = c.x * c.x + c.y * c.y;
+      const ux = (a2 * (b.y - c.y) + b2 * (c.y - a.y) + c2 * (a.y - b.y)) / d;
+      const uy = (a2 * (c.x - b.x) + b2 * (a.x - c.x) + c2 * (b.x - a.x)) / d;
+      return { x: ux, y: uy, r: Math.hypot(a.x - ux, a.y - uy) };
+    }
+    function lineIntersect(a, b, c, d) {
+      const a1 = b.y - a.y, b1 = a.x - b.x, c1 = a1 * a.x + b1 * a.y;
+      const a2 = d.y - c.y, b2 = c.x - d.x, c2 = a2 * c.x + b2 * c.y;
+      const det = a1 * b2 - a2 * b1;
+      if (Math.abs(det) < 1e-7) return null;
+      return { x: (b2 * c1 - b1 * c2) / det, y: (a1 * c2 - a2 * c1) / det };
+    }
+    function circleCircleIntersect(c1, c2) {
+      const d = dist(c1, c2);
+      if (d < 1e-7 || d > c1.r + c2.r + 1e-6 || d < Math.abs(c1.r - c2.r) - 1e-6) return [];
+      const a = (c1.r * c1.r - c2.r * c2.r + d * d) / (2 * d);
+      const h = Math.sqrt(Math.max(0, c1.r * c1.r - a * a));
+      const xm = c1.x + a * (c2.x - c1.x) / d, ym = c1.y + a * (c2.y - c1.y) / d;
+      const rx = -(c2.y - c1.y) * (h / d), ry = (c2.x - c1.x) * (h / d);
+      return [{ x: xm + rx, y: ym + ry }, { x: xm - rx, y: ym - ry }];
+    }
+    function invertSigned(pt, center, power) {
+      const dx = pt.x - center.x, dy = pt.y - center.y;
+      const d2 = Math.max(1e-5, dx * dx + dy * dy);
+      const k = power / d2;
+      return { x: center.x + dx * k, y: center.y + dy * k };
+    }
+    function reflectPointAcrossLine(pt, a, b) {
+      const u = unit(b.x - a.x, b.y - a.y);
+      const vx = pt.x - a.x, vy = pt.y - a.y;
+      const proj = vx * u.x + vy * u.y;
+      const fx = a.x + proj * u.x, fy = a.y + proj * u.y;
+      return { x: 2 * fx - pt.x, y: 2 * fy - pt.y };
+    }
+    function angleDeg(a, v, b) {
+      const u1 = unit(a.x - v.x, a.y - v.y), u2 = unit(b.x - v.x, b.y - v.y);
+      const dot = Math.max(-1, Math.min(1, u1.x * u2.x + u1.y * u2.y));
+      return Math.acos(dot) * 180 / Math.PI;
+    }
+
+    function lineCircleIntersect(p1, p2, c) {
+      const dx = p2.x - p1.x, dy = p2.y - p1.y;
+      const fx = p1.x - c.x, fy = p1.y - c.y;
+      const a = dx * dx + dy * dy;
+      const b = 2 * (fx * dx + fy * dy);
+      const cc = fx * fx + fy * fy - c.r * c.r;
+      const disc = b * b - 4 * a * cc;
+      if (disc < 0) return [];
+      const s = Math.sqrt(Math.max(0, disc));
+      const t1 = (-b - s) / (2 * a), t2 = (-b + s) / (2 * a);
+      return [{ x: p1.x + t1 * dx, y: p1.y + t1 * dy }, { x: p1.x + t2 * dx, y: p1.y + t2 * dy }];
+    }
+    function footOfPerp(p, a, b) {
+      const u = unit(b.x - a.x, b.y - a.y);
+      const t = (p.x - a.x) * u.x + (p.y - a.y) * u.y;
+      return { x: a.x + t * u.x, y: a.y + t * u.y };
+    }
+
+    const WORLD = { minX: -4.8, maxX: 5.8, minY: -4.2, maxY: 4.2 };
+    function resizeCanvas() {
+      const rect = stageArea.getBoundingClientRect();
+      view.cssW = Math.max(320, Math.round(rect.width));
+      view.cssH = Math.max(240, Math.round(rect.height));
+      view.dpr = Math.min(window.devicePixelRatio || 1, 2.5);
+      canvas.width = Math.round(view.cssW * view.dpr);
+      canvas.height = Math.round(view.cssH * view.dpr);
+      view.scale = Math.min(view.cssW / (WORLD.maxX - WORLD.minX), view.cssH / (WORLD.maxY - WORLD.minY));
+      const midX = (WORLD.minX + WORLD.maxX) / 2, midY = (WORLD.minY + WORLD.maxY) / 2;
+      view.ox = view.cssW / 2 - midX * view.scale;
+      view.oy = view.cssH / 2 + midY * view.scale;
+      view.fontScale = Math.max(0.82, Math.min(1.22, Math.min(view.cssW, view.cssH) / 620));
+    }
+
+    const O = { x: 0, y: 0 }, R = 3.1;
+    const B = { x: R * Math.cos(214 * Math.PI / 180), y: R * Math.sin(214 * Math.PI / 180) };
+    const C = { x: R * Math.cos(326 * Math.PI / 180), y: R * Math.sin(326 * Math.PI / 180) };
+
+    const state = {
+      angA: 108 * Math.PI / 180, showAux1: false, showAux2: false, showHud: false,
+      a1: 0, a2: 0, isPlaying: false, speed: 1.0, animT: 0, dragging: false, pulse: 0, recFinish: null
+    };
+
+    function computeGeom(angA) {
+      const A = { x: R * Math.cos(angA), y: R * Math.sin(angA) };
+      const Ap = { x: -A.x, y: -A.y }; // antipode A'
+      const a = dist(B, C), b = dist(C, A), c = dist(A, B);
+      const s = (a + b + c) / 2;
+      const area = Math.abs((B.x - A.x) * (C.y - A.y) - (B.y - A.y) * (C.x - A.x)) / 2;
+      const rI = area / s;
+      const I = { x: (a * A.x + b * B.x + c * C.x) / (a + b + c), y: (a * A.y + b * B.y + c * C.y) / (a + b + c) };
+      const D = { x: I.x, y: B.y };
+      const M = { x: (I.x + D.x) / 2, y: (I.y + D.y) / 2 };
+      const qHits = lineCircleIntersect(Ap, M, { x: 0, y: 0, r: R });
+      const Q = (dist(qHits[0], Ap) > dist(qHits[1], Ap)) ? qHits[0] : qHits[1];
+      const cQDA = circumcircle(Q, D, A);
+      // sqrt(bc)-inversion Psi: invert at A with power b*c then reflect across angle bisector AI
+      const k = b * c;
+      function psi(pt) { return reflectPointAcrossLine(invertSigned(pt, A, k), A, I); }
+      const Qp = psi(Q), Dp = psi(D);
+      const angTan = cQDA ? angleDeg(cQDA, D, C) : 90;
+      const angInvTan = angleDeg(O, Dp, Qp);
+      return { A, Ap, I, rI, D, M, Q, cQDA, Qp, Dp, angTan, angInvTan };
+    }
+
+    const btnPlayPause = document.getElementById('btnPlayPause');
+    const btnReplay = document.getElementById('btnReplay');
+    const btnJumpOptimal = document.getElementById('btnJumpOptimal');
+    const chipAux1 = document.getElementById('chipAux1');
+    const chipAux2 = document.getElementById('chipAux2');
+    const chipHud = document.getElementById('chipHud');
+
+    function syncUI() {
+      chipAux1.classList.toggle('active', state.showAux1);
+      chipAux2.classList.toggle('active', state.showAux2);
+      chipHud.classList.toggle('active', state.showHud);
+      btnPlayPause.textContent = state.isPlaying ? '暫停' : '播放';
+    }
+    function updatePill() {
+      stagePill.classList.remove('stage-2', 'stage-optimal');
+      if (state.showAux2 || state.a2 > 0.2) {
+        stagePill.classList.add('stage-optimal');
+        stagePill.textContent = '結論：圓 (QDA) 圓心正對 D 點（90°），恆與 BC 相切於 D';
+      } else if (state.showAux1 || state.a1 > 0.2) {
+        stagePill.classList.add('stage-2');
+        stagePill.textContent = '√(bc) 反演：(QDA) 拉直成切線 Q\'D\'，於 D\' 切外接圓';
+      } else {
+        stagePill.textContent = '思考模式：按「播放」或沿外接圓拖曳頂點 A';
+      }
+    }
+
+    btnPlayPause.addEventListener('click', () => { state.isPlaying = !state.isPlaying; if (state.isPlaying && state.animT >= 10.5) state.animT = 0; syncUI(); });
+    btnReplay.addEventListener('click', () => { state.isPlaying = false; state.angA = 108 * Math.PI / 180; state.showAux1 = false; state.showAux2 = false; state.showHud = false; state.a1 = 0; state.a2 = 0; state.animT = 0; syncUI(); updatePill(); });
+    btnJumpOptimal.addEventListener('click', () => { state.isPlaying = false; state.showAux1 = true; state.showAux2 = true; state.showHud = true; state.a1 = 1; state.a2 = 1; syncUI(); updatePill(); });
+    chipAux1.addEventListener('click', () => { state.showAux1 = !state.showAux1; if (state.showAux1) state.a1 = 1; syncUI(); updatePill(); });
+    chipAux2.addEventListener('click', () => { state.showAux2 = !state.showAux2; if (state.showAux2) state.a2 = 1; syncUI(); updatePill(); });
+    chipHud.addEventListener('click', () => { state.showHud = !state.showHud; syncUI(); });
+    document.querySelectorAll('.seg-btn').forEach(btn => btn.addEventListener('click', () => {
+      document.querySelectorAll('.seg-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active'); state.speed = parseFloat(btn.dataset.speed) || 1.0;
+    }));
+
+    canvas.addEventListener('pointerdown', e => {
+      const rect = canvas.getBoundingClientRect();
+      const g = computeGeom(state.angA); const sA = w2s(g.A);
+      if (Math.hypot(e.clientX - rect.left - sA.x, e.clientY - rect.top - sA.y) <= HIT_RADIUS_PX) {
+        state.dragging = true; state.isPlaying = false; canvas.classList.add('dragging'); canvas.setPointerCapture(e.pointerId); syncUI();
+      }
+    });
+    canvas.addEventListener('pointermove', e => {
+      if (!state.dragging) return;
+      const rect = canvas.getBoundingClientRect();
+      const wp = s2w(e.clientX - rect.left, e.clientY - rect.top);
+      let ang = Math.atan2(wp.y, wp.x); if (ang < 0) ang += Math.PI * 2;
+      state.angA = Math.max(52 * Math.PI / 180, Math.min(134 * Math.PI / 180, ang)); updatePill();
+    });
+    function endDrag(e) { if (!state.dragging) return; state.dragging = false; canvas.classList.remove('dragging'); try { canvas.releasePointerCapture(e.pointerId); } catch (_) {} }
+    canvas.addEventListener('pointerup', endDrag); canvas.addEventListener('pointercancel', endDrag);
+
+    setupFullscreenAndRecord(
+      (f) => { state.recFinish = f; state.angA = 108 * Math.PI / 180; state.showAux1 = false; state.showAux2 = false; state.showHud = false; state.a1 = 0; state.a2 = 0; state.animT = 0; state.isPlaying = true; syncUI(); },
+      () => { state.recFinish = null; }
+    );
+
+    let lastTs = performance.now();
+    function tick(now) {
+      const dt = Math.min(0.05, (now - lastTs) / 1000); lastTs = now; state.pulse += dt * 3.2;
+      if (state.isPlaying) {
+        state.animT += dt * state.speed; const t = state.animT;
+        if (t < 2.4) { state.showAux1 = false; state.showAux2 = false; state.showHud = false; state.angA = (108 + 16 * Math.sin(t * 1.4)) * Math.PI / 180; }
+        else if (t < 5.4) { state.showAux1 = true; state.showHud = true; state.a1 = Math.min(1, (t - 2.4) / 1.2); state.angA = 108 * Math.PI / 180; }
+        else if (t < 8.0) { state.showAux1 = true; state.showAux2 = true; state.showHud = true; state.a1 = 1; state.a2 = Math.min(1, (t - 5.4) / 1.0); }
+        else if (t < 10.5) { state.a1 = 1; state.a2 = 1; }
+        else { state.isPlaying = false; if (state.recFinish) state.recFinish(); }
+        syncUI(); updatePill();
+      } else {
+        state.a1 += ((state.showAux1 ? 1 : 0) - state.a1) * Math.min(1, dt * 8);
+        state.a2 += ((state.showAux2 ? 1 : 0) - state.a2) * Math.min(1, dt * 8);
+      }
+      render(); requestAnimationFrame(tick);
+    }
+
+    function render() {
+      ctx.save(); ctx.scale(view.dpr, view.dpr); ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, view.cssW, view.cssH);
+      const g = computeGeom(state.angA);
+
+      drawCircleW(O, R, '#475569', 2.0);
+      drawCircleW(g.I, g.rI, 'rgba(29,78,216,0.45)', 1.8, [5, 4]);
+      drawSeg(g.A, B, '#0f172a', STROKE.main); drawSeg(B, C, '#0f172a', STROKE.main); drawSeg(C, g.A, '#0f172a', STROKE.main);
+      drawSeg(g.A, g.Ap, '#94a3b8', 1.6, [5, 4]);
+      drawSeg(g.Ap, g.Q, '#64748b', 2.0);
+      drawSeg(g.I, g.D, '#1d4ed8', 1.8);
+
+      if (state.a1 > 0.01) {
+        ctx.save(); ctx.globalAlpha = state.a1;
+        drawSeg(g.Qp, g.Dp, '#0f766e', 2.4, [6, 4]);
+        drawSeg(O, g.Dp, 'rgba(15,118,110,0.55)', 1.6, [4, 4]);
+        drawRightAngleMark(g.Dp, O, g.Qp, 12, '#0f766e', 1.8);
+        drawDot(g.Dp, 5, '#0f766e'); drawDot(g.Qp, 5, '#0f766e');
+        const sDp = w2s(g.Dp), sQp = w2s(g.Qp);
+        drawVertexLabel("D'", sDp.x + 16, sDp.y + 14, '#0f766e');
+        drawVertexLabel("Q'", sQp.x + 12, sQp.y + 18, '#0f766e');
+        ctx.restore();
+      }
+      if (state.a2 > 0.01 && g.cQDA) {
+        ctx.save(); ctx.globalAlpha = state.a2;
+        drawCircleW(g.cQDA, g.cQDA.r, '#dc2626', 2.8, [], 'rgba(220,38,38,0.06)');
+        drawSeg(g.cQDA, g.D, '#dc2626', 1.8, [4, 4]);
+        drawRightAngleMark(g.D, g.cQDA, C, 12, '#dc2626', 1.8);
+        ctx.restore();
+      }
+
+      drawDot(B, 5.5, '#0f172a'); drawDot(C, 5.5, '#0f172a'); drawDot(g.Ap, 5, '#64748b');
+      drawDot(g.I, 4.5, '#1d4ed8'); drawDot(g.M, 4.5, '#1d4ed8');
+      drawDot(g.D, 6, '#dc2626'); drawDot(g.Q, 6, '#dc2626');
+      drawDraggablePoint(g.A, '#1d4ed8', state.pulse);
+
+      const sA = w2s(g.A), sB = w2s(B), sC = w2s(C), sAp = w2s(g.Ap), sM = w2s(g.M), sD = w2s(g.D), sQ = w2s(g.Q);
+      drawVertexLabel('A', sA.x, sA.y - 22, '#1d4ed8');
+      drawVertexLabel('B', sB.x - 18, sB.y + 12, '#0f172a');
+      drawVertexLabel('C', sC.x + 18, sC.y + 12, '#0f172a');
+      drawVertexLabel("A'", sAp.x + 14, sAp.y + 18, '#64748b');
+      drawVertexLabel('M', sM.x + 14, sM.y, '#1d4ed8');
+      drawVertexLabel('D', sD.x - 14, sD.y + 18, '#dc2626');
+      drawVertexLabel('Q', sQ.x - 18, sQ.y - 10, '#dc2626');
+
+      if (state.showHud) {
+        drawHudBox([
+          { text: `∠O_{QDA}DC = ${g.angTan.toFixed(2)}°（相切於 D）`, color: '#dc2626' },
+          { text: `∠OD'Q' = ${g.angInvTan.toFixed(2)}°（反演切線）`, color: '#0f766e' },
+          { text: '√(bc) 反演將 (QDA) 拉直成切線 Q\'D\'', color: '#1d4ed8' },
+          { text: 'M 為 ID 中點精確鎖定 Q 點位置', color: '#0f172a' }
+        ], '例題 5.4 相切即時驗算');
+      }
+      ctx.restore();
+    }
+    window.addEventListener('resize', resizeCanvas); resizeCanvas(); syncUI(); updatePill(); requestAnimationFrame(tick);
+
+  </script>
+</body>
+</html>
