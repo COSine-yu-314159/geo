@@ -1,0 +1,720 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>微積分 三次函數切線 1/12 公式 互動白板演示</title>
+  <style>
+    :root {
+      --bg-canvas: #ffffff;
+      --bg-bar: #f8fafc;
+      --ink-primary: #0f172a;
+      --ink-secondary: #334155;
+      --border-color: #cbd5e1;
+      --blue-primary: #1d4ed8;
+      --blue-hover: #1e40af;
+      --blue-soft: #eff6ff;
+      --red-primary: #dc2626;
+      --red-hover: #b91c1c;
+      --red-soft: #fef2f2;
+      --teal-primary: #0f766e;
+      --radius-md: 12px;
+      --radius-sm: 10px;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+
+    html, body {
+      width: 100%; height: 100%; height: 100dvh;
+      overflow: hidden; overscroll-behavior: none; touch-action: none;
+      user-select: none; -webkit-user-select: none;
+      background-color: var(--bg-canvas); color: var(--ink-primary);
+      font-family: "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+
+    .app-shell { display: flex; flex-direction: column; width: 100%; height: 100%; background: var(--bg-canvas); }
+
+    .top-bar {
+      flex: 0 0 auto; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+      gap: 8px 16px; padding: 10px 18px; background: var(--bg-bar); border-bottom: 1.5px solid var(--border-color);
+    }
+
+    .top-left { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; }
+
+    .back-link {
+      display: inline-flex; align-items: center; gap: 4px; padding: 4px 11px; border-radius: 8px;
+      border: 1.5px solid #94a3b8; background: #ffffff; color: var(--ink-primary);
+      text-decoration: none; font-size: 0.88rem; font-weight: 700; white-space: nowrap;
+      transition: background-color 0.15s, border-color 0.15s;
+    }
+    .back-link:hover { background: var(--blue-soft); border-color: var(--blue-primary); color: var(--blue-primary); }
+
+    .problem-text { font-size: clamp(0.95rem, 1.5vw, 1.18rem); font-weight: 700; color: var(--ink-primary); line-height: 1.45; }
+    .problem-badge {
+      display: inline-block; background: var(--ink-primary); color: #ffffff;
+      padding: 2px 10px; border-radius: 6px; margin-right: 8px;
+      font-size: 0.92em; font-weight: 700; letter-spacing: 0.02em; vertical-align: baseline;
+    }
+    .math-it { font-family: Georgia, "Times New Roman", serif; font-style: italic; font-weight: 700; }
+
+    .stage-pill {
+      display: inline-flex; align-items: center; gap: 6px; padding: 5px 14px; border-radius: 999px;
+      font-size: clamp(0.82rem, 1.08vw, 0.96rem); font-weight: 700; white-space: nowrap;
+      border: 1.5px solid #cbd5e1; background: #f1f5f9; color: #334155;
+      transition: background-color 0.2s, color 0.2s, border-color 0.2s;
+    }
+    .stage-pill.stage-2 { background: var(--blue-soft); color: var(--blue-primary); border-color: #93c5fd; }
+    .stage-pill.stage-optimal { background: var(--red-soft); color: var(--red-primary); border-color: #fca5a5; }
+
+    .stage-area { position: relative; flex: 1 1 auto; min-height: 0; width: 100%; background: #ffffff; touch-action: none; overflow: hidden; }
+    canvas { display: block; width: 100%; height: 100%; touch-action: none; cursor: grab; }
+    canvas.dragging { cursor: grabbing; }
+
+    .rec-badge {
+      position: absolute; top: 14px; left: 16px; display: none; align-items: center; gap: 10px;
+      padding: 8px 16px; border-radius: 999px; background: rgba(15, 23, 42, 0.9); color: #ffffff;
+      font-size: 0.95rem; font-weight: 700; pointer-events: none; box-shadow: 0 4px 14px rgba(0, 0, 0, 0.2); z-index: 10;
+    }
+    .rec-badge.active { display: inline-flex; }
+    .rec-dot { width: 11px; height: 11px; border-radius: 50%; background: #ef4444; animation: recPulse 1s infinite ease-in-out; }
+    @keyframes recPulse { 0%, 100% { opacity: 1; transform: scale(1); } 50% { opacity: 0.3; transform: scale(0.82); } }
+
+    .toast {
+      position: absolute; top: 14px; left: 50%; transform: translateX(-50%) translateY(-10px);
+      opacity: 0; pointer-events: none; padding: 10px 20px; border-radius: var(--radius-md);
+      background: rgba(15, 23, 42, 0.92); color: #ffffff; font-size: 0.95rem; font-weight: 600;
+      box-shadow: 0 8px 24px rgba(15, 23, 42, 0.25); transition: opacity 0.22s ease, transform 0.22s ease;
+      z-index: 20; max-width: 90%; text-align: center;
+    }
+    .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+    .toast.error { background: rgba(185, 28, 28, 0.95); }
+
+    .control-bar {
+      flex: 0 0 auto; display: flex; flex-wrap: wrap; align-items: center; justify-content: center;
+      gap: 10px; padding: 10px 14px calc(10px + env(safe-area-inset-bottom, 0px));
+      background: var(--bg-bar); border-top: 1.5px solid var(--border-color);
+    }
+    .control-group { display: inline-flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px; }
+    .divider { width: 1.5px; height: 30px; background: #cbd5e1; margin: 0 2px; }
+
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+      min-height: 48px; padding: 8px 16px; border-radius: var(--radius-sm);
+      border: 1.5px solid #94a3b8; background: #ffffff; color: var(--ink-primary);
+      font-family: inherit; font-size: 0.95rem; font-weight: 700; cursor: pointer;
+      touch-action: manipulation; transition: background-color 0.14s, border-color 0.14s, transform 0.08s; white-space: nowrap;
+    }
+    .btn:active:not(:disabled) { transform: scale(0.97); }
+    .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+    .btn-primary { background: var(--blue-primary); border-color: var(--blue-primary); color: #ffffff; }
+    .btn-primary:hover:not(:disabled) { background: var(--blue-hover); border-color: var(--blue-hover); }
+    .btn-optimal { background: var(--red-soft); border-color: #f87171; color: var(--red-primary); }
+    .btn-optimal:hover:not(:disabled) { background: #fee2e2; }
+    .btn-record { background: #fff1f2; border-color: #fda4af; color: #be123c; }
+    .btn-record.recording { background: var(--red-primary); border-color: var(--red-primary); color: #ffffff; }
+
+    .segmented { display: inline-flex; border: 1.5px solid #94a3b8; border-radius: var(--radius-sm); overflow: hidden; background: #ffffff; min-height: 48px; }
+    .seg-btn {
+      min-width: 48px; min-height: 45px; padding: 0 13px; border: none; background: transparent;
+      color: var(--ink-secondary); font-family: inherit; font-size: 0.95rem; font-weight: 700;
+      cursor: pointer; touch-action: manipulation; transition: background-color 0.14s, color 0.14s;
+    }
+    .seg-btn + .seg-btn { border-left: 1.5px solid #cbd5e1; }
+    .seg-btn.active { background: var(--ink-primary); color: #ffffff; }
+
+    .chip {
+      display: inline-flex; align-items: center; justify-content: center; gap: 7px;
+      min-height: 48px; padding: 8px 14px; border-radius: var(--radius-sm);
+      border: 1.5px solid #94a3b8; background: #ffffff; color: var(--ink-secondary);
+      font-family: inherit; font-size: 0.93rem; font-weight: 700; cursor: pointer;
+      touch-action: manipulation; transition: all 0.14s ease; white-space: nowrap;
+    }
+    .chip::before {
+      content: ""; width: 11px; height: 11px; border-radius: 50%; border: 2px solid #94a3b8;
+      background: transparent; flex-shrink: 0; transition: all 0.14s ease;
+    }
+    .chip.active { background: var(--blue-soft); border-color: var(--blue-primary); color: var(--blue-primary); }
+    .chip.active::before { border-color: var(--blue-primary); background: var(--blue-primary); }
+
+    @media (max-width: 960px) {
+      .divider { display: none; }
+      .top-bar { padding: 8px 12px; }
+      .control-bar { gap: 7px; padding: 8px 10px calc(8px + env(safe-area-inset-bottom, 0px)); }
+      .btn, .chip { padding: 6px 12px; font-size: 0.9rem; }
+    }
+
+    .btn-more-ctrl { display: none; background: #f1f5f9; border-color: #64748b; color: #0f172a; }
+    .btn-more-ctrl.open { background: #0f172a; border-color: #0f172a; color: #ffffff; }
+    @media (max-width: 768px) {
+      .top-bar { padding: 6px 10px; gap: 4px 8px; }
+      .problem-text { font-size: clamp(0.78rem, 3.1vw, 0.95rem); line-height: 1.35; }
+      .stage-pill { padding: 3px 10px; font-size: 0.74rem; }
+      .control-bar { padding: 6px 8px calc(6px + env(safe-area-inset-bottom, 0px)); gap: 6px; }
+      .control-group { gap: 6px; }
+      .divider { display: none; }
+      .btn, .chip { min-height: 36px; padding: 5px 10px; font-size: 0.82rem; border-radius: 8px; }
+      .segmented { min-height: 36px; border-radius: 8px; }
+      .seg-btn { min-width: 36px; min-height: 34px; padding: 0 9px; font-size: 0.82rem; }
+      .btn-more-ctrl { display: inline-flex; }
+      .control-bar:not(.mobile-expanded) > *:not(:first-child) { display: none; }
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell" id="appShell">
+    <header class="top-bar">
+      <div class="top-left">
+        <a href="index.html" class="back-link">← 目錄</a>
+        <div class="problem-text">
+          <span class="problem-badge">微積分 1/12 公式</span>過三次曲線 <span class="math-it">y</span> = <span class="math-it">x</span>³ − 3<span class="math-it">x</span> 上切點 <span class="math-it">P</span>(<span class="math-it">t</span>, <span class="math-it">t</span>³−3<span class="math-it">t</span>) 作切線交曲線於 <span class="math-it">Q</span>，驗證重根韋達關係 <span class="math-it">x</span><sub><span class="math-it">Q</span></sub> = −2<span class="math-it">t</span> 與面積 <span class="math-it">A</span> = (|<span class="math-it">a</span>|/12)(<span class="math-it">β</span> − <span class="math-it">α</span>)⁴。
+        </div>
+      </div>
+      <div id="stagePill" class="stage-pill">思考模式：按「播放」或拖曳切點 P 開始演示</div>
+    </header>
+
+    <main class="stage-area" id="stageArea">
+      <canvas id="geoCanvas"></canvas>
+      <div id="recBadge" class="rec-badge">
+        <span class="rec-dot"></span>
+        <span>錄製中：階段一 → 階段二（完成後自動下載）</span>
+      </div>
+      <div id="toast" class="toast" role="status" aria-live="polite"></div>
+    </main>
+
+    <footer class="control-bar" id="controlBar" aria-label="動畫控制列">
+      <div class="control-group">
+        <button id="btnPlayPause" class="btn btn-primary" type="button">播放</button>
+        <button id="btnReplay" class="btn" type="button">重設初始畫面</button>
+        <button id="btnJumpOptimal" class="btn btn-optimal" type="button">跳至經典值 (t=1)</button>
+        <button id="btnMoreCtrl" class="btn btn-more-ctrl" type="button" aria-expanded="false">輔助／設定</button>
+      </div>
+
+      <div class="divider" aria-hidden="true"></div>
+
+      <div class="segmented" role="group" aria-label="播放速度">
+        <button class="seg-btn" data-speed="0.55" type="button">慢</button>
+        <button class="seg-btn active" data-speed="1.0" type="button">中</button>
+        <button class="seg-btn" data-speed="1.65" type="button">快</button>
+      </div>
+
+      <div class="divider" aria-hidden="true"></div>
+
+      <div class="control-group" role="group" aria-label="輔助線顯示開關">
+        <button id="chipSpan" class="chip" type="button" aria-pressed="false">水平跨距 3|t|</button>
+        <button id="chipInflect" class="chip" type="button" aria-pressed="false">反曲點對稱標示</button>
+        <button id="chipHud" class="chip" type="button" aria-pressed="false">數值面板</button>
+      </div>
+
+      <div class="divider" aria-hidden="true"></div>
+
+      <div class="control-group">
+        <button id="btnFullscreen" class="btn" type="button">全螢幕</button>
+        <button id="btnRecord" class="btn btn-record" type="button">錄製影片 (WebM)</button>
+      </div>
+    </footer>
+  </div>
+
+  <script>
+    const canvas = document.getElementById('geoCanvas');
+    const ctx = canvas.getContext('2d');
+    const stageArea = document.getElementById('stageArea');
+    const stagePill = document.getElementById('stagePill');
+    const btnPlayPause = document.getElementById('btnPlayPause');
+    const btnReplay = document.getElementById('btnReplay');
+    const btnJumpOptimal = document.getElementById('btnJumpOptimal');
+    const btnMoreCtrl = document.getElementById('btnMoreCtrl');
+    const controlBar = document.getElementById('controlBar');
+    const chipSpan = document.getElementById('chipSpan');
+    const chipInflect = document.getElementById('chipInflect');
+    const chipHud = document.getElementById('chipHud');
+    const btnFullscreen = document.getElementById('btnFullscreen');
+    const btnRecord = document.getElementById('btnRecord');
+    const recBadge = document.getElementById('recBadge');
+    const toastEl = document.getElementById('toast');
+
+    const HIT_RADIUS_PX = 54;
+    const STROKE = { main: 3.0, active: 3.2, aux: 2.3, thin: 1.6 };
+    const WORLD = { minX: -3.4, maxX: 3.8, minY: -5.2, maxY: 5.2 };
+
+    const view = { cssW: 1, cssH: 1, dpr: 1, scale: 1, ox: 0, oy: 0, fontScale: 1 };
+
+    function resizeCanvas() {
+      const rect = stageArea.getBoundingClientRect();
+      view.cssW = Math.max(320, Math.round(rect.width));
+      view.cssH = Math.max(240, Math.round(rect.height));
+      view.dpr = Math.min(window.devicePixelRatio || 1, 2.5);
+      canvas.width = Math.round(view.cssW * view.dpr);
+      canvas.height = Math.round(view.cssH * view.dpr);
+
+      const worldW = WORLD.maxX - WORLD.minX;
+      const worldH = WORLD.maxY - WORLD.minY;
+      view.scale = Math.min(view.cssW / worldW, view.cssH / worldH);
+      const midX = (WORLD.minX + WORLD.maxX) / 2;
+      const midY = (WORLD.minY + WORLD.maxY) / 2;
+      view.ox = view.cssW / 2 - midX * view.scale;
+      view.oy = view.cssH / 2 + midY * view.scale;
+      view.fontScale = Math.max(0.82, Math.min(1.22, Math.min(view.cssW, view.cssH) / 620));
+    }
+
+    function w2s(p) { return { x: view.ox + p.x * view.scale, y: view.oy - p.y * view.scale }; }
+    function s2w(x, y) { return { x: (x - view.ox) / view.scale, y: (view.oy - y) / view.scale }; }
+
+    function getLabelFont() { return `italic 700 ${Math.round(26 * view.fontScale)}px Georgia, "Times New Roman", serif`; }
+    function getCoordFont() { return `italic 700 ${Math.round(19 * view.fontScale)}px Georgia, "Times New Roman", serif`; }
+    function getNumFont() { return `700 ${Math.round(18 * view.fontScale)}px Georgia, "Times New Roman", serif`; }
+
+    function drawLabelWithHalo(text, x, y, opts = {}) {
+      const { font = getLabelFont(), color = '#0f172a', align = 'center', baseline = 'middle', halo = 5 } = opts;
+      ctx.save();
+      ctx.font = font;
+      ctx.textAlign = align;
+      ctx.textBaseline = baseline;
+      ctx.lineJoin = 'round';
+      ctx.lineWidth = halo;
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.94)';
+      ctx.strokeText(text, x, y);
+      ctx.fillStyle = color;
+      ctx.fillText(text, x, y);
+      ctx.restore();
+    }
+
+    function drawVertexLabel(text, x, y, color = '#0f172a', align = 'center') {
+      drawLabelWithHalo(text, x, y, { font: getLabelFont(), color, align, halo: 5 });
+    }
+    function drawCoordLabel(text, x, y, color = '#0f172a', align = 'center') {
+      drawLabelWithHalo(text, x, y, { font: getCoordFont(), color, align, halo: 5 });
+    }
+
+    function drawRoundedRectPath(x, y, w, h, r) {
+      const rad = Math.min(r, w / 2, h / 2);
+      ctx.beginPath();
+      ctx.moveTo(x + rad, y);
+      ctx.arcTo(x + w, y, x + w, y + h, rad);
+      ctx.arcTo(x + w, y + h, x, y + h, rad);
+      ctx.arcTo(x, y + h, x, y, rad);
+      ctx.arcTo(x, y, x + w, y, rad);
+      ctx.closePath();
+    }
+
+    function drawDraggablePoint(worldPt, color = '#dc2626', pulsePhase = 0) {
+      const sp = w2s(worldPt);
+      const pulse = 0.5 + 0.5 * Math.sin(pulsePhase);
+      ctx.save();
+      ctx.beginPath();
+      ctx.arc(sp.x, sp.y, 13 + pulse * 4, 0, Math.PI * 2);
+      ctx.fillStyle = 'rgba(220, 38, 38, 0.16)';
+      ctx.fill();
+      ctx.beginPath();
+      ctx.arc(sp.x, sp.y, 8, 0, Math.PI * 2);
+      ctx.fillStyle = '#ffffff';
+      ctx.fill();
+      ctx.lineWidth = 3;
+      ctx.strokeStyle = color;
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.arc(sp.x, sp.y, 3.5, 0, Math.PI * 2);
+      ctx.fillStyle = color;
+      ctx.fill();
+      ctx.restore();
+    }
+
+    function f(x) { return x * x * x - 3 * x; }
+    function fp(x) { return 3 * x * x - 3; }
+
+    const state = {
+      t: 0.85,
+      isPlaying: false,
+      stage: 0,
+      animT: 0,
+      speed: 1.0,
+      showSpan: false,
+      showInflect: false,
+      showHud: false,
+      dragging: false,
+      pulse: 0
+    };
+
+    let toastTimer = null;
+    function showToast(msg, isErr = false) {
+      toastEl.textContent = msg;
+      toastEl.className = 'toast show' + (isErr ? ' error' : '');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => toastEl.classList.remove('show'), 2600);
+    }
+
+    function syncChips() {
+      chipSpan.classList.toggle('active', state.showSpan);
+      chipSpan.setAttribute('aria-pressed', String(state.showSpan));
+      chipInflect.classList.toggle('active', state.showInflect);
+      chipInflect.setAttribute('aria-pressed', String(state.showInflect));
+      chipHud.classList.toggle('active', state.showHud);
+      chipHud.setAttribute('aria-pressed', String(state.showHud));
+    }
+
+    function updateStagePill() {
+      if (state.stage === 0) {
+        stagePill.className = 'stage-pill';
+        stagePill.textContent = '思考模式：按「播放」或拖曳切點 P 開始演示';
+      } else if (Math.abs(state.t) < 0.04) {
+        stagePill.className = 'stage-pill stage-optimal';
+        stagePill.textContent = '反曲點特例：t = 0 時為三重根，切線穿過曲線且面積為 0';
+      } else if (Math.abs(Math.abs(state.t) - 1.0) < 0.04) {
+        stagePill.className = 'stage-pill stage-optimal';
+        stagePill.textContent = '經典值：t = ±1 時水平切線跨距 3，圍成面積 27/4 = 6.75';
+      } else if (state.stage === 1) {
+        stagePill.className = 'stage-pill';
+        stagePill.textContent = '階段一：拖曳切點 P，觀察切線與另一交點 Q 的連動關係';
+      } else {
+        stagePill.className = 'stage-pill stage-2';
+        stagePill.textContent = '階段二：重根韋達定理 x_Q = −2t 與 1/12 四次方公式驗證';
+      }
+    }
+
+    function drawAxes() {
+      ctx.save();
+      ctx.strokeStyle = '#94a3b8';
+      ctx.lineWidth = 1.6;
+      const xL = w2s({ x: WORLD.minX + 0.2, y: 0 });
+      const xR = w2s({ x: WORLD.maxX - 0.2, y: 0 });
+      const yB = w2s({ x: 0, y: WORLD.minY + 0.2 });
+      const yT = w2s({ x: 0, y: WORLD.maxY - 0.2 });
+      ctx.beginPath();
+      ctx.moveTo(xL.x, xL.y); ctx.lineTo(xR.x, xR.y);
+      ctx.moveTo(yB.x, yB.y); ctx.lineTo(yT.x, yT.y);
+      ctx.stroke();
+      ctx.fillStyle = '#94a3b8';
+      ctx.beginPath();
+      ctx.moveTo(xR.x + 6, xR.y); ctx.lineTo(xR.x - 5, xR.y - 5); ctx.lineTo(xR.x - 5, xR.y + 5); ctx.closePath(); ctx.fill();
+      ctx.beginPath();
+      ctx.moveTo(yT.x, yT.y - 6); ctx.lineTo(yT.x - 5, yT.y + 5); ctx.lineTo(yT.x + 5, yT.y + 5); ctx.closePath(); ctx.fill();
+      drawCoordLabel('x', xR.x + 14, xR.y + 2, '#64748b');
+      drawCoordLabel('y', yT.x + 14, yT.y - 2, '#64748b');
+      ctx.restore();
+    }
+
+    function drawHud(t) {
+      const xQ = -2 * t;
+      const span = 3 * Math.abs(t);
+      const area = (27 / 4) * Math.pow(t, 4);
+      const w = Math.min(310, Math.max(250, view.cssW * 0.28));
+      const h = 186;
+      const x = view.cssW - w - 16;
+      const y = 16;
+      ctx.save();
+      drawRoundedRectPath(x, y, w, h, 14);
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.94)';
+      ctx.fill();
+      ctx.lineWidth = 1.5;
+      ctx.strokeStyle = '#cbd5e1';
+      ctx.stroke();
+
+      ctx.fillStyle = '#0f172a';
+      ctx.font = '700 15px "Noto Sans TC", sans-serif';
+      ctx.textAlign = 'left';
+      ctx.fillText('三次切線 1/12 驗證面板', x + 16, y + 26);
+
+      ctx.font = '600 13.5px "Noto Sans TC", sans-serif';
+      ctx.fillStyle = '#dc2626';
+      ctx.fillText(`切點 P：α = t = ${t.toFixed(2)}`, x + 16, y + 56);
+
+      ctx.fillStyle = '#1d4ed8';
+      ctx.fillText(`另交點 Q：β = −2t = ${xQ.toFixed(2)}`, x + 16, y + 82);
+
+      ctx.fillStyle = '#334155';
+      ctx.fillText(`水平跨距 |β − α| = 3|t| = ${span.toFixed(2)}`, x + 16, y + 108);
+
+      ctx.fillStyle = '#1d4ed8';
+      ctx.font = '700 14.5px "Noto Sans TC", sans-serif';
+      ctx.fillText(`面積 A = (1/12)(3|t|)⁴ = ${area.toFixed(2)}`, x + 16, y + 140);
+
+      ctx.fillStyle = '#0f766e';
+      ctx.font = '600 12.5px "Noto Sans TC", sans-serif';
+      ctx.fillText('三根之和：t + t + (−2t) = 0', x + 16, y + 166);
+      ctx.restore();
+    }
+
+    function render() {
+      ctx.save();
+      ctx.scale(view.dpr, view.dpr);
+      ctx.clearRect(0, 0, view.cssW, view.cssH);
+
+      drawAxes();
+
+      const t = state.t;
+      const xQ = -2 * t;
+      const pP = { x: t, y: f(t) };
+      const pQ = { x: xQ, y: f(xQ) };
+      const m = fp(t);
+
+      // 1. Shaded region between cubic and tangent
+      if (Math.abs(t) > 0.02) {
+        const x1 = Math.min(t, xQ), x2 = Math.max(t, xQ);
+        ctx.save();
+        ctx.beginPath();
+        const sStart = w2s({ x: x1, y: f(x1) });
+        ctx.moveTo(sStart.x, sStart.y);
+        const steps = 70;
+        for (let i = 1; i <= steps; i++) {
+          const xw = x1 + (x2 - x1) * (i / steps);
+          const sp = w2s({ x: xw, y: f(xw) });
+          ctx.lineTo(sp.x, sp.y);
+        }
+        ctx.closePath();
+        ctx.fillStyle = 'rgba(29, 78, 216, 0.16)';
+        ctx.fill();
+        ctx.restore();
+      }
+
+      // 2. Cubic curve y = x^3 - 3x
+      ctx.save();
+      ctx.strokeStyle = '#0f172a';
+      ctx.lineWidth = STROKE.main;
+      ctx.beginPath();
+      let started = false;
+      for (let xw = -2.45; xw <= 2.45; xw += 0.025) {
+        const yw = f(xw);
+        if (yw < WORLD.minY - 1 || yw > WORLD.maxY + 1) continue;
+        const sp = w2s({ x: xw, y: yw });
+        if (!started) { ctx.moveTo(sp.x, sp.y); started = true; }
+        else ctx.lineTo(sp.x, sp.y);
+      }
+      ctx.stroke();
+      ctx.restore();
+
+      // 3. Tangent line at P
+      const tx1 = WORLD.minX + 0.1, tx2 = WORLD.maxX - 0.1;
+      const sT1 = w2s({ x: tx1, y: pP.y + m * (tx1 - t) });
+      const sT2 = w2s({ x: tx2, y: pP.y + m * (tx2 - t) });
+      ctx.save();
+      ctx.strokeStyle = '#dc2626';
+      ctx.lineWidth = STROKE.active;
+      ctx.beginPath(); ctx.moveTo(sT1.x, sT1.y); ctx.lineTo(sT2.x, sT2.y); ctx.stroke();
+      ctx.restore();
+
+      const sP = w2s(pP), sQ = w2s(pQ);
+
+      // 4. Optional span & drop lines
+      if (state.showSpan && Math.abs(t) > 0.04) {
+        const sP0 = w2s({ x: t, y: 0 }), sQ0 = w2s({ x: xQ, y: 0 });
+        ctx.save();
+        ctx.strokeStyle = '#64748b';
+        ctx.lineWidth = 1.5;
+        ctx.setLineDash([5, 4]);
+        ctx.beginPath();
+        ctx.moveTo(sP.x, sP.y); ctx.lineTo(sP0.x, sP0.y);
+        ctx.moveTo(sQ.x, sQ.y); ctx.lineTo(sQ0.x, sQ0.y);
+        ctx.stroke();
+        ctx.setLineDash([]);
+        const barY = w2s({ x: 0, y: 3.4 }).y;
+        ctx.strokeStyle = '#1d4ed8';
+        ctx.lineWidth = 2.0;
+        ctx.beginPath();
+        ctx.moveTo(sP0.x, barY); ctx.lineTo(sQ0.x, barY);
+        ctx.moveTo(sP0.x, barY - 6); ctx.lineTo(sP0.x, barY + 6);
+        ctx.moveTo(sQ0.x, barY - 6); ctx.lineTo(sQ0.x, barY + 6);
+        ctx.stroke();
+        ctx.restore();
+        drawCoordLabel(`3|t| = ${(3 * Math.abs(t)).toFixed(2)}`, (sP0.x + sQ0.x) / 2, barY - 16, '#1d4ed8');
+      }
+
+      // 5. Optional inflection point
+      if (state.showInflect) {
+        const sO = w2s({ x: 0, y: 0 });
+        ctx.save();
+        ctx.beginPath(); ctx.arc(sO.x, sO.y, 6, 0, Math.PI * 2);
+        ctx.fillStyle = '#0f766e'; ctx.fill();
+        ctx.restore();
+        drawCoordLabel('反曲點 O(0, 0)', sO.x + 68, sO.y - 16, '#0f766e');
+      }
+
+      // 6. Points Q and draggable P
+      if (Math.abs(t) > 0.04) {
+        ctx.save();
+        ctx.beginPath(); ctx.arc(sQ.x, sQ.y, 6, 0, Math.PI * 2);
+        ctx.fillStyle = '#1d4ed8'; ctx.fill();
+        ctx.restore();
+        drawVertexLabel('Q', sQ.x + (t > 0 ? -20 : 20), sQ.y - 14, '#1d4ed8');
+      }
+
+      drawDraggablePoint(pP, '#dc2626', state.pulse);
+      drawVertexLabel('P', sP.x + (t >= 0 ? 22 : -22), sP.y + 18, '#dc2626');
+
+      if (state.showHud) drawHud(t);
+
+      ctx.restore();
+    }
+
+    function getCanvasPt(e) {
+      const rect = canvas.getBoundingClientRect();
+      return { x: e.clientX - rect.left, y: e.clientY - rect.top };
+    }
+
+    canvas.addEventListener('pointerdown', (e) => {
+      const pt = getCanvasPt(e);
+      const sP = w2s({ x: state.t, y: f(state.t) });
+      if (Math.hypot(pt.x - sP.x, pt.y - sP.y) < HIT_RADIUS_PX) {
+        state.dragging = true;
+        state.isPlaying = false;
+        btnPlayPause.textContent = '播放';
+        canvas.classList.add('dragging');
+        canvas.setPointerCapture(e.pointerId);
+      }
+    });
+
+    canvas.addEventListener('pointermove', (e) => {
+      if (!state.dragging) return;
+      const wp = s2w(getCanvasPt(e).x, getCanvasPt(e).y);
+      let nt = Math.max(-1.18, Math.min(1.18, wp.x));
+      if (Math.abs(nt - 1.0) < 0.05) nt = 1.0;
+      else if (Math.abs(nt + 1.0) < 0.05) nt = -1.0;
+      else if (Math.abs(nt) < 0.05) nt = 0.0;
+      state.t = nt;
+      updateStagePill();
+    });
+
+    canvas.addEventListener('pointerup', () => {
+      state.dragging = false;
+      canvas.classList.remove('dragging');
+    });
+
+    btnPlayPause.addEventListener('click', () => {
+      state.isPlaying = !state.isPlaying;
+      if (state.isPlaying && state.stage === 0) {
+        state.stage = 1;
+        state.animT = 0;
+      }
+      btnPlayPause.textContent = state.isPlaying ? '暫停' : '播放';
+      updateStagePill();
+    });
+
+    btnReplay.addEventListener('click', () => {
+      state.isPlaying = false;
+      state.stage = 0;
+      state.animT = 0;
+      state.t = 0.85;
+      state.showSpan = false;
+      state.showInflect = false;
+      state.showHud = false;
+      btnPlayPause.textContent = '播放';
+      syncChips();
+      updateStagePill();
+    });
+
+    btnJumpOptimal.addEventListener('click', () => {
+      state.isPlaying = false;
+      state.stage = 2;
+      state.t = 1.0;
+      state.showSpan = true;
+      state.showInflect = true;
+      state.showHud = true;
+      btnPlayPause.textContent = '播放';
+      syncChips();
+      updateStagePill();
+    });
+
+    chipSpan.addEventListener('click', () => { state.showSpan = !state.showSpan; syncChips(); });
+    chipInflect.addEventListener('click', () => { state.showInflect = !state.showInflect; syncChips(); });
+    chipHud.addEventListener('click', () => { state.showHud = !state.showHud; syncChips(); });
+
+    document.querySelectorAll('.seg-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.seg-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        state.speed = parseFloat(btn.dataset.speed);
+      });
+    });
+
+    btnMoreCtrl.addEventListener('click', () => {
+      const open = controlBar.classList.toggle('mobile-expanded');
+      btnMoreCtrl.classList.toggle('open', open);
+      btnMoreCtrl.setAttribute('aria-expanded', String(open));
+    });
+
+    btnFullscreen.addEventListener('click', () => {
+      if (!document.fullscreenElement) {
+        document.documentElement.requestFullscreen?.().catch(() => showToast('目前環境不支援全螢幕模式', true));
+      } else {
+        document.exitFullscreen?.();
+      }
+    });
+
+    let mediaRecorder = null;
+    btnRecord.addEventListener('click', () => {
+      if (mediaRecorder && mediaRecorder.state === 'recording') {
+        mediaRecorder.stop();
+        return;
+      }
+      if (!canvas.captureStream || typeof MediaRecorder === 'undefined') {
+        showToast('此瀏覽器不支援畫布錄影功能', true);
+        return;
+      }
+      try {
+        const stream = canvas.captureStream(30);
+        const chunks = [];
+        mediaRecorder = new MediaRecorder(stream, { mimeType: 'video/webm' });
+        mediaRecorder.ondataavailable = (ev) => { if (ev.data.size > 0) chunks.push(ev.data); };
+        mediaRecorder.onstop = () => {
+          btnRecord.classList.remove('recording');
+          btnRecord.textContent = '錄製影片 (WebM)';
+          recBadge.classList.remove('active');
+          const blob = new Blob(chunks, { type: 'video/webm' });
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          a.href = url; a.download = 'calc_cubic_1_12.webm'; a.click();
+          setTimeout(() => URL.revokeObjectURL(url), 1000);
+        };
+        mediaRecorder.start();
+        btnRecord.classList.add('recording');
+        btnRecord.textContent = '停止錄製';
+        recBadge.classList.add('active');
+        state.stage = 1; state.animT = 0; state.isPlaying = true;
+        btnPlayPause.textContent = '暫停';
+        updateStagePill();
+      } catch (err) {
+        showToast('啟動錄影失敗，請改用 Chrome 或 Edge', true);
+      }
+    });
+
+    let lastTs = performance.now();
+    function loop(ts) {
+      const dt = Math.min(0.05, (ts - lastTs) / 1000);
+      lastTs = ts;
+      state.pulse += dt * 3.0;
+
+      if (state.isPlaying) {
+        state.animT += dt * state.speed;
+        if (state.animT < 4.5) {
+          state.stage = 1;
+          const u = state.animT / 4.5;
+          state.t = 1.05 * Math.cos(u * Math.PI); // sweeps from 1.05 through inflection 0 to -1.05
+        } else if (state.animT < 9.5) {
+          if (state.stage !== 2) {
+            state.stage = 2;
+            state.showSpan = true;
+            state.showInflect = true;
+            state.showHud = true;
+            syncChips();
+            updateStagePill();
+          }
+          const u = Math.min(1, (state.animT - 4.5) / 2.5);
+          state.t = -1.05 + 2.05 * u; // sweeps to classic t = 1.0
+        } else {
+          state.t = 1.0;
+          state.isPlaying = false;
+          btnPlayPause.textContent = '播放';
+          updateStagePill();
+          if (mediaRecorder && mediaRecorder.state === 'recording') mediaRecorder.stop();
+        }
+      }
+
+      render();
+      requestAnimationFrame(loop);
+    }
+
+    window.addEventListener('resize', resizeCanvas);
+    resizeCanvas();
+    updateStagePill();
+    requestAnimationFrame(loop);
+  </script>
+</body>
+</html>

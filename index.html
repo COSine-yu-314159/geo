@@ -179,16 +179,16 @@
     <header>
       <div>
         <h1>幾何動態教學演示目錄</h1>
-        <div class="sub">點擊任一題目卡片進入互動演示（共 53 題，皆預設暫停無輔助線）</div>
+        <div class="sub">點擊任一題目卡片進入互動演示（共 56 題，皆預設暫停無輔助線）</div>
       </div>
       <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
         <a class="player-launch-btn" href="player.html">課堂左側選單播放</a>
         <div class="tabs" role="group" aria-label="章節篩選">
-          <button class="tab-btn active" data-filter="all" type="button">全部（53）</button>
+          <button class="tab-btn active" data-filter="all" type="button">全部（54）</button>
           <button class="tab-btn" data-filter="g1" type="button">幾何 1（24）</button>
           <button class="tab-btn" data-filter="g2" type="button">幾何 2（4）</button>
           <button class="tab-btn" data-filter="inv" type="button">反演變換（21）</button>
-          <button class="tab-btn" data-filter="calc" type="button">微積分（4）</button>
+          <button class="tab-btn" data-filter="calc" type="button">微積分（5）</button>
         </div>
       </div>
     </header>
@@ -250,6 +250,9 @@
       <button class="bm-btn calc" type="button" data-target="card-calc_4-2_limacon" data-group="calc">微 4.2</button>
       <button class="bm-btn calc" type="button" data-target="card-calc_9-1_jacobian" data-group="calc">微 9.1</button>
       <button class="bm-btn calc" type="button" data-target="card-calc_10-1_gaussian" data-group="calc">微 10.1</button>
+      <button class="bm-btn calc" type="button" data-target="card-calc_cycloid" data-group="calc">擺線</button>
+      <button class="bm-btn calc" type="button" data-target="card-calc_parabola_1_6" data-group="calc">微 1/6</button>
+      <button class="bm-btn calc" type="button" data-target="card-calc_cubic_1_12" data-group="calc">微 1/12</button>
     </nav>
     <main class="grid" id="cardGrid">
       <a id="card-g1_1-8" class="card" data-group="g1" href="g1_1-8.html">
@@ -1270,6 +1273,74 @@
               <text x="66" y="88" font-size="11.5" font-style="italic" font-weight="700" fill="#1d4ed8">Db</text>
               <text x="114" y="42" font-size="11" font-style="italic" font-weight="700" fill="#dc2626">(b, b)</text>
               <text x="134" y="86" font-size="11.5" font-style="italic" font-weight="700" fill="#dc2626">D√2b</text>
+            </svg>
+          </div>
+        </div>
+      </a>
+    
+      <a class="card" id="card-calc_cycloid" data-group="calc" href="calc_cycloid.html">
+        <div class="card-top">
+          <span class="problem-badge">擺線推導</span>
+        </div>
+        <div class="card-body">
+          <div class="problem-full">擺線參數式推導：半徑為 <span class="math-it">r</span> 的圓沿 <span class="math-it">x</span> 軸向右無滑動滾動，藉由 <span class="math-it">OT</span> = 弧 <span class="math-it">TP</span> = <span class="math-it">rθ</span> 與向量分解，推導 <span class="math-it">x</span> = <span class="math-it">r</span>(<span class="math-it">θ</span> − sin <span class="math-it">θ</span>)、<span class="math-it">y</span> = <span class="math-it">r</span>(1 − cos <span class="math-it">θ</span>)。</div>
+          <div class="thumb-box" aria-label="擺線推導 原題縮圖">
+            <svg viewBox="0 0 210 130" xmlns="http://www.w3.org/2000/svg" font-family="Georgia, 'Times New Roman', serif">
+              <line x1="16" y1="106" x2="196" y2="106" stroke="#64748b" stroke-width="1.5"/>
+              <line x1="26" y1="16" x2="26" y2="112" stroke="#64748b" stroke-width="1.5"/>
+              <path d="M 26,106 Q 68,26 108,26 Q 148,26 190,106" fill="none" stroke="#94a3b8" stroke-width="1.4" stroke-dasharray="4,3"/>
+              <path d="M 26,106 Q 40,86 48,70" fill="none" stroke="#1d4ed8" stroke-width="2.4"/>
+              <circle cx="78" cy="66" r="40" fill="rgba(241,245,249,0.5)" stroke="#0f172a" stroke-width="2"/>
+              <line x1="26" y1="106" x2="78" y2="106" stroke="#0f766e" stroke-width="3"/>
+              <path d="M 78,106 A 40,40 0 0,1 42,84" fill="none" stroke="#0f766e" stroke-width="3"/>
+              <line x1="78" y1="66" x2="78" y2="106" stroke="#64748b" stroke-width="1.3" stroke-dasharray="3,3"/>
+              <line x1="78" y1="66" x2="42" y2="84" stroke="#dc2626" stroke-width="2"/>
+              <circle cx="78" cy="66" r="3" fill="#0f766e"/>
+              <circle cx="42" cy="84" r="3.5" fill="#1d4ed8"/>
+              <text x="84" y="61" font-size="11.5" font-style="italic" font-weight="700" fill="#0f172a">C(rθ,r)</text>
+              <text x="34" y="81" font-size="12" font-style="italic" font-weight="700" fill="#1d4ed8" text-anchor="end">P</text>
+              <text x="52" y="120" font-size="11" font-style="italic" font-weight="700" fill="#0f766e" text-anchor="middle">rθ</text>
+            </svg>
+          </div>
+        </div>
+      </a>
+      <a class="card" id="card-calc_parabola_1_6" data-group="calc" href="calc_parabola_1_6.html">
+        <div class="card-top">
+          <span class="problem-badge">微積分 1/6 公式</span>
+        </div>
+        <div class="card-body">
+          <div class="problem-full">拋物線 <span class="math-it">y</span> = <span class="math-it">ax</span>² 與割線 <span class="math-it">AB</span> 交於 <span class="math-it">x</span> = <span class="math-it">α</span>、<span class="math-it">β</span>，拖曳端點動態驗證弓形面積 (|<span class="math-it">a</span>|/6)(<span class="math-it">β</span> − <span class="math-it">α</span>)³、阿基米德 4/3 三角形與兩切線 1/12 區域。</div>
+          <div class="thumb-box" aria-label="微積分 1/6 公式 縮圖">
+            <svg viewBox="0 0 210 130" xmlns="http://www.w3.org/2000/svg" font-family="Georgia, 'Times New Roman', serif">
+              <line x1="16" y1="104" x2="196" y2="104" stroke="#94a3b8" stroke-width="1.2"/>
+              <line x1="48" y1="120" x2="48" y2="14" stroke="#94a3b8" stroke-width="1.2"/>
+              <path d="M 54 88 Q 104 122 158 34 L 54 88 Z" fill="#dbeafe" fill-opacity="0.75"/>
+              <path d="M 28 32 Q 100 156 176 16" fill="none" stroke="#0f172a" stroke-width="2.2"/>
+              <line x1="34" y1="98" x2="178" y2="24" stroke="#1d4ed8" stroke-width="2"/>
+              <line x1="54" y1="88" x2="106" y2="112" stroke="#dc2626" stroke-width="1.5" stroke-dasharray="4 3"/>
+              <line x1="106" y1="112" x2="158" y2="34" stroke="#dc2626" stroke-width="1.5" stroke-dasharray="4 3"/>
+              <circle cx="54" cy="88" r="3.5" fill="#1d4ed8"/>
+              <circle cx="158" cy="34" r="3.5" fill="#1d4ed8"/>
+              <text x="108" y="82" font-size="12" fill="#1d4ed8" font-weight="700" text-anchor="middle">1/6</text>
+            </svg>
+          </div>
+        </div>
+      </a>
+      <a class="card" id="card-calc_cubic_1_12" data-group="calc" href="calc_cubic_1_12.html">
+        <div class="card-top">
+          <span class="problem-badge">微積分 1/12 公式</span>
+        </div>
+        <div class="card-body">
+          <div class="problem-full">三次曲線 <span class="math-it">y</span> = <span class="math-it">x</span>³ − 3<span class="math-it">x</span> 過切點 <span class="math-it">P</span>(<span class="math-it">t</span>) 作切線交曲線於 <span class="math-it">Q</span>(−2<span class="math-it">t</span>)，動態驗證重根韋達關係、反曲點面積歸零與 1/12 四次方公式。</div>
+          <div class="thumb-box" aria-label="微積分 1/12 公式 縮圖">
+            <svg viewBox="0 0 210 130" xmlns="http://www.w3.org/2000/svg" font-family="Georgia, 'Times New Roman', serif">
+              <line x1="16" y1="68" x2="196" y2="68" stroke="#94a3b8" stroke-width="1.2"/>
+              <line x1="105" y1="120" x2="105" y2="14" stroke="#94a3b8" stroke-width="1.2"/>
+              <path d="M 42 94 C 66 26, 86 24, 105 68 C 124 112, 144 108, 168 38" fill="none" stroke="#0f172a" stroke-width="2.2"/>
+              <line x1="28" y1="94" x2="182" y2="94" stroke="#dc2626" stroke-width="2"/>
+              <circle cx="136" cy="94" r="3.8" fill="#dc2626"/>
+              <circle cx="42" cy="94" r="3.5" fill="#1d4ed8"/>
+              <text x="90" y="60" font-size="12" fill="#1d4ed8" font-weight="700" text-anchor="middle">1/12</text>
             </svg>
           </div>
         </div>

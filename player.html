@@ -794,6 +794,27 @@ const PROBLEMS = [
     "badge": "微 10.1",
     "fullBadge": "微積分 例題 10.1 高斯積分夾擠法",
     "summary": "圓夾正方形 D_b ⊂ S_b ⊂ D_{√2b} 動態擴張與上下界即時收斂，證 ∫₀^∞ e^{-x²} dx = √π / 2"
+  },
+  {
+    "file": "calc_cycloid.html",
+    "group": "calc",
+    "badge": "擺線推導",
+    "fullBadge": "微積分 擺線參數式推導",
+    "summary": "半徑 r 的圓沿 x 軸無滑動滾動，透過 OT = 弧 TP = rθ 與向量分解 OC + CP 推導擺線參數式"
+  },
+  {
+    "file": "calc_parabola_1_6.html",
+    "group": "calc",
+    "badge": "微 1/6",
+    "fullBadge": "微積分 拋物線 1/6 與兩切線 1/12 公式",
+    "summary": "拖曳割線交點 A、B，即時驗證 1/6 弓形面積、阿基米德 4/3 三角形與兩切線 1/12 面積比例"
+  },
+  {
+    "file": "calc_cubic_1_12.html",
+    "group": "calc",
+    "badge": "微 1/12",
+    "fullBadge": "微積分 三次函數切線 1/12 公式",
+    "summary": "拖曳三次曲線切點 P(t)，即時驗證重根韋達關係 x_Q = −2t、反曲點面積歸零與 1/12 四次方公式"
   }
 ];
 
@@ -957,7 +978,7 @@ let initialFile = null;
 try {
   const params = new URLSearchParams(window.location.search);
   const qGroup = params.get("group");
-  if (qGroup && ["all", "g1", "g2", "inv"].includes(qGroup)) {
+  if (qGroup && ["all", "g1", "g2", "inv", "calc"].includes(qGroup)) {
     currentGroup = qGroup;
     document.querySelectorAll(".filter-btn").forEach(b => {
       b.classList.toggle("active", b.dataset.group === qGroup);

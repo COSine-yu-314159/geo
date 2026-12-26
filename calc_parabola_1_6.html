@@ -1,0 +1,763 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>微積分 1/6 與 1/12 公式 互動白板演示</title>
+  <style>
+    :root {
+      --bg-canvas: #ffffff;
+      --bg-bar: #f8fafc;
+      --ink-primary: #0f172a;
+      --ink-secondary: #334155;
+      --border-color: #cbd5e1;
+      --blue-primary: #1d4ed8;
+      --blue-hover: #1e40af;
+      --blue-soft: #eff6ff;
+      --red-primary: #dc2626;
+      --red-hover: #b91c1c;
+      --red-soft: #fef2f2;
+      --teal-primary: #0f766e;
+      --radius-md: 12px;
+      --radius-sm: 10px;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+
+    html, body {
+      width: 100%; height: 100%; height: 100dvh;
+      overflow: hidden; overscroll-behavior: none; touch-action: none;
+      user-select: none; -webkit-user-select: none;
+      background-color: var(--bg-canvas); color: var(--ink-primary);
+      font-family: "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+
+    .app-shell { display: flex; flex-direction: column; width: 100%; height: 100%; background: var(--bg-canvas); }
+
+    .top-bar {
+      flex: 0 0 auto; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+      gap: 8px 16px; padding: 10px 18px; background: var(--bg-bar); border-bottom: 1.5px solid var(--border-color);
+    }
+
+    .top-left { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; }
+
+    .back-link {
+      display: inline-flex; align-items: center; gap: 4px; padding: 4px 11px; border-radius: 8px;
+      border: 1.5px solid #94a3b8; background: #ffffff; color: var(--ink-primary);
+      text-decoration: none; font-size: 0.88rem; font-weight: 700; white-space: nowrap;
+      transition: background-color 0.15s, border-color 0.15s;
+    }
+    .back-link:hover { background: var(--blue-soft); border-color: var(--blue-primary); color: var(--blue-primary); }
+
+    .problem-text { font-size: clamp(0.95rem, 1.5vw, 1.18rem); font-weight: 700; color: var(--ink-primary); line-height: 1.45; }
+    .problem-badge {
+      display: inline-block; background: var(--ink-primary); color: #ffffff;
+      padding: 2px 10px; border-radius: 6px; margin-right: 8px;
+      font-size: 0.92em; font-weight: 700; letter-spacing: 0.02em; vertical-align: baseline;
+    }
+    .math-it { font-family: Georgia, "Times New Roman", serif; font-style: italic; font-weight: 700; }
+
+    .stage-pill {
+      display: inline-flex; align-items: center; gap: 6px; padding: 5px 14px; border-radius: 999px;
+      font-size: clamp(0.82rem, 1.08vw, 0.96rem); font-weight: 700; white-space: nowrap;
+      border: 1.5px solid #cbd5e1; background: #f1f5f9; color: #334155;
+      transition: background-color 0.2s, color 0.2s, border-color 0.2s;
+    }
+    .stage-pill.stage-2 { background: var(--blue-soft); color: var(--blue-primary); border-color: #93c5fd; }
+    .stage-pill.stage-optimal { background: var(--red-soft); color: var(--red-primary); border-color: #fca5a5; }
+
+    .stage-area { position: relative; flex: 1 1 auto; min-height: 0; width: 100%; background: #ffffff; touch-action: none; overflow: hidden; }
+    canvas { display: block; width: 100%; height: 100%; touch-action: none; cursor: grab; }
+    canvas.dragging { cursor: grabbing; }
+
+    .rec-badge {
+      position: absolute; top: 14px; left: 16px; display: none; align-items: center; gap: 10px;
+      padding: 8px 16px; border-radius: 999px; background: rgba(15, 23, 42, 0.9); color: #ffffff;
+      font-size: 0.95rem; font-weight: 700; pointer-events: none; box-shadow: 0 4px 14px rgba(0, 0, 0, 0.2); z-index: 10;
+    }
+    .rec-badge.active { display: inline-flex; }
+    .rec-dot { width: 11px; height: 11px; border-radius: 50%; background: #ef4444; animation: recPulse 1s infinite ease-in-out; }
+    @keyframes recPulse { 0%, 100% { opacity: 1; transform: scale(1); } 50% { opacity: 0.3; transform: scale(0.82); } }
+
+    .toast {
+      position: absolute; top: 14px; left: 50%; transform: translateX(-50%) translateY(-10px);
+      opacity: 0; pointer-events: none; padding: 10px 20px; border-radius: var(--radius-md);
+      background: rgba(15, 23, 42, 0.92); color: #ffffff; font-size: 0.95rem; font-weight: 600;
+      box-shadow: 0 8px 24px rgba(15, 23, 42, 0.25); transition: opacity 0.22s ease, transform 0.22s ease;
+      z-index: 20; max-width: 90%; text-align: center;
+    }
+    .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+    .toast.error { background: rgba(185, 28, 28, 0.95); }
+
+    .control-bar {
+      flex: 0 0 auto; display: flex; flex-wrap: wrap; align-items: center; justify-content: center;
+      gap: 10px; padding: 10px 14px calc(10px + env(safe-area-inset-bottom, 0px));
+      background: var(--bg-bar); border-top: 1.5px solid var(--border-color);
+    }
+    .control-group { display: inline-flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px; }
+    .divider { width: 1.5px; height: 30px; background: #cbd5e1; margin: 0 2px; }
+
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+      min-height: 48px; padding: 8px 16px; border-radius: var(--radius-sm);
+      border: 1.5px solid #94a3b8; background: #ffffff; color: var(--ink-primary);
+      font-family: inherit; font-size: 0.95rem; font-weight: 700; cursor: pointer;
+      touch-action: manipulation; transition: background-color 0.14s, border-color 0.14s, transform 0.08s; white-space: nowrap;
+    }
+    .btn:active:not(:disabled) { transform: scale(0.97); }
+    .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+    .btn-primary { background: var(--blue-primary); border-color: var(--blue-primary); color: #ffffff; }
+    .btn-primary:hover:not(:disabled) { background: var(--blue-hover); border-color: var(--blue-hover); }
+    .btn-optimal { background: var(--red-soft); border-color: #f87171; color: var(--red-primary); }
+    .btn-optimal:hover:not(:disabled) { background: #fee2e2; }
+    .btn-record { background: #fff1f2; border-color: #fda4af; color: #be123c; }
+    .btn-record.recording { background: var(--red-primary); border-color: var(--red-primary); color: #ffffff; }
+
+    .segmented { display: inline-flex; border: 1.5px solid #94a3b8; border-radius: var(--radius-sm); overflow: hidden; background: #ffffff; min-height: 48px; }
+    .seg-btn {
+      min-width: 48px; min-height: 45px; padding: 0 13px; border: none; background: transparent;
+      color: var(--ink-secondary); font-family: inherit; font-size: 0.95rem; font-weight: 700;
+      cursor: pointer; touch-action: manipulation; transition: background-color 0.14s, color 0.14s;
+    }
+    .seg-btn + .seg-btn { border-left: 1.5px solid #cbd5e1; }
+    .seg-btn.active { background: var(--ink-primary); color: #ffffff; }
+
+    .chip {
+      display: inline-flex; align-items: center; justify-content: center; gap: 7px;
+      min-height: 48px; padding: 8px 14px; border-radius: var(--radius-sm);
+      border: 1.5px solid #94a3b8; background: #ffffff; color: var(--ink-secondary);
+      font-family: inherit; font-size: 0.93rem; font-weight: 700; cursor: pointer;
+      touch-action: manipulation; transition: all 0.14s ease; white-space: nowrap;
+    }
+    .chip::before {
+      content: ""; width: 11px; height: 11px; border-radius: 50%; border: 2px solid #94a3b8;
+      background: transparent; flex-shrink: 0; transition: all 0.14s ease;
+    }
+    .chip.active { background: var(--blue-soft); border-color: var(--blue-primary); color: var(--blue-primary); }
+    .chip.active::before { border-color: var(--blue-primary); background: var(--blue-primary); }
+
+    @media (max-width: 960px) {
+      .divider { display: none; }
+      .top-bar { padding: 8px 12px; }
+      .control-bar { gap: 7px; padding: 8px 10px calc(8px + env(safe-area-inset-bottom, 0px)); }
+      .btn, .chip { padding: 6px 12px; font-size: 0.9rem; }
+    }
+
+    .btn-more-ctrl { display: none; background: #f1f5f9; border-color: #64748b; color: #0f172a; }
+    .btn-more-ctrl.open { background: #0f172a; border-color: #0f172a; color: #ffffff; }
+    @media (max-width: 768px) {
+      .top-bar { padding: 6px 10px; gap: 4px 8px; }
+      .problem-text { font-size: clamp(0.78rem, 3.1vw, 0.95rem); line-height: 1.35; }
+      .stage-pill { padding: 3px 10px; font-size: 0.74rem; }
+      .control-bar { padding: 6px 8px calc(6px + env(safe-area-inset-bottom, 0px)); gap: 6px; }
+      .control-group { gap: 6px; }
+      .divider { display: none; }
+      .btn, .chip { min-height: 36px; padding: 5px 10px; font-size: 0.82rem; border-radius: 8px; }
+      .segmented { min-height: 36px; border-radius: 8px; }
+      .seg-btn { min-width: 36px; min-height: 34px; padding: 0 9px; font-size: 0.82rem; }
+      .btn-more-ctrl { display: inline-flex; }
+      .control-bar:not(.mobile-expanded) > *:not(:first-child) { display: none; }
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell" id="appShell">
+    <header class="top-bar">
+      <div class="top-left">
+        <a href="index.html" class="back-link">← 目錄</a>
+        <div class="problem-text">
+          <span class="problem-badge">微積分 1/6 公式</span>拋物線 <span class="math-it">y</span> = <span class="math-it">ax</span>²（<span class="math-it">a</span> = 0.5）與割線 <span class="math-it">AB</span> 交於 <span class="math-it">x</span> = <span class="math-it">α</span>、<span class="math-it">β</span>，動態驗證弓形面積 <span class="math-it">A</span> = (|<span class="math-it">a</span>|/6)(<span class="math-it">β</span> − <span class="math-it">α</span>)³ 與兩切線 1/12 區域。
+        </div>
+      </div>
+      <div id="stagePill" class="stage-pill">思考模式：按「播放」或拖曳動點 A、B 開始演示</div>
+    </header>
+
+    <main class="stage-area" id="stageArea">
+      <canvas id="geoCanvas"></canvas>
+      <div id="recBadge" class="rec-badge">
+        <span class="rec-dot"></span>
+        <span>錄製中：階段一 → 階段二（完成後自動下載）</span>
+      </div>
+      <div id="toast" class="toast" role="status" aria-live="polite"></div>
+    </main>
+
+    <footer class="control-bar" id="controlBar" aria-label="動畫控制列">
+      <div class="control-group">
+        <button id="btnPlayPause" class="btn btn-primary" type="button">播放</button>
+        <button id="btnReplay" class="btn" type="button">重設初始畫面</button>
+        <button id="btnJumpOptimal" class="btn btn-optimal" type="button">跳至標準例題</button>
+        <button id="btnMoreCtrl" class="btn btn-more-ctrl" type="button" aria-expanded="false">輔助／設定</button>
+      </div>
+
+      <div class="divider" aria-hidden="true"></div>
+
+      <div class="segmented" role="group" aria-label="播放速度">
+        <button class="seg-btn" data-speed="0.55" type="button">慢</button>
+        <button class="seg-btn active" data-speed="1.0" type="button">中</button>
+        <button class="seg-btn" data-speed="1.65" type="button">快</button>
+      </div>
+
+      <div class="divider" aria-hidden="true"></div>
+
+      <div class="control-group" role="group" aria-label="輔助線顯示開關">
+        <button id="chipArch" class="chip" type="button" aria-pressed="false">阿基米德三角形</button>
+        <button id="chipTan" class="chip" type="button" aria-pressed="false">兩切線 1/12 區域</button>
+        <button id="chipHud" class="chip" type="button" aria-pressed="false">數值面板</button>
+      </div>
+
+      <div class="divider" aria-hidden="true"></div>
+
+      <div class="control-group">
+        <button id="btnFullscreen" class="btn" type="button">全螢幕</button>
+        <button id="btnRecord" class="btn btn-record" type="button">錄製影片 (WebM)</button>
+      </div>
+    </footer>
+  </div>
+
+  <script>
+    const canvas = document.getElementById('geoCanvas');
+    const ctx = canvas.getContext('2d');
+    const stageArea = document.getElementById('stageArea');
+    const stagePill = document.getElementById('stagePill');
+    const btnPlayPause = document.getElementById('btnPlayPause');
+    const btnReplay = document.getElementById('btnReplay');
+    const btnJumpOptimal = document.getElementById('btnJumpOptimal');
+    const btnMoreCtrl = document.getElementById('btnMoreCtrl');
+    const controlBar = document.getElementById('controlBar');
+    const chipArch = document.getElementById('chipArch');
+    const chipTan = document.getElementById('chipTan');
+    const chipHud = document.getElementById('chipHud');
+    const btnFullscreen = document.getElementById('btnFullscreen');
+    const btnRecord = document.getElementById('btnRecord');
+    const recBadge = document.getElementById('recBadge');
+    const toastEl = document.getElementById('toast');
+
+    const HIT_RADIUS_PX = 54;
+    const STROKE = { main: 3.0, active: 3.2, aux: 2.3, thin: 1.6 };
+    const A_COEF = 0.5;
+    const WORLD = { minX: -5.2, maxX: 6.4, minY: -4.2, maxY: 8.6 };
+
+    const view = { cssW: 1, cssH: 1, dpr: 1, scale: 1, ox: 0, oy: 0, fontScale: 1 };
+
+    function resizeCanvas() {
+      const rect = stageArea.getBoundingClientRect();
+      view.cssW = Math.max(320, Math.round(rect.width));
+      view.cssH = Math.max(240, Math.round(rect.height));
+      view.dpr = Math.min(window.devicePixelRatio || 1, 2.5);
+      canvas.width = Math.round(view.cssW * view.dpr);
+      canvas.height = Math.round(view.cssH * view.dpr);
+
+      const worldW = WORLD.maxX - WORLD.minX;
+      const worldH = WORLD.maxY - WORLD.minY;
+      view.scale = Math.min(view.cssW / worldW, view.cssH / worldH);
+      const midX = (WORLD.minX + WORLD.maxX) / 2;
+      const midY = (WORLD.minY + WORLD.maxY) / 2;
+      view.ox = view.cssW / 2 - midX * view.scale;
+      view.oy = view.cssH / 2 + midY * view.scale;
+      view.fontScale = Math.max(0.82, Math.min(1.22, Math.min(view.cssW, view.cssH) / 620));
+    }
+
+    function w2s(p) { return { x: view.ox + p.x * view.scale, y: view.oy - p.y * view.scale }; }
+    function s2w(x, y) { return { x: (x - view.ox) / view.scale, y: (view.oy - y) / view.scale }; }
+
+    function getLabelFont() { return `italic 700 ${Math.round(26 * view.fontScale)}px Georgia, "Times New Roman", serif`; }
+    function getCoordFont() { return `italic 700 ${Math.round(19 * view.fontScale)}px Georgia, "Times New Roman", serif`; }
+    function getNumFont() { return `700 ${Math.round(18 * view.fontScale)}px Georgia, "Times New Roman", serif`; }
+
+    function drawLabelWithHalo(text, x, y, opts = {}) {
+      const { font = getLabelFont(), color = '#0f172a', align = 'center', baseline = 'middle', halo = 5 } = opts;
+      ctx.save();
+      ctx.font = font;
+      ctx.textAlign = align;
+      ctx.textBaseline = baseline;
+      ctx.lineJoin = 'round';
+      ctx.lineWidth = halo;
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.94)';
+      ctx.strokeText(text, x, y);
+      ctx.fillStyle = color;
+      ctx.fillText(text, x, y);
+      ctx.restore();
+    }
+
+    function drawVertexLabel(text, x, y, color = '#0f172a', align = 'center') {
+      drawLabelWithHalo(text, x, y, { font: getLabelFont(), color, align, halo: 5 });
+    }
+    function drawCoordLabel(text, x, y, color = '#0f172a', align = 'center') {
+      drawLabelWithHalo(text, x, y, { font: getCoordFont(), color, align, halo: 5 });
+    }
+    function drawNumLabel(text, x, y, color = '#0f172a', align = 'center') {
+      drawLabelWithHalo(text, x, y, { font: getNumFont(), color, align, halo: 5 });
+    }
+
+    function drawRoundedRectPath(x, y, w, h, r) {
+      const rad = Math.min(r, w / 2, h / 2);
+      ctx.beginPath();
+      ctx.moveTo(x + rad, y);
+      ctx.arcTo(x + w, y, x + w, y + h, rad);
+      ctx.arcTo(x + w, y + h, x, y + h, rad);
+      ctx.arcTo(x, y + h, x, y, rad);
+      ctx.arcTo(x, y, x + w, y, rad);
+      ctx.closePath();
+    }
+
+    function drawDraggablePoint(worldPt, color = '#1d4ed8', pulsePhase = 0) {
+      const sp = w2s(worldPt);
+      const pulse = 0.5 + 0.5 * Math.sin(pulsePhase);
+      ctx.save();
+      ctx.beginPath();
+      ctx.arc(sp.x, sp.y, 13 + pulse * 4, 0, Math.PI * 2);
+      ctx.fillStyle = color === '#dc2626' ? 'rgba(220, 38, 38, 0.16)' : 'rgba(29, 78, 216, 0.16)';
+      ctx.fill();
+      ctx.beginPath();
+      ctx.arc(sp.x, sp.y, 8, 0, Math.PI * 2);
+      ctx.fillStyle = '#ffffff';
+      ctx.fill();
+      ctx.lineWidth = 3;
+      ctx.strokeStyle = color;
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.arc(sp.x, sp.y, 3.5, 0, Math.PI * 2);
+      ctx.fillStyle = color;
+      ctx.fill();
+      ctx.restore();
+    }
+
+    function f(x) { return A_COEF * x * x; }
+    function fp(x) { return 2 * A_COEF * x; }
+
+    // State
+    const state = {
+      alpha: -1.5,
+      beta: 3.5,
+      isPlaying: false,
+      stage: 0, // 0: thinking, 1: observe secant, 2: aux + formulas
+      animT: 0,
+      speed: 1.0,
+      showArch: false,
+      showTan: false,
+      showHud: false,
+      auxAlpha: 0,
+      dragging: null,
+      pulse: 0
+    };
+
+    let toastTimer = null;
+    function showToast(msg, isErr = false) {
+      toastEl.textContent = msg;
+      toastEl.className = 'toast show' + (isErr ? ' error' : '');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => toastEl.classList.remove('show'), 2600);
+    }
+
+    function syncChips() {
+      chipArch.classList.toggle('active', state.showArch);
+      chipArch.setAttribute('aria-pressed', String(state.showArch));
+      chipTan.classList.toggle('active', state.showTan);
+      chipTan.setAttribute('aria-pressed', String(state.showTan));
+      chipHud.classList.toggle('active', state.showHud);
+      chipHud.setAttribute('aria-pressed', String(state.showHud));
+    }
+
+    function updateStagePill() {
+      if (state.stage === 0) {
+        stagePill.className = 'stage-pill';
+        stagePill.textContent = '思考模式：按「播放」或拖曳動點 A、B 開始演示';
+      } else if (state.stage === 1) {
+        stagePill.className = 'stage-pill';
+        stagePill.textContent = '階段一：觀察割線傾斜時，拋物線弓形面積只取決於水平跨距 β − α';
+      } else {
+        const isStd = Math.abs(state.alpha + 2) < 0.08 && Math.abs(state.beta - 4) < 0.08;
+        stagePill.className = 'stage-pill ' + (isStd ? 'stage-optimal' : 'stage-2');
+        stagePill.textContent = isStd
+          ? '標準例題：α = −2, β = 4 → 弓形面積 18，兩切線面積 9'
+          : '階段二：驗證 1/6 弓形公式、阿基米德 4/3 三角形與兩切線 1/12 公式';
+      }
+    }
+
+    function drawAxes() {
+      ctx.save();
+      ctx.strokeStyle = '#94a3b8';
+      ctx.lineWidth = 1.6;
+      const xL = w2s({ x: WORLD.minX + 0.3, y: 0 });
+      const xR = w2s({ x: WORLD.maxX - 0.3, y: 0 });
+      const yB = w2s({ x: 0, y: WORLD.minY + 0.3 });
+      const yT = w2s({ x: 0, y: WORLD.maxY - 0.3 });
+      ctx.beginPath();
+      ctx.moveTo(xL.x, xL.y); ctx.lineTo(xR.x, xR.y);
+      ctx.moveTo(yB.x, yB.y); ctx.lineTo(yT.x, yT.y);
+      ctx.stroke();
+      // Arrowheads
+      ctx.fillStyle = '#94a3b8';
+      ctx.beginPath();
+      ctx.moveTo(xR.x + 6, xR.y); ctx.lineTo(xR.x - 5, xR.y - 5); ctx.lineTo(xR.x - 5, xR.y + 5); ctx.closePath(); ctx.fill();
+      ctx.beginPath();
+      ctx.moveTo(yT.x, yT.y - 6); ctx.lineTo(yT.x - 5, yT.y + 5); ctx.lineTo(yT.x + 5, yT.y + 5); ctx.closePath(); ctx.fill();
+      drawCoordLabel('x', xR.x + 14, xR.y + 2, '#64748b');
+      drawCoordLabel('y', yT.x + 14, yT.y - 2, '#64748b');
+      const o = w2s({ x: 0, y: 0 });
+      drawCoordLabel('O', o.x - 14, o.y + 16, '#64748b');
+      ctx.restore();
+    }
+
+    function drawHud(alpha, beta) {
+      const L = Math.abs(beta - alpha);
+      const areaSec = (A_COEF / 6) * L * L * L;
+      const areaTri = areaSec * 0.75;
+      const areaTan = areaSec * 0.5;
+      const w = Math.min(310, Math.max(248, view.cssW * 0.28));
+      const h = 192;
+      const x = view.cssW - w - 16;
+      const y = 16;
+      ctx.save();
+      drawRoundedRectPath(x, y, w, h, 14);
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.94)';
+      ctx.fill();
+      ctx.lineWidth = 1.5;
+      ctx.strokeStyle = '#cbd5e1';
+      ctx.stroke();
+
+      ctx.fillStyle = '#0f172a';
+      ctx.font = '700 15px "Noto Sans TC", sans-serif';
+      ctx.textAlign = 'left';
+      ctx.fillText('即時面積驗證面板 (a = 0.5)', x + 16, y + 26);
+
+      ctx.font = '600 13.5px "Noto Sans TC", sans-serif';
+      ctx.fillStyle = '#334155';
+      ctx.fillText(`α = ${alpha.toFixed(2)}，β = ${beta.toFixed(2)}`, x + 16, y + 54);
+      ctx.fillText(`水平跨距 β − α = ${L.toFixed(2)}`, x + 16, y + 78);
+
+      ctx.fillStyle = '#1d4ed8';
+      ctx.font = '700 14px "Noto Sans TC", sans-serif';
+      ctx.fillText(`1/6 弓形面積 = ${areaSec.toFixed(2)}`, x + 16, y + 108);
+
+      ctx.fillStyle = '#0f766e';
+      ctx.fillText(`內接最大 △ = ${areaTri.toFixed(2)} (佔 3/4)`, x + 16, y + 136);
+
+      ctx.fillStyle = '#dc2626';
+      ctx.fillText(`兩切線 1/12 面積 = ${areaTan.toFixed(2)} (佔 1/2)`, x + 16, y + 164);
+      ctx.restore();
+    }
+
+    function render() {
+      ctx.save();
+      ctx.scale(view.dpr, view.dpr);
+      ctx.clearRect(0, 0, view.cssW, view.cssH);
+
+      drawAxes();
+
+      const a = Math.min(state.alpha, state.beta);
+      const b = Math.max(state.alpha, state.beta);
+      const pA = { x: a, y: f(a) };
+      const pB = { x: b, y: f(b) };
+      const xm = (a + b) / 2;
+      const pM = { x: xm, y: f(xm) };
+      const pMidChord = { x: xm, y: (pA.y + pB.y) / 2 };
+      const pP = { x: xm, y: A_COEF * a * b };
+
+      // 1. Shaded 1/6 parabolic segment
+      ctx.save();
+      ctx.beginPath();
+      const sA = w2s(pA);
+      ctx.moveTo(sA.x, sA.y);
+      const steps = 60;
+      for (let i = 1; i <= steps; i++) {
+        const xw = a + (b - a) * (i / steps);
+        const sp = w2s({ x: xw, y: f(xw) });
+        ctx.lineTo(sp.x, sp.y);
+      }
+      ctx.closePath();
+      ctx.fillStyle = 'rgba(29, 78, 216, 0.14)';
+      ctx.fill();
+      ctx.restore();
+
+      // 2. Optional Archimedes inscribed triangle
+      if (state.showArch) {
+        const sM = w2s(pM), sB = w2s(pB), sMC = w2s(pMidChord);
+        ctx.save();
+        ctx.beginPath();
+        ctx.moveTo(sA.x, sA.y); ctx.lineTo(sM.x, sM.y); ctx.lineTo(sB.x, sB.y); ctx.closePath();
+        ctx.fillStyle = 'rgba(15, 118, 110, 0.22)';
+        ctx.fill();
+        ctx.strokeStyle = '#0f766e';
+        ctx.lineWidth = STROKE.aux;
+        ctx.stroke();
+        // Midline vertical segment
+        ctx.setLineDash([6, 5]);
+        ctx.beginPath(); ctx.moveTo(sM.x, sM.y); ctx.lineTo(sMC.x, sMC.y); ctx.stroke();
+        ctx.restore();
+        drawVertexLabel('M', sM.x, sM.y + 22, '#0f766e');
+      }
+
+      // 3. Optional Two-Tangent 1/12 region
+      if (state.showTan) {
+        const sP = w2s(pP), sB = w2s(pB);
+        ctx.save();
+        ctx.beginPath();
+        ctx.moveTo(sA.x, sA.y);
+        for (let i = 1; i <= steps; i++) {
+          const xw = a + (b - a) * (i / steps);
+          const sp = w2s({ x: xw, y: f(xw) });
+          ctx.lineTo(sp.x, sp.y);
+        }
+        ctx.lineTo(sP.x, sP.y);
+        ctx.closePath();
+        ctx.fillStyle = 'rgba(220, 38, 38, 0.16)';
+        ctx.fill();
+
+        ctx.strokeStyle = '#dc2626';
+        ctx.lineWidth = STROKE.aux;
+        ctx.setLineDash([7, 5]);
+        ctx.beginPath();
+        ctx.moveTo(sA.x, sA.y); ctx.lineTo(sP.x, sP.y); ctx.lineTo(sB.x, sB.y);
+        ctx.stroke();
+        ctx.restore();
+
+        ctx.save();
+        ctx.beginPath(); ctx.arc(sP.x, sP.y, 5, 0, Math.PI * 2);
+        ctx.fillStyle = '#dc2626'; ctx.fill();
+        ctx.restore();
+        drawVertexLabel('P', sP.x + 16, sP.y + 12, '#dc2626');
+      }
+
+      // 4. Parabola y = 0.5 x^2
+      ctx.save();
+      ctx.strokeStyle = '#0f172a';
+      ctx.lineWidth = STROKE.main;
+      ctx.beginPath();
+      let started = false;
+      for (let xw = -4.3; xw <= 4.3; xw += 0.05) {
+        const sp = w2s({ x: xw, y: f(xw) });
+        if (!started) { ctx.moveTo(sp.x, sp.y); started = true; }
+        else ctx.lineTo(sp.x, sp.y);
+      }
+      ctx.stroke();
+      ctx.restore();
+
+      // 5. Secant Line AB
+      const m = (pB.y - pA.y) / (b - a || 1e-6);
+      const sL1 = w2s({ x: a - 0.8, y: pA.y - 0.8 * m });
+      const sL2 = w2s({ x: b + 0.8, y: pB.y + 0.8 * m });
+      ctx.save();
+      ctx.strokeStyle = '#1d4ed8';
+      ctx.lineWidth = STROKE.active;
+      ctx.beginPath(); ctx.moveTo(sL1.x, sL1.y); ctx.lineTo(sL2.x, sL2.y); ctx.stroke();
+      ctx.restore();
+
+      // 6. Drop lines to x-axis for alpha, beta
+      const sA0 = w2s({ x: a, y: 0 }), sB0 = w2s({ x: b, y: 0 }), sB = w2s(pB);
+      ctx.save();
+      ctx.strokeStyle = '#64748b';
+      ctx.lineWidth = 1.4;
+      ctx.setLineDash([4, 4]);
+      ctx.beginPath();
+      ctx.moveTo(sA.x, sA.y); ctx.lineTo(sA0.x, sA0.y);
+      ctx.moveTo(sB.x, sB.y); ctx.lineTo(sB0.x, sB0.y);
+      ctx.stroke();
+      ctx.restore();
+
+      drawCoordLabel(`α = ${a.toFixed(1)}`, sA0.x, sA0.y + 20, '#334155');
+      drawCoordLabel(`β = ${b.toFixed(1)}`, sB0.x, sB0.y + 20, '#334155');
+
+      // 7. Draggable points A, B
+      drawDraggablePoint(pA, '#1d4ed8', state.pulse);
+      drawDraggablePoint(pB, '#1d4ed8', state.pulse + 1.5);
+      drawVertexLabel('A', sA.x - 22, sA.y - 12, '#0f172a');
+      drawVertexLabel('B', sB.x + 22, sB.y - 12, '#0f172a');
+
+      // 8. HUD
+      if (state.showHud) drawHud(a, b);
+
+      ctx.restore();
+    }
+
+    // Pointer Events for dragging A / B
+    function getCanvasPt(e) {
+      const rect = canvas.getBoundingClientRect();
+      return { x: e.clientX - rect.left, y: e.clientY - rect.top };
+    }
+
+    canvas.addEventListener('pointerdown', (e) => {
+      const pt = getCanvasPt(e);
+      const sA = w2s({ x: state.alpha, y: f(state.alpha) });
+      const sB = w2s({ x: state.beta, y: f(state.beta) });
+      const dA = Math.hypot(pt.x - sA.x, pt.y - sA.y);
+      const dB = Math.hypot(pt.x - sB.x, pt.y - sB.y);
+      if (dA < HIT_RADIUS_PX && dA <= dB) {
+        state.dragging = 'A';
+      } else if (dB < HIT_RADIUS_PX) {
+        state.dragging = 'B';
+      }
+      if (state.dragging) {
+        state.isPlaying = false;
+        btnPlayPause.textContent = '播放';
+        canvas.classList.add('dragging');
+        canvas.setPointerCapture(e.pointerId);
+      }
+    });
+
+    canvas.addEventListener('pointermove', (e) => {
+      if (!state.dragging) return;
+      const wp = s2w(getCanvasPt(e).x, getCanvasPt(e).y);
+      let nx = Math.max(-4.0, Math.min(4.0, wp.x));
+      if (Math.abs(nx - Math.round(nx)) < 0.08) nx = Math.round(nx);
+      if (state.dragging === 'A') {
+        if (Math.abs(nx - state.beta) > 0.6) state.alpha = nx;
+      } else {
+        if (Math.abs(nx - state.alpha) > 0.6) state.beta = nx;
+      }
+      updateStagePill();
+    });
+
+    canvas.addEventListener('pointerup', () => {
+      state.dragging = null;
+      canvas.classList.remove('dragging');
+    });
+
+    // Controls
+    btnPlayPause.addEventListener('click', () => {
+      state.isPlaying = !state.isPlaying;
+      if (state.isPlaying && state.stage === 0) {
+        state.stage = 1;
+        state.animT = 0;
+      }
+      btnPlayPause.textContent = state.isPlaying ? '暫停' : '播放';
+      updateStagePill();
+    });
+
+    btnReplay.addEventListener('click', () => {
+      state.isPlaying = false;
+      state.stage = 0;
+      state.animT = 0;
+      state.alpha = -1.5;
+      state.beta = 3.5;
+      state.showArch = false;
+      state.showTan = false;
+      state.showHud = false;
+      btnPlayPause.textContent = '播放';
+      syncChips();
+      updateStagePill();
+    });
+
+    btnJumpOptimal.addEventListener('click', () => {
+      state.isPlaying = false;
+      state.stage = 2;
+      state.alpha = -2.0;
+      state.beta = 4.0;
+      state.showArch = true;
+      state.showTan = true;
+      state.showHud = true;
+      btnPlayPause.textContent = '播放';
+      syncChips();
+      updateStagePill();
+    });
+
+    chipArch.addEventListener('click', () => { state.showArch = !state.showArch; syncChips(); });
+    chipTan.addEventListener('click', () => { state.showTan = !state.showTan; syncChips(); });
+    chipHud.addEventListener('click', () => { state.showHud = !state.showHud; syncChips(); });
+
+    document.querySelectorAll('.seg-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.seg-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        state.speed = parseFloat(btn.dataset.speed);
+      });
+    });
+
+    btnMoreCtrl.addEventListener('click', () => {
+      const open = controlBar.classList.toggle('mobile-expanded');
+      btnMoreCtrl.classList.toggle('open', open);
+      btnMoreCtrl.setAttribute('aria-expanded', String(open));
+    });
+
+    btnFullscreen.addEventListener('click', () => {
+      if (!document.fullscreenElement) {
+        document.documentElement.requestFullscreen?.().catch(() => showToast('目前環境不支援全螢幕模式', true));
+      } else {
+        document.exitFullscreen?.();
+      }
+    });
+
+    // WebM Recording
+    let mediaRecorder = null;
+    btnRecord.addEventListener('click', () => {
+      if (mediaRecorder && mediaRecorder.state === 'recording') {
+        mediaRecorder.stop();
+        return;
+      }
+      if (!canvas.captureStream || typeof MediaRecorder === 'undefined') {
+        showToast('此瀏覽器不支援畫布錄影功能', true);
+        return;
+      }
+      try {
+        const stream = canvas.captureStream(30);
+        const chunks = [];
+        mediaRecorder = new MediaRecorder(stream, { mimeType: 'video/webm' });
+        mediaRecorder.ondataavailable = (ev) => { if (ev.data.size > 0) chunks.push(ev.data); };
+        mediaRecorder.onstop = () => {
+          btnRecord.classList.remove('recording');
+          btnRecord.textContent = '錄製影片 (WebM)';
+          recBadge.classList.remove('active');
+          const blob = new Blob(chunks, { type: 'video/webm' });
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          a.href = url; a.download = 'calc_parabola_1_6.webm'; a.click();
+          setTimeout(() => URL.revokeObjectURL(url), 1000);
+        };
+        mediaRecorder.start();
+        btnRecord.classList.add('recording');
+        btnRecord.textContent = '停止錄製';
+        recBadge.classList.add('active');
+        state.stage = 1; state.animT = 0; state.isPlaying = true;
+        btnPlayPause.textContent = '暫停';
+        updateStagePill();
+      } catch (err) {
+        showToast('啟動錄影失敗，請改用 Chrome 或 Edge', true);
+      }
+    });
+
+    let lastTs = performance.now();
+    function loop(ts) {
+      const dt = Math.min(0.05, (ts - lastTs) / 1000);
+      lastTs = ts;
+      state.pulse += dt * 3.0;
+
+      if (state.isPlaying) {
+        state.animT += dt * state.speed;
+        if (state.animT < 4.5) {
+          state.stage = 1;
+          const u = state.animT / 4.5;
+          // Slide alpha and beta with CONSTANT span L = 4.0 to demonstrate slope-invariance!
+          const shift = -2.0 + 2.0 * Math.sin(u * Math.PI);
+          state.alpha = shift;
+          state.beta = shift + 4.0;
+        } else if (state.animT < 10.0) {
+          if (state.stage !== 2) {
+            state.stage = 2;
+            state.showArch = true;
+            state.showTan = true;
+            state.showHud = true;
+            syncChips();
+            updateStagePill();
+          }
+          const u = Math.min(1, (state.animT - 4.5) / 3.0);
+          state.alpha = -2.0;
+          state.beta = 2.0 + 2.0 * u; // smoothly expand to standard (-2, 4)
+        } else {
+          state.isPlaying = false;
+          btnPlayPause.textContent = '播放';
+          updateStagePill();
+          if (mediaRecorder && mediaRecorder.state === 'recording') mediaRecorder.stop();
+        }
+      }
+
+      render();
+      requestAnimationFrame(loop);
+    }
+
+    window.addEventListener('resize', resizeCanvas);
+    resizeCanvas();
+    updateStagePill();
+    requestAnimationFrame(loop);
+  </script>
+</body>
+</html>
