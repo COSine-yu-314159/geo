@@ -402,6 +402,7 @@
       <button type="button" class="filter-btn" data-group="g1">幾何 1 (<span id="cntG1">0</span>)</button>
       <button type="button" class="filter-btn" data-group="g2">幾何 2 (<span id="cntG2">0</span>)</button>
       <button type="button" class="filter-btn" data-group="inv">反演變換 (<span id="cntInv">0</span>)</button>
+      <button type="button" class="filter-btn" data-group="calc">微積分 (<span id="cntCalc">0</span>)</button>
     </div>
     <input type="search" id="searchInput" class="sb-search" placeholder="搜尋題號或關鍵字（如 1.18、圓）" autocomplete="off" />
   </div>
@@ -765,6 +766,34 @@ const PROBLEMS = [
     "badge": "反演 5.5",
     "fullBadge": "反演變換 5.5 中點外切圓與 G, D, X 共線",
     "summary": "過中點 M, N 之圓切外接圓於 X，以冪 (1/2)bc 反演轉為等腰切圓並驗證 G, D, X 共線"
+  },
+  {
+    "file": "calc_3-1_disk_shell.html",
+    "group": "calc",
+    "badge": "微 3.1–3.2",
+    "fullBadge": "微積分 例題 3.1–3.2 圓盤法與圓柱殼法",
+    "summary": "拋物線 y = 2x − x² 繞 x 軸（圓盤法 Vx = 16π/15）與繞 y 軸（圓柱殼法 Vy = 8π/3）微元旋轉動態比較"
+  },
+  {
+    "file": "calc_4-2_limacon.html",
+    "group": "calc",
+    "badge": "微 4.2",
+    "fullBadge": "微積分 例題 4.2 內迴圈蚶線",
+    "summary": "極坐標 r = 1 + 2 cos θ 之 r < 0 反向射線掃描（2π/3 < θ < 4π/3）與內外圈面積積分累積"
+  },
+  {
+    "file": "calc_9-1_jacobian.html",
+    "group": "calc",
+    "badge": "微 9.1–9.2",
+    "fullBadge": "微積分 例題 9.1–9.2 Jacobian 面積伸縮映射",
+    "summary": "雙視窗對照極坐標 dA = r dr dθ 與仿射變換切向量平行四邊形面積倍率 |det J|"
+  },
+  {
+    "file": "calc_10-1_gaussian.html",
+    "group": "calc",
+    "badge": "微 10.1",
+    "fullBadge": "微積分 例題 10.1 高斯積分夾擠法",
+    "summary": "圓夾正方形 D_b ⊂ S_b ⊂ D_{√2b} 動態擴張與上下界即時收斂，證 ∫₀^∞ e^{-x²} dx = √π / 2"
   }
 ];
 
@@ -792,6 +821,7 @@ function initCounts() {
   document.getElementById("cntG1").textContent = PROBLEMS.filter(p => p.group === "g1").length;
   document.getElementById("cntG2").textContent = PROBLEMS.filter(p => p.group === "g2").length;
   document.getElementById("cntInv").textContent = PROBLEMS.filter(p => p.group === "inv").length;
+  document.getElementById("cntCalc").textContent = PROBLEMS.filter(p => p.group === "calc").length;
 }
 
 function setSidebarOpen(open) {
@@ -835,7 +865,7 @@ function renderList() {
     btn.innerHTML = `
       <div class="prob-head">
         <span class="prob-badge">${p.badge}</span>
-        <span class="prob-group">${p.group === "g1" ? "幾何 1" : (p.group === "g2" ? "幾何 2" : "反演變換")}</span>
+        <span class="prob-group">${p.group === "g1" ? "幾何 1" : (p.group === "g2" ? "幾何 2" : (p.group === "calc" ? "微積分" : "反演變換"))}</span>
       </div>
       <div class="prob-summary">${p.summary}</div>
     `;

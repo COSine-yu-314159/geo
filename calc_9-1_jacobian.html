@@ -1,0 +1,1153 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>例題 9.1–9.2 Jacobian 行列式面積伸縮映射</title>
+  <style>
+    :root {
+      --bg-canvas: #ffffff;
+      --bg-bar: #f8fafc;
+      --ink-primary: #0f172a;
+      --ink-secondary: #334155;
+      --border-color: #cbd5e1;
+      --blue-primary: #1d4ed8;
+      --blue-hover: #1e40af;
+      --blue-soft: #eff6ff;
+      --red-primary: #dc2626;
+      --red-hover: #b91c1c;
+      --red-soft: #fef2f2;
+      --teal-primary: #0f766e;
+      --amber-primary: #b45309;
+      --radius-md: 12px;
+      --radius-sm: 10px;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+
+    html, body {
+      width: 100%; height: 100%; height: 100dvh;
+      overflow: hidden; overscroll-behavior: none; touch-action: none;
+      user-select: none; -webkit-user-select: none;
+      background-color: var(--bg-canvas); color: var(--ink-primary);
+      font-family: "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+
+    .app-shell { display: flex; flex-direction: column; width: 100%; height: 100%; background: var(--bg-canvas); }
+
+    .top-bar {
+      flex: 0 0 auto; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+      gap: 8px 16px; padding: 10px 18px; background: var(--bg-bar); border-bottom: 1.5px solid var(--border-color);
+    }
+
+    .back-link {
+      display: inline-flex; align-items: center; padding: 4px 11px; border-radius: 8px;
+      border: 1.5px solid #cbd5e1; background: #ffffff; color: #334155;
+      text-decoration: none; font-size: 0.88rem; font-weight: 700; margin-right: 8px;
+      transition: background-color 0.14s, border-color 0.14s, color 0.14s;
+    }
+    .back-link:hover { background: #eff6ff; border-color: #93c5fd; color: #1d4ed8; }
+
+    .problem-text { font-size: clamp(0.95rem, 1.5vw, 1.18rem); font-weight: 700; color: var(--ink-primary); line-height: 1.45; }
+    .problem-badge {
+      display: inline-block; background: var(--ink-primary); color: #ffffff;
+      padding: 2px 10px; border-radius: 6px; margin-right: 8px;
+      font-size: 0.92em; font-weight: 700; letter-spacing: 0.02em; vertical-align: baseline;
+    }
+    .math-it { font-family: Georgia, "Times New Roman", serif; font-style: italic; font-weight: 700; }
+
+    .stage-pill {
+      display: inline-flex; align-items: center; gap: 6px; padding: 5px 14px; border-radius: 999px;
+      font-size: clamp(0.82rem, 1.08vw, 0.96rem); font-weight: 700; white-space: nowrap;
+      border: 1.5px solid #cbd5e1; background: #f1f5f9; color: #334155;
+      transition: background-color 0.2s, color 0.2s, border-color 0.2s;
+    }
+    .stage-pill.stage-2 { background: var(--blue-soft); color: var(--blue-primary); border-color: #93c5fd; }
+    .stage-pill.stage-optimal { background: var(--red-soft); color: var(--red-primary); border-color: #fca5a5; }
+
+    .stage-area { position: relative; flex: 1 1 auto; min-height: 0; width: 100%; background: #ffffff; touch-action: none; overflow: hidden; }
+    canvas { display: block; width: 100%; height: 100%; touch-action: none; cursor: grab; }
+    canvas.dragging { cursor: grabbing; }
+
+    .rec-badge {
+      position: absolute; top: 14px; left: 16px; display: none; align-items: center; gap: 10px;
+      padding: 8px 16px; border-radius: 999px; background: rgba(15, 23, 42, 0.9); color: #ffffff;
+      font-size: 0.95rem; font-weight: 700; pointer-events: none; box-shadow: 0 4px 14px rgba(0, 0, 0, 0.2); z-index: 10;
+    }
+    .rec-badge.active { display: inline-flex; }
+    .rec-dot { width: 11px; height: 11px; border-radius: 50%; background: #ef4444; animation: recPulse 1s infinite ease-in-out; }
+    @keyframes recPulse { 0%, 100% { opacity: 1; transform: scale(1); } 50% { opacity: 0.3; transform: scale(0.82); } }
+
+    .toast {
+      position: absolute; top: 14px; left: 50%; transform: translateX(-50%) translateY(-10px);
+      opacity: 0; pointer-events: none; padding: 10px 20px; border-radius: var(--radius-md);
+      background: rgba(15, 23, 42, 0.92); color: #ffffff; font-size: 0.95rem; font-weight: 600;
+      box-shadow: 0 8px 24px rgba(15, 23, 42, 0.25); transition: opacity 0.22s ease, transform 0.22s ease;
+      z-index: 20; max-width: 90%; text-align: center;
+    }
+    .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+    .toast.error { background: rgba(185, 28, 28, 0.95); }
+
+    .control-bar {
+      flex: 0 0 auto; display: flex; flex-wrap: wrap; align-items: center; justify-content: center;
+      gap: 10px; padding: 10px 14px calc(10px + env(safe-area-inset-bottom, 0px));
+      background: var(--bg-bar); border-top: 1.5px solid var(--border-color);
+    }
+    .control-group { display: inline-flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px; }
+    .divider { width: 1.5px; height: 30px; background: #cbd5e1; margin: 0 2px; }
+
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+      min-height: 48px; padding: 8px 16px; border-radius: var(--radius-sm);
+      border: 1.5px solid #94a3b8; background: #ffffff; color: var(--ink-primary);
+      font-family: inherit; font-size: 0.95rem; font-weight: 700; cursor: pointer;
+      touch-action: manipulation; transition: background-color 0.14s, border-color 0.14s, transform 0.08s; white-space: nowrap;
+    }
+    .btn:active:not(:disabled) { transform: scale(0.97); }
+    .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+    .btn-primary { background: var(--blue-primary); border-color: var(--blue-primary); color: #ffffff; }
+    .btn-primary:hover:not(:disabled) { background: var(--blue-hover); border-color: var(--blue-hover); }
+    .btn-optimal { background: var(--red-soft); border-color: #f87171; color: var(--red-primary); }
+    .btn-optimal:hover:not(:disabled) { background: #fee2e2; }
+    .btn-record { background: #fff1f2; border-color: #fda4af; color: #be123c; }
+    .btn-record.recording { background: var(--red-primary); border-color: var(--red-primary); color: #ffffff; }
+
+    .segmented { display: inline-flex; border: 1.5px solid #94a3b8; border-radius: var(--radius-sm); overflow: hidden; background: #ffffff; min-height: 48px; }
+    .seg-btn {
+      min-width: 48px; min-height: 45px; padding: 0 13px; border: none; background: transparent;
+      color: var(--ink-secondary); font-family: inherit; font-size: 0.95rem; font-weight: 700;
+      cursor: pointer; touch-action: manipulation; transition: background-color 0.14s, color 0.14s; white-space: nowrap;
+    }
+    .seg-btn + .seg-btn { border-left: 1.5px solid #cbd5e1; }
+    .seg-btn.active { background: var(--ink-primary); color: #ffffff; }
+
+    .chip {
+      display: inline-flex; align-items: center; justify-content: center; gap: 7px;
+      min-height: 48px; padding: 8px 14px; border-radius: var(--radius-sm);
+      border: 1.5px solid #cbd5e1; background: #ffffff; color: #475569;
+      font-family: inherit; font-size: 0.94rem; font-weight: 700; cursor: pointer;
+      touch-action: manipulation; transition: all 0.14s; white-space: nowrap;
+    }
+    .chip .dot { width: 10px; height: 10px; border-radius: 50%; background: #cbd5e1; transition: background-color 0.14s; }
+    .chip.active { background: var(--blue-soft); border-color: var(--blue-primary); color: var(--blue-primary); }
+    .chip.active .dot { background: var(--blue-primary); }
+
+    .btn-more-ctrl { display: none; }
+
+    @media (max-width: 768px) {
+      .top-bar { padding: 6px 10px; gap: 4px 8px; }
+      .back-link { padding: 3px 8px; font-size: 0.78rem; margin-right: 4px; }
+      .problem-text { font-size: 0.86rem; line-height: 1.35; }
+      .stage-pill { font-size: 0.76rem; padding: 3px 10px; }
+      .control-bar { padding: 6px 8px calc(6px + env(safe-area-inset-bottom, 0px)); gap: 6px; }
+      .btn, .chip { min-height: 40px; padding: 5px 11px; font-size: 0.84rem; }
+      .segmented { min-height: 40px; }
+      .seg-btn { min-width: 40px; min-height: 37px; padding: 0 9px; font-size: 0.84rem; }
+      .divider { display: none; }
+      .btn-more-ctrl { display: inline-flex; }
+      .control-bar:not(.expanded) .extra-ctrl { display: none; }
+      .control-bar.expanded .extra-ctrl { display: inline-flex; }
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell" id="appShell">
+    <header class="top-bar">
+      <div class="problem-text">
+        <a class="back-link" href="index.html">← 目錄</a>
+        <span class="problem-badge">例題 9.1–9.2</span>
+        Jacobian 面積伸縮映射：<span id="headerFormula"><span class="math-it">x</span> = <span class="math-it">r</span> cos <span class="math-it">θ</span>，<span class="math-it">y</span> = <span class="math-it">r</span> sin <span class="math-it">θ</span>，求微面積 <span class="math-it">dA</span> = |<span class="math-it">J</span>| <span class="math-it">dr dθ</span></span>
+      </div>
+      <div class="stage-pill" id="stagePill">課堂思考：觀察參數矩形映至平面後之面積</div>
+    </header>
+
+    <main class="stage-area">
+      <canvas id="sceneCanvas"></canvas>
+      <div class="rec-badge" id="recBadge"><span class="rec-dot"></span><span>錄製中</span><span id="recTimer">00:00</span></div>
+      <div class="toast" id="toast"></div>
+    </main>
+
+    <footer class="control-bar" id="controlBar">
+      <div class="control-group">
+        <button class="btn btn-primary" id="btnPlay" type="button">播放動畫</button>
+        <button class="btn" id="btnReset" type="button">重設</button>
+        <button class="btn btn-optimal" id="btnOptimal" type="button">跳至結論</button>
+        <button class="btn btn-more-ctrl" id="btnMoreCtrl" type="button">更多工具</button>
+      </div>
+
+      <div class="divider"></div>
+
+      <div class="control-group">
+        <div class="segmented" role="group" aria-label="變換模式">
+          <button class="seg-btn active" data-mode="polar" type="button">極坐標</button>
+          <button class="seg-btn" data-mode="affine" type="button">仿射變換</button>
+        </div>
+      </div>
+
+      <div class="divider extra-ctrl"></div>
+
+      <div class="control-group extra-ctrl">
+        <div class="segmented" role="group" aria-label="播放速度">
+          <button class="seg-btn" data-speed="0.5" type="button">0.5x</button>
+          <button class="seg-btn active" data-speed="1" type="button">1x</button>
+          <button class="seg-btn" data-speed="2" type="button">2x</button>
+        </div>
+      </div>
+
+      <div class="divider extra-ctrl"></div>
+
+      <div class="control-group extra-ctrl">
+        <button class="chip" id="chipGrid" type="button"><span class="dot"></span><span>座標微網格</span></button>
+        <button class="chip" id="chipTangent" type="button"><span class="dot"></span><span>切向量平行四邊形</span></button>
+        <button class="chip" id="chipHud" type="button"><span class="dot"></span><span>推導數據</span></button>
+      </div>
+
+      <div class="divider extra-ctrl"></div>
+
+      <div class="control-group extra-ctrl">
+        <button class="btn" id="btnFullscreen" type="button">全螢幕</button>
+        <button class="btn btn-record" id="btnRecord" type="button">錄製影片</button>
+      </div>
+    </footer>
+  </div>
+
+  <script>
+    (() => {
+      const canvas = document.getElementById("sceneCanvas");
+      const ctx = canvas.getContext("2d");
+      const appShell = document.getElementById("appShell");
+      const controlBar = document.getElementById("controlBar");
+      const stagePill = document.getElementById("stagePill");
+      const headerFormula = document.getElementById("headerFormula");
+      const toastEl = document.getElementById("toast");
+      const recBadge = document.getElementById("recBadge");
+      const recTimerEl = document.getElementById("recTimer");
+
+      const btnPlay = document.getElementById("btnPlay");
+      const btnReset = document.getElementById("btnReset");
+      const btnOptimal = document.getElementById("btnOptimal");
+      const btnMoreCtrl = document.getElementById("btnMoreCtrl");
+      const btnFullscreen = document.getElementById("btnFullscreen");
+      const btnRecord = document.getElementById("btnRecord");
+      const chipGrid = document.getElementById("chipGrid");
+      const chipTangent = document.getElementById("chipTangent");
+      const chipHud = document.getElementById("chipHud");
+      const modeBtns = Array.from(document.querySelectorAll("[data-mode]"));
+      const speedBtns = Array.from(document.querySelectorAll("[data-speed]"));
+
+      const HIT_RADIUS_PX = 54;
+      const SNAP_R = [0.5, 1.0, 1.5, 2.0, 2.5];
+      const SNAP_THETA = [Math.PI / 6, Math.PI / 4, Math.PI / 3, Math.PI / 2, (2 * Math.PI) / 3];
+      const SNAP_UV = [0.5, 1.0, 1.5, 2.0];
+
+      const state = {
+        mode: "polar", // "polar" | "affine"
+        isPlaying: false,
+        speed: 1,
+        progress: 0, // 0..1
+        // Polar params
+        r0: 1.5,
+        theta0: Math.PI / 4,
+        dr: 0.50,
+        dtheta: 0.42,
+        // Affine params: x = 2u + v, y = u + 2v (det J = 3)
+        u0: 0.8,
+        v0: 0.6,
+        du: 0.65,
+        dv: 0.65,
+        // Visual toggles (default clean Classroom Thinking Mode)
+        showGrid: false,
+        showTangent: false,
+        showHud: false,
+        stageReveal: 0, // 0..1 morph/highlight
+        // Interaction
+        dragging: false,
+        activePointerId: null,
+        lastTimestamp: 0,
+        // Recording
+        isRecording: false,
+        mediaRecorder: null,
+        recordedChunks: [],
+        recStartTime: 0,
+      };
+
+      const view = {
+        cssW: 1280,
+        cssH: 600,
+        dpr: 1,
+        fontScale: 1,
+        leftBox: { x: 0, y: 0, w: 0, h: 0 },
+        rightBox: { x: 0, y: 0, w: 0, h: 0 },
+        leftScale: 1,
+        rightScale: 1,
+      };
+
+      let toastTimer = null;
+      function showToast(msg, isError = false) {
+        toastEl.textContent = msg;
+        toastEl.classList.toggle("error", isError);
+        toastEl.classList.add("show");
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => toastEl.classList.remove("show"), 2600);
+      }
+
+      function updateLayout() {
+        const rect = canvas.getBoundingClientRect();
+        view.cssW = Math.max(320, rect.width);
+        view.cssH = Math.max(240, rect.height);
+        view.dpr = Math.min(window.devicePixelRatio || 1, 2);
+        canvas.width = Math.round(view.cssW * view.dpr);
+        canvas.height = Math.round(view.cssH * view.dpr);
+        view.fontScale = Math.max(0.82, Math.min(1.22, Math.min(view.cssW, view.cssH) / 620));
+
+        const padX = Math.max(22, view.cssW * 0.032);
+        const padTop = Math.max(24, view.cssH * 0.06);
+        const padBot = Math.max(28, view.cssH * 0.08);
+        const gap = Math.max(52, view.cssW * 0.065);
+        const availW = view.cssW - padX * 2 - gap;
+        const availH = view.cssH - padTop - padBot;
+
+        const leftW = availW * 0.44;
+        const rightW = availW * 0.56;
+        view.leftBox = { x: padX, y: padTop, w: leftW, h: availH };
+        view.rightBox = { x: padX + leftW + gap, y: padTop, w: rightW, h: availH };
+
+        // Full-canvas proportional scaling (never subtracting HUD width)
+        view.leftScale = Math.min(leftW / 3.6, availH / 3.6);
+        view.rightScale = state.mode === "polar"
+          ? Math.min(rightW / 6.8, availH / 4.2)
+          : Math.min(rightW / 8.2, availH / 8.2);
+      }
+
+      // Left pane coordinate transforms
+      function leftToScreen(a, b) {
+        const box = view.leftBox;
+        const ox = box.x + box.w * 0.14;
+        const oy = box.y + box.h * 0.86;
+        if (state.mode === "polar") {
+          const sx = (box.w * 0.78) / 3.2;
+          const sy = (box.h * 0.76) / Math.PI;
+          return { x: ox + a * sx, y: oy - b * sy };
+        } else {
+          const s = Math.min((box.w * 0.78) / 3.0, (box.h * 0.76) / 3.0);
+          return { x: ox + a * s, y: oy - b * s };
+        }
+      }
+
+      function screenToLeft(px, py) {
+        const box = view.leftBox;
+        const ox = box.x + box.w * 0.14;
+        const oy = box.y + box.h * 0.86;
+        if (state.mode === "polar") {
+          const sx = (box.w * 0.78) / 3.2;
+          const sy = (box.h * 0.76) / Math.PI;
+          return { a: (px - ox) / sx, b: (oy - py) / sy };
+        } else {
+          const s = Math.min((box.w * 0.78) / 3.0, (box.h * 0.76) / 3.0);
+          return { a: (px - ox) / s, b: (oy - py) / s };
+        }
+      }
+
+      // Right pane coordinate transforms
+      function rightToScreen(x, y) {
+        const box = view.rightBox;
+        if (state.mode === "polar") {
+          const ox = box.x + box.w * 0.50;
+          const oy = box.y + box.h * 0.86;
+          const s = Math.min((box.w * 0.45) / 3.2, (box.h * 0.78) / 3.2);
+          return { x: ox + x * s, y: oy - y * s };
+        } else {
+          const ox = box.x + box.w * 0.12;
+          const oy = box.y + box.h * 0.88;
+          const s = Math.min((box.w * 0.80) / 8.0, (box.h * 0.80) / 8.0);
+          return { x: ox + x * s, y: oy - y * s };
+        }
+      }
+
+      function mapPoint(a, b) {
+        if (state.mode === "polar") {
+          return { x: a * Math.cos(b), y: a * Math.sin(b) };
+        }
+        return { x: 2 * a + b, y: a + 2 * b };
+      }
+
+      function drawHaloText(text, x, y, font, color, align = "center", baseline = "middle") {
+        ctx.save();
+        ctx.font = font;
+        ctx.textAlign = align;
+        ctx.textBaseline = baseline;
+        ctx.lineJoin = "round";
+        ctx.lineWidth = 5;
+        ctx.strokeStyle = "rgba(255, 255, 255, 0.94)";
+        ctx.strokeText(text, x, y);
+        ctx.fillStyle = color;
+        ctx.fillText(text, x, y);
+        ctx.restore();
+      }
+
+      function drawArrow(x1, y1, x2, y2, color, lw = 2.6, headLen = 11) {
+        const dx = x2 - x1, dy = y2 - y1;
+        const len = Math.hypot(dx, dy);
+        if (len < 2) return;
+        const ang = Math.atan2(dy, dx);
+        ctx.save();
+        ctx.strokeStyle = color;
+        ctx.fillStyle = color;
+        ctx.lineWidth = lw;
+        ctx.lineCap = "round";
+        ctx.beginPath();
+        ctx.moveTo(x1, y1);
+        ctx.lineTo(x2, y2);
+        ctx.stroke();
+
+        ctx.beginPath();
+        ctx.moveTo(x2, y2);
+        ctx.lineTo(x2 - headLen * Math.cos(ang - 0.42), y2 - headLen * Math.sin(ang - 0.42));
+        ctx.lineTo(x2 - headLen * Math.cos(ang + 0.42), y2 - headLen * Math.sin(ang + 0.42));
+        ctx.closePath();
+        ctx.fill();
+        ctx.restore();
+      }
+
+      function formatTheta(th) {
+        const fracs = [
+          { v: Math.PI / 6, s: "π/6" },
+          { v: Math.PI / 4, s: "π/4" },
+          { v: Math.PI / 3, s: "π/3" },
+          { v: Math.PI / 2, s: "π/2" },
+          { v: (2 * Math.PI) / 3, s: "2π/3" },
+          { v: (3 * Math.PI) / 4, s: "3π/4" },
+          { v: (5 * Math.PI) / 6, s: "5π/6" },
+        ];
+        for (const f of fracs) {
+          if (Math.abs(th - f.v) < 0.03) return f.s;
+        }
+        return th.toFixed(2);
+      }
+
+      function drawLeftPane() {
+        const box = view.leftBox;
+        const fs = view.fontScale;
+        const fAxis = `italic 700 ${Math.round(22 * fs)}px Georgia, serif`;
+        const fTick = `700 ${Math.round(15 * fs)}px Georgia, serif`;
+        const fTitle = `700 ${Math.round(17 * fs)}px "Noto Sans TC", sans-serif`;
+
+        // Pane frame
+        ctx.save();
+        ctx.fillStyle = "#fafcff";
+        ctx.strokeStyle = "#e2e8f0";
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.roundRect(box.x, box.y, box.w, box.h, 14);
+        ctx.fill();
+        ctx.stroke();
+        ctx.restore();
+
+        drawHaloText(
+          state.mode === "polar" ? "參數平面 (r, θ)" : "參數平面 (u, v)",
+          box.x + box.w / 2,
+          box.y + 18 * fs,
+          fTitle,
+          "#334155"
+        );
+
+        const o = leftToScreen(0, 0);
+        const xMax = state.mode === "polar" ? 3.2 : 3.0;
+        const yMax = state.mode === "polar" ? Math.PI : 3.0;
+        const xEnd = leftToScreen(xMax, 0);
+        const yEnd = leftToScreen(0, yMax);
+
+        // Optional grid
+        if (state.showGrid) {
+          ctx.save();
+          ctx.strokeStyle = "rgba(148, 163, 184, 0.38)";
+          ctx.lineWidth = 1.2;
+          const stepA = 0.5;
+          for (let a = stepA; a <= xMax - 0.05; a += stepA) {
+            const p1 = leftToScreen(a, 0);
+            const p2 = leftToScreen(a, yMax);
+            ctx.beginPath(); ctx.moveTo(p1.x, p1.y); ctx.lineTo(p2.x, p2.y); ctx.stroke();
+          }
+          if (state.mode === "polar") {
+            for (let k = 1; k <= 6; k++) {
+              const b = (k * Math.PI) / 6;
+              const p1 = leftToScreen(0, b);
+              const p2 = leftToScreen(xMax, b);
+              ctx.beginPath(); ctx.moveTo(p1.x, p1.y); ctx.lineTo(p2.x, p2.y); ctx.stroke();
+            }
+          } else {
+            for (let b = 0.5; b <= yMax - 0.05; b += 0.5) {
+              const p1 = leftToScreen(0, b);
+              const p2 = leftToScreen(xMax, b);
+              ctx.beginPath(); ctx.moveTo(p1.x, p1.y); ctx.lineTo(p2.x, p2.y); ctx.stroke();
+            }
+          }
+          ctx.restore();
+        }
+
+        // Axes
+        drawArrow(o.x - 10, o.y, xEnd.x + 14, o.y, "#475569", 2.2, 9);
+        drawArrow(o.x, o.y + 10, o.x, yEnd.y - 14, "#475569", 2.2, 9);
+        drawHaloText(state.mode === "polar" ? "r" : "u", xEnd.x + 18, o.y + 2, fAxis, "#0f172a", "left");
+        drawHaloText(state.mode === "polar" ? "θ" : "v", o.x - 4, yEnd.y - 24, fAxis, "#0f172a", "center");
+
+        // Ticks
+        for (let a = 1; a <= 3; a++) {
+          const p = leftToScreen(a, 0);
+          ctx.strokeStyle = "#64748b"; ctx.lineWidth = 1.6;
+          ctx.beginPath(); ctx.moveTo(p.x, p.y - 4); ctx.lineTo(p.x, p.y + 4); ctx.stroke();
+          drawHaloText(String(a), p.x, p.y + 16 * fs, fTick, "#475569");
+        }
+        if (state.mode === "polar") {
+          const yTicks = [{ v: Math.PI / 4, l: "π/4" }, { v: Math.PI / 2, l: "π/2" }, { v: (3 * Math.PI) / 4, l: "3π/4" }, { v: Math.PI, l: "π" }];
+          for (const t of yTicks) {
+            const p = leftToScreen(0, t.v);
+            ctx.strokeStyle = "#64748b"; ctx.lineWidth = 1.6;
+            ctx.beginPath(); ctx.moveTo(p.x - 4, p.y); ctx.lineTo(p.x + 4, p.y); ctx.stroke();
+            drawHaloText(t.l, p.x - 10, p.y, fTick, "#475569", "right");
+          }
+        } else {
+          for (let b = 1; b <= 3; b++) {
+            const p = leftToScreen(0, b);
+            ctx.strokeStyle = "#64748b"; ctx.lineWidth = 1.6;
+            ctx.beginPath(); ctx.moveTo(p.x - 4, p.y); ctx.lineTo(p.x + 4, p.y); ctx.stroke();
+            drawHaloText(String(b), p.x - 10, p.y, fTick, "#475569", "right");
+          }
+        }
+
+        // Micro-rectangle R
+        const a0 = state.mode === "polar" ? state.r0 : state.u0;
+        const b0 = state.mode === "polar" ? state.theta0 : state.v0;
+        const da = state.mode === "polar" ? state.dr : state.du;
+        const db = state.mode === "polar" ? state.dtheta : state.dv;
+
+        const p00 = leftToScreen(a0, b0);
+        const p10 = leftToScreen(a0 + da, b0);
+        const p11 = leftToScreen(a0 + da, b0 + db);
+        const p01 = leftToScreen(a0, b0 + db);
+
+        ctx.save();
+        ctx.fillStyle = "rgba(29, 78, 216, 0.20)";
+        ctx.strokeStyle = "#1d4ed8";
+        ctx.lineWidth = 3.0;
+        ctx.beginPath();
+        ctx.moveTo(p00.x, p00.y);
+        ctx.lineTo(p10.x, p10.y);
+        ctx.lineTo(p11.x, p11.y);
+        ctx.lineTo(p01.x, p01.y);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+        ctx.restore();
+
+        // Dimension labels Δr, Δθ
+        const fDim = `italic 700 ${Math.round(17 * fs)}px Georgia, serif`;
+        drawHaloText(state.mode === "polar" ? "Δr" : "Δu", (p00.x + p10.x) / 2, p00.y + 18 * fs, fDim, "#1d4ed8");
+        drawHaloText(state.mode === "polar" ? "Δθ" : "Δv", p00.x - 14 * fs, (p00.y + p01.y) / 2, fDim, "#1d4ed8", "right");
+
+        // Draggable handle P0
+        ctx.save();
+        ctx.beginPath();
+        ctx.arc(p00.x, p00.y, 13, 0, Math.PI * 2);
+        ctx.fillStyle = "rgba(220, 38, 38, 0.16)";
+        ctx.fill();
+        ctx.beginPath();
+        ctx.arc(p00.x, p00.y, 6.5, 0, Math.PI * 2);
+        ctx.fillStyle = "#dc2626";
+        ctx.fill();
+        ctx.lineWidth = 2.5;
+        ctx.strokeStyle = "#ffffff";
+        ctx.stroke();
+        ctx.restore();
+
+        const pCoord = state.mode === "polar"
+          ? `(${a0.toFixed(1)}, ${formatTheta(b0)})`
+          : `(${a0.toFixed(1)}, ${b0.toFixed(1)})`;
+        drawHaloText(pCoord, p00.x + 8, p00.y + 34 * fs, `700 ${Math.round(15 * fs)}px Georgia, serif`, "#dc2626", "left");
+      }
+
+      function drawRightPane() {
+        const box = view.rightBox;
+        const fs = view.fontScale;
+        const fAxis = `italic 700 ${Math.round(22 * fs)}px Georgia, serif`;
+        const fTick = `700 ${Math.round(15 * fs)}px Georgia, serif`;
+        const fTitle = `700 ${Math.round(17 * fs)}px "Noto Sans TC", sans-serif`;
+
+        ctx.save();
+        ctx.fillStyle = "#ffffff";
+        ctx.strokeStyle = "#e2e8f0";
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.roundRect(box.x, box.y, box.w, box.h, 14);
+        ctx.fill();
+        ctx.stroke();
+        ctx.restore();
+
+        drawHaloText(
+          "實體平面 (x, y) — 映射後微面積",
+          box.x + box.w / 2,
+          box.y + 18 * fs,
+          fTitle,
+          "#0f172a"
+        );
+
+        ctx.save();
+        ctx.beginPath();
+        ctx.roundRect(box.x + 2, box.y + 2, box.w - 4, box.h - 4, 12);
+        ctx.clip();
+
+        // Optional mapped coordinate grid
+        if (state.showGrid) {
+          ctx.save();
+          ctx.strokeStyle = "rgba(148, 163, 184, 0.42)";
+          ctx.lineWidth = 1.25;
+          if (state.mode === "polar") {
+            const o = rightToScreen(0, 0);
+            const unitPx = Math.abs(rightToScreen(1, 0).x - o.x);
+            for (let r = 0.5; r <= 3.01; r += 0.5) {
+              ctx.beginPath();
+              ctx.arc(o.x, o.y, r * unitPx, Math.PI, 0, false);
+              ctx.stroke();
+            }
+            for (let k = 1; k <= 5; k++) {
+              const th = (k * Math.PI) / 6;
+              const pEnd = rightToScreen(3.15 * Math.cos(th), 3.15 * Math.sin(th));
+              ctx.beginPath(); ctx.moveTo(o.x, o.y); ctx.lineTo(pEnd.x, pEnd.y); ctx.stroke();
+            }
+          } else {
+            for (let u = 0; u <= 3.01; u += 0.5) {
+              const p1 = rightToScreen(2 * u, u);
+              const p2 = rightToScreen(2 * u + 3, u + 6);
+              ctx.beginPath(); ctx.moveTo(p1.x, p1.y); ctx.lineTo(p2.x, p2.y); ctx.stroke();
+            }
+            for (let v = 0; v <= 3.01; v += 0.5) {
+              const p1 = rightToScreen(v, 2 * v);
+              const p2 = rightToScreen(6 + v, 3 + 2 * v);
+              ctx.beginPath(); ctx.moveTo(p1.x, p1.y); ctx.lineTo(p2.x, p2.y); ctx.stroke();
+            }
+          }
+          ctx.restore();
+        }
+
+        // Axes
+        const o = rightToScreen(0, 0);
+        if (state.mode === "polar") {
+          const xL = rightToScreen(-3.3, 0), xR = rightToScreen(3.3, 0);
+          const yT = rightToScreen(0, 3.25);
+          drawArrow(xL.x, o.y, xR.x, o.y, "#475569", 2.2, 9);
+          drawArrow(o.x, o.y + 12, o.x, yT.y, "#475569", 2.2, 9);
+          drawHaloText("x", xR.x - 4, o.y + 20 * fs, fAxis, "#0f172a");
+          drawHaloText("y", o.x + 18 * fs, yT.y + 6, fAxis, "#0f172a");
+          for (let k = -3; k <= 3; k++) {
+            if (k === 0) continue;
+            const p = rightToScreen(k, 0);
+            ctx.strokeStyle = "#64748b"; ctx.lineWidth = 1.5;
+            ctx.beginPath(); ctx.moveTo(p.x, p.y - 4); ctx.lineTo(p.x, p.y + 4); ctx.stroke();
+            drawHaloText(String(k), p.x, p.y + 16 * fs, fTick, "#64748b");
+          }
+        } else {
+          const xR = rightToScreen(8.2, 0), yT = rightToScreen(0, 8.2);
+          drawArrow(o.x - 10, o.y, xR.x, o.y, "#475569", 2.2, 9);
+          drawArrow(o.x, o.y + 10, o.x, yT.y, "#475569", 2.2, 9);
+          drawHaloText("x", xR.x - 6, o.y + 20 * fs, fAxis, "#0f172a");
+          drawHaloText("y", o.x + 18 * fs, yT.y + 8, fAxis, "#0f172a");
+          for (let k = 2; k <= 8; k += 2) {
+            const px = rightToScreen(k, 0), py = rightToScreen(0, k);
+            drawHaloText(String(k), px.x, px.y + 16 * fs, fTick, "#64748b");
+            drawHaloText(String(k), py.x - 12, py.y, fTick, "#64748b", "right");
+          }
+        }
+
+        // Exact mapped patch T(R)
+        if (state.mode === "polar") {
+          const r0 = state.r0, th0 = state.theta0, dr = state.dr, dth = state.dtheta;
+          // Guide ray from origin to patch
+          const pInner0 = rightToScreen(r0 * Math.cos(th0), r0 * Math.sin(th0));
+          ctx.save();
+          ctx.setLineDash([6, 5]);
+          ctx.strokeStyle = "rgba(15, 23, 42, 0.38)";
+          ctx.lineWidth = 2.0;
+          ctx.beginPath(); ctx.moveTo(o.x, o.y); ctx.lineTo(pInner0.x, pInner0.y); ctx.stroke();
+          ctx.restore();
+
+          // Exact curved annular sector
+          const steps = 28;
+          ctx.save();
+          ctx.fillStyle = "rgba(29, 78, 216, 0.24)";
+          ctx.strokeStyle = "#1d4ed8";
+          ctx.lineWidth = 3.2;
+          ctx.beginPath();
+          for (let i = 0; i <= steps; i++) {
+            const th = th0 + (dth * i) / steps;
+            const p = rightToScreen(r0 * Math.cos(th), r0 * Math.sin(th));
+            if (i === 0) ctx.moveTo(p.x, p.y); else ctx.lineTo(p.x, p.y);
+          }
+          for (let i = steps; i >= 0; i--) {
+            const th = th0 + (dth * i) / steps;
+            const p = rightToScreen((r0 + dr) * Math.cos(th), (r0 + dr) * Math.sin(th));
+            ctx.lineTo(p.x, p.y);
+          }
+          ctx.closePath();
+          ctx.fill();
+          ctx.stroke();
+          ctx.restore();
+
+          // Label radial & arc edge lengths
+          const midR = r0 + dr * 0.5;
+          const pSideR = rightToScreen(midR * Math.cos(th0), midR * Math.sin(th0));
+          const midTh = th0 + dth * 0.5;
+          const pArcIn = rightToScreen((r0 - 0.24) * Math.cos(midTh), (r0 - 0.24) * Math.sin(midTh));
+          const fDim = `italic 700 ${Math.round(17 * fs)}px Georgia, serif`;
+          drawHaloText("Δr", pSideR.x + 14 * Math.sin(th0), pSideR.y + 14 * Math.cos(th0), fDim, "#1d4ed8");
+          if (r0 > 0.55) {
+            drawHaloText("r Δθ", pArcIn.x, pArcIn.y, fDim, "#0f766e");
+          }
+
+          // Jacobian tangent parallelogram
+          if (state.showTangent) {
+            const x0 = r0 * Math.cos(th0), y0 = r0 * Math.sin(th0);
+            const vrx = Math.cos(th0) * dr, vry = Math.sin(th0) * dr;
+            const vtx = -r0 * Math.sin(th0) * dth, vty = r0 * Math.cos(th0) * dth;
+            const q0 = rightToScreen(x0, y0);
+            const q1 = rightToScreen(x0 + vrx, y0 + vry);
+            const q2 = rightToScreen(x0 + vrx + vtx, y0 + vry + vty);
+            const q3 = rightToScreen(x0 + vtx, y0 + vty);
+
+            ctx.save();
+            ctx.fillStyle = "rgba(220, 38, 38, 0.14)";
+            ctx.strokeStyle = "#dc2626";
+            ctx.lineWidth = 2.5;
+            ctx.setLineDash([7, 5]);
+            ctx.beginPath();
+            ctx.moveTo(q0.x, q0.y);
+            ctx.lineTo(q1.x, q1.y);
+            ctx.lineTo(q2.x, q2.y);
+            ctx.lineTo(q3.x, q3.y);
+            ctx.closePath();
+            ctx.fill();
+            ctx.stroke();
+            ctx.restore();
+
+            drawArrow(q0.x, q0.y, q1.x, q1.y, "#dc2626", 3.0, 10);
+            drawArrow(q0.x, q0.y, q3.x, q3.y, "#0f766e", 3.0, 10);
+          }
+
+          // Mapped anchor dot
+          ctx.save();
+          ctx.beginPath();
+          ctx.arc(pInner0.x, pInner0.y, 5.5, 0, Math.PI * 2);
+          ctx.fillStyle = "#dc2626";
+          ctx.fill();
+          ctx.lineWidth = 2;
+          ctx.strokeStyle = "#ffffff";
+          ctx.stroke();
+          ctx.restore();
+        } else {
+          // Affine mode: x = 2u + v, y = u + 2v
+          const u0 = state.u0, v0 = state.v0, du = state.du, dv = state.dv;
+          const m00 = mapPoint(u0, v0);
+          const m10 = mapPoint(u0 + du, v0);
+          const m11 = mapPoint(u0 + du, v0 + dv);
+          const m01 = mapPoint(u0, v0 + dv);
+          const q0 = rightToScreen(m00.x, m00.y);
+          const q1 = rightToScreen(m10.x, m10.y);
+          const q2 = rightToScreen(m11.x, m11.y);
+          const q3 = rightToScreen(m01.x, m01.y);
+
+          ctx.save();
+          ctx.fillStyle = "rgba(29, 78, 216, 0.24)";
+          ctx.strokeStyle = "#1d4ed8";
+          ctx.lineWidth = 3.2;
+          ctx.beginPath();
+          ctx.moveTo(q0.x, q0.y); ctx.lineTo(q1.x, q1.y); ctx.lineTo(q2.x, q2.y); ctx.lineTo(q3.x, q3.y);
+          ctx.closePath();
+          ctx.fill();
+          ctx.stroke();
+          ctx.restore();
+
+          if (state.showTangent) {
+            drawArrow(q0.x, q0.y, q1.x, q1.y, "#dc2626", 3.2, 11);
+            drawArrow(q0.x, q0.y, q3.x, q3.y, "#0f766e", 3.2, 11);
+            const fVec = `italic 700 ${Math.round(16 * fs)}px Georgia, serif`;
+            drawHaloText("∂r/∂u · Δu", (q0.x + q1.x) / 2 + 12, (q0.y + q1.y) / 2 + 16 * fs, fVec, "#dc2626");
+            drawHaloText("∂r/∂v · Δv", (q0.x + q3.x) / 2 - 14, (q0.y + q3.y) / 2 - 12 * fs, fVec, "#0f766e", "right");
+          }
+
+          ctx.save();
+          ctx.beginPath();
+          ctx.arc(q0.x, q0.y, 5.5, 0, Math.PI * 2);
+          ctx.fillStyle = "#dc2626";
+          ctx.fill();
+          ctx.lineWidth = 2;
+          ctx.strokeStyle = "#ffffff";
+          ctx.stroke();
+          ctx.restore();
+        }
+
+        ctx.restore();
+      }
+
+      function drawMappingArrow() {
+        const lBox = view.leftBox;
+        const rBox = view.rightBox;
+        const fs = view.fontScale;
+        const x1 = lBox.x + lBox.w + 8;
+        const x2 = rBox.x - 8;
+        const cy = lBox.y + lBox.h * 0.48;
+        drawArrow(x1, cy, x2, cy, "#1d4ed8", 3.0, 12);
+        drawHaloText("T", (x1 + x2) / 2, cy - 18 * fs, `italic 700 ${Math.round(21 * fs)}px Georgia, serif`, "#1d4ed8");
+      }
+
+      function drawHud() {
+        if (!state.showHud) return;
+        const fs = view.fontScale;
+        const boxW = Math.min(305 * fs, view.cssW * 0.44);
+        const boxH = state.mode === "polar" ? 168 * fs : 154 * fs;
+        const x = view.rightBox.x + view.rightBox.w - boxW - 14;
+        const y = view.rightBox.y + 38 * fs;
+
+        ctx.save();
+        ctx.fillStyle = "rgba(255, 255, 255, 0.94)";
+        ctx.strokeStyle = "#cbd5e1";
+        ctx.lineWidth = 1.5;
+        ctx.shadowColor = "rgba(15, 23, 42, 0.10)";
+        ctx.shadowBlur = 14;
+        ctx.beginPath();
+        ctx.roundRect(x, y, boxW, boxH, 12);
+        ctx.fill();
+        ctx.shadowBlur = 0;
+        ctx.stroke();
+
+        const pad = 14 * fs;
+        let cy = y + 22 * fs;
+        const lh = 25 * fs;
+
+        ctx.font = `700 ${Math.round(14.5 * fs)}px "Noto Sans TC", sans-serif`;
+        ctx.fillStyle = "#0f172a";
+        ctx.textAlign = "left";
+        ctx.textBaseline = "middle";
+
+        if (state.mode === "polar") {
+          const r0 = state.r0, dr = state.dr, dth = state.dtheta;
+          const areaRect = dr * dth;
+          const areaExact = (r0 + 0.5 * dr) * dr * dth;
+          const areaJac = r0 * dr * dth;
+          const ratio = areaExact / areaJac;
+
+          ctx.fillText("極坐標 Jacobian 檢驗", x + pad, cy); cy += lh;
+          ctx.font = `700 ${Math.round(14 * fs)}px Georgia, serif`;
+          ctx.fillStyle = "#334155";
+          ctx.fillText(`Δr·Δθ = ${areaRect.toFixed(4)}`, x + pad, cy); cy += lh;
+          ctx.fillStyle = "#1d4ed8";
+          ctx.fillText(`真實面積 ΔA = ${areaExact.toFixed(4)}`, x + pad, cy); cy += lh;
+          ctx.fillStyle = "#dc2626";
+          ctx.fillText(`|J|ΔrΔθ = r·ΔrΔθ = ${areaJac.toFixed(4)}`, x + pad, cy); cy += lh;
+          ctx.fillStyle = "#0f766e";
+          ctx.fillText(`比值 ΔA / (rΔrΔθ) = ${ratio.toFixed(4)}`, x + pad, cy); cy += lh;
+          ctx.font = `700 ${Math.round(13 * fs)}px "Noto Sans TC", sans-serif`;
+          ctx.fillStyle = "#475569";
+          ctx.fillText("當 Δr → 0 時，比值精確收斂至 1", x + pad, cy);
+        } else {
+          const areaUV = state.du * state.dv;
+          const areaXY = 3 * areaUV;
+          ctx.fillText("仿射變換：x = 2u + v, y = u + 2v", x + pad, cy); cy += lh;
+          ctx.font = `700 ${Math.round(14 * fs)}px Georgia, serif`;
+          ctx.fillStyle = "#334155";
+          ctx.fillText(`參數面積 Δu·Δv = ${areaUV.toFixed(4)}`, x + pad, cy); cy += lh;
+          ctx.fillStyle = "#dc2626";
+          ctx.fillText(`|det J| = |2·2 − 1·1| = 3.000`, x + pad, cy); cy += lh;
+          ctx.fillStyle = "#1d4ed8";
+          ctx.fillText(`映射面積 ΔA = 3·ΔuΔv = ${areaXY.toFixed(4)}`, x + pad, cy); cy += lh;
+          ctx.font = `700 ${Math.round(13 * fs)}px "Noto Sans TC", sans-serif`;
+          ctx.fillStyle = "#0f766e";
+          ctx.fillText("線性變換面積伸縮倍率恆為 |det J|", x + pad, cy);
+        }
+        ctx.restore();
+      }
+
+      function render() {
+        ctx.save();
+        ctx.scale(view.dpr, view.dpr);
+        ctx.clearRect(0, 0, view.cssW, view.cssH);
+
+        drawLeftPane();
+        drawMappingArrow();
+        drawRightPane();
+        drawHud();
+
+        ctx.restore();
+      }
+
+      function syncUi() {
+        btnPlay.textContent = state.isPlaying ? "暫停動畫" : "播放動畫";
+        chipGrid.classList.toggle("active", state.showGrid);
+        chipTangent.classList.toggle("active", state.showTangent);
+        chipHud.classList.toggle("active", state.showHud);
+
+        modeBtns.forEach(b => b.classList.toggle("active", b.dataset.mode === state.mode));
+        speedBtns.forEach(b => b.classList.toggle("active", parseFloat(b.dataset.speed) === state.speed));
+
+        if (state.mode === "polar") {
+          headerFormula.innerHTML = `<span class="math-it">x</span> = <span class="math-it">r</span> cos <span class="math-it">θ</span>，<span class="math-it">y</span> = <span class="math-it">r</span> sin <span class="math-it">θ</span>，求微面積 <span class="math-it">dA</span> = <span class="math-it">r dr dθ</span>`;
+        } else {
+          headerFormula.innerHTML = `<span class="math-it">x</span> = 2<span class="math-it">u</span> + <span class="math-it">v</span>，<span class="math-it">y</span> = <span class="math-it">u</span> + 2<span class="math-it">v</span>，求微面積 <span class="math-it">dA</span> = |<span class="math-it">J</span>| <span class="math-it">du dv</span> = 3 <span class="math-it">du dv</span>`;
+        }
+
+        stagePill.classList.remove("stage-2", "stage-optimal");
+        if (state.progress >= 0.99) {
+          stagePill.classList.add("stage-optimal");
+          stagePill.textContent = state.mode === "polar"
+            ? "結論：微網格收斂，dA = r dr dθ"
+            : "結論：微面積倍率恆為 |det J| = 3";
+        } else if (state.progress > 0.45) {
+          stagePill.classList.add("stage-2");
+          stagePill.textContent = "第二階段：微網格縮小與切向量平行四邊形逼近";
+        } else if (state.progress > 0.01) {
+          stagePill.classList.add("stage-2");
+          stagePill.textContent = "第一階段：觀察參數位置變化對映射面積之影響";
+        } else {
+          stagePill.textContent = "課堂思考：可拖曳左側紅點觀察映射微面積";
+        }
+      }
+
+      function applyProgress(p) {
+        state.progress = Math.max(0, Math.min(1, p));
+        if (state.mode === "polar") {
+          if (state.progress <= 0.45) {
+            const t = state.progress / 0.45;
+            state.showGrid = true;
+            state.r0 = 0.8 + 1.4 * t;
+            state.theta0 = Math.PI / 6 + (Math.PI / 4) * Math.sin(t * Math.PI);
+            state.dr = 0.50;
+            state.dtheta = 0.42;
+          } else {
+            const t = (state.progress - 0.45) / 0.55;
+            state.showGrid = true;
+            state.showTangent = true;
+            state.showHud = true;
+            state.r0 = 2.0;
+            state.theta0 = Math.PI / 4;
+            state.dr = 0.50 - 0.30 * t;
+            state.dtheta = 0.42 - 0.24 * t;
+          }
+        } else {
+          if (state.progress <= 0.45) {
+            const t = state.progress / 0.45;
+            state.showGrid = true;
+            state.u0 = 0.4 + 1.1 * t;
+            state.v0 = 0.4 + 0.8 * Math.sin(t * Math.PI);
+            state.du = 0.65;
+            state.dv = 0.65;
+          } else {
+            const t = (state.progress - 0.45) / 0.55;
+            state.showGrid = true;
+            state.showTangent = true;
+            state.showHud = true;
+            state.u0 = 1.0;
+            state.v0 = 0.8;
+            state.du = 0.65 - 0.25 * t;
+            state.dv = 0.65 - 0.25 * t;
+          }
+        }
+      }
+
+      function resetAll() {
+        state.isPlaying = false;
+        state.progress = 0;
+        state.r0 = 1.5;
+        state.theta0 = Math.PI / 4;
+        state.dr = 0.50;
+        state.dtheta = 0.42;
+        state.u0 = 0.8;
+        state.v0 = 0.6;
+        state.du = 0.65;
+        state.dv = 0.65;
+        state.showGrid = false;
+        state.showTangent = false;
+        state.showHud = false;
+        syncUi();
+        render();
+      }
+
+      function jumpToOptimal() {
+        state.isPlaying = false;
+        applyProgress(1);
+        syncUi();
+        render();
+      }
+
+      // Pointer drag on left pane handle
+      function getCanvasPt(e) {
+        const rect = canvas.getBoundingClientRect();
+        return { x: e.clientX - rect.left, y: e.clientY - rect.top };
+      }
+
+      canvas.addEventListener("pointerdown", (e) => {
+        const pt = getCanvasPt(e);
+        const a0 = state.mode === "polar" ? state.r0 : state.u0;
+        const b0 = state.mode === "polar" ? state.theta0 : state.v0;
+        const handle = leftToScreen(a0, b0);
+        const inLeftBox = pt.x >= view.leftBox.x && pt.x <= view.leftBox.x + view.leftBox.w &&
+                          pt.y >= view.leftBox.y && pt.y <= view.leftBox.y + view.leftBox.h;
+        if (Math.hypot(pt.x - handle.x, pt.y - handle.y) <= HIT_RADIUS_PX || inLeftBox) {
+          state.isPlaying = false;
+          state.dragging = true;
+          state.activePointerId = e.pointerId;
+          canvas.setPointerCapture(e.pointerId);
+          canvas.classList.add("dragging");
+          updateDrag(pt);
+          syncUi();
+        }
+      });
+
+      function updateDrag(pt) {
+        const ab = screenToLeft(pt.x, pt.y);
+        if (state.mode === "polar") {
+          let r = Math.max(0.35, Math.min(2.6, ab.a));
+          let th = Math.max(0.12, Math.min(Math.PI - state.dtheta - 0.08, ab.b));
+          for (const sr of SNAP_R) if (Math.abs(r - sr) < 0.09) { r = sr; break; }
+          for (const st of SNAP_THETA) if (Math.abs(th - st) < 0.06) { th = st; break; }
+          state.r0 = r;
+          state.theta0 = th;
+        } else {
+          let u = Math.max(0.1, Math.min(2.2, ab.a));
+          let v = Math.max(0.1, Math.min(2.2, ab.b));
+          for (const s of SNAP_UV) if (Math.abs(u - s) < 0.08) { u = s; break; }
+          for (const s of SNAP_UV) if (Math.abs(v - s) < 0.08) { v = s; break; }
+          state.u0 = u;
+          state.v0 = v;
+        }
+        render();
+      }
+
+      canvas.addEventListener("pointermove", (e) => {
+        if (!state.dragging || e.pointerId !== state.activePointerId) return;
+        updateDrag(getCanvasPt(e));
+      });
+
+      function endDrag(e) {
+        if (!state.dragging || e.pointerId !== state.activePointerId) return;
+        state.dragging = false;
+        state.activePointerId = null;
+        canvas.classList.remove("dragging");
+        try { canvas.releasePointerCapture(e.pointerId); } catch (_) {}
+      }
+      canvas.addEventListener("pointerup", endDrag);
+      canvas.addEventListener("pointercancel", endDrag);
+
+      // Controls
+      btnPlay.addEventListener("click", () => {
+        if (!state.isPlaying && state.progress >= 0.99) state.progress = 0;
+        state.isPlaying = !state.isPlaying;
+        state.lastTimestamp = performance.now();
+        syncUi();
+      });
+      btnReset.addEventListener("click", resetAll);
+      btnOptimal.addEventListener("click", jumpToOptimal);
+      btnMoreCtrl.addEventListener("click", () => {
+        const exp = controlBar.classList.toggle("expanded");
+        btnMoreCtrl.textContent = exp ? "收合工具" : "更多工具";
+      });
+
+      modeBtns.forEach(btn => {
+        btn.addEventListener("click", () => {
+          if (state.mode === btn.dataset.mode) return;
+          state.mode = btn.dataset.mode;
+          updateLayout();
+          resetAll();
+        });
+      });
+
+      speedBtns.forEach(btn => {
+        btn.addEventListener("click", () => {
+          state.speed = parseFloat(btn.dataset.speed);
+          syncUi();
+        });
+      });
+
+      chipGrid.addEventListener("click", () => { state.showGrid = !state.showGrid; syncUi(); render(); });
+      chipTangent.addEventListener("click", () => { state.showTangent = !state.showTangent; syncUi(); render(); });
+      chipHud.addEventListener("click", () => { state.showHud = !state.showHud; syncUi(); render(); });
+
+      btnFullscreen.addEventListener("click", async () => {
+        try {
+          if (!document.fullscreenElement) await appShell.requestFullscreen();
+          else await document.exitFullscreen();
+        } catch (_) {
+          showToast("目前瀏覽器不支援全螢幕切換", true);
+        }
+      });
+
+      btnRecord.addEventListener("click", () => {
+        if (!state.isRecording) {
+          if (typeof MediaRecorder === "undefined" || !canvas.captureStream) {
+            showToast("此裝置不支援畫布錄影功能", true);
+            return;
+          }
+          try {
+            const stream = canvas.captureStream(30);
+            const mime = MediaRecorder.isTypeSupported("video/webm;codecs=vp9")
+              ? "video/webm;codecs=vp9" : "video/webm";
+            state.recordedChunks = [];
+            state.mediaRecorder = new MediaRecorder(stream, { mimeType: mime });
+            state.mediaRecorder.ondataavailable = (ev) => { if (ev.data.size > 0) state.recordedChunks.push(ev.data); };
+            state.mediaRecorder.onstop = () => {
+              const blob = new Blob(state.recordedChunks, { type: "video/webm" });
+              const url = URL.createObjectURL(blob);
+              const a = document.createElement("a");
+              a.href = url;
+              a.download = "calc_9-1_jacobian.webm";
+              a.click();
+              setTimeout(() => URL.revokeObjectURL(url), 1500);
+              showToast("影片已匯出下載");
+            };
+            state.mediaRecorder.start();
+            state.isRecording = true;
+            state.recStartTime = performance.now();
+            btnRecord.classList.add("recording");
+            btnRecord.textContent = "停止錄製";
+            recBadge.classList.add("active");
+          } catch (_) {
+            showToast("啟動錄影失敗", true);
+          }
+        } else {
+          state.isRecording = false;
+          btnRecord.classList.remove("recording");
+          btnRecord.textContent = "錄製影片";
+          recBadge.classList.remove("active");
+          if (state.mediaRecorder && state.mediaRecorder.state !== "inactive") state.mediaRecorder.stop();
+        }
+      });
+
+      function tick(ts) {
+        if (state.isRecording) {
+          const sec = Math.floor((ts - state.recStartTime) / 1000);
+          const mm = String(Math.floor(sec / 60)).padStart(2, "0");
+          const ss = String(sec % 60).padStart(2, "0");
+          recTimerEl.textContent = `${mm}:${ss}`;
+        }
+        if (state.isPlaying) {
+          const dt = Math.min(0.05, (ts - state.lastTimestamp) / 1000);
+          state.lastTimestamp = ts;
+          const nextP = state.progress + dt * 0.13 * state.speed;
+          if (nextP >= 1) {
+            applyProgress(1);
+            state.isPlaying = false;
+          } else {
+            applyProgress(nextP);
+          }
+          syncUi();
+          render();
+        }
+        requestAnimationFrame(tick);
+      }
+
+      window.addEventListener("resize", () => { updateLayout(); render(); });
+      updateLayout();
+      syncUi();
+      render();
+      requestAnimationFrame(tick);
+    })();
+  </script>
+</body>
+</html>

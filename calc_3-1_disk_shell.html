@@ -1,0 +1,951 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>例題 3.1–3.2 圓盤法與圓柱殼法動態演示</title>
+  <style>
+    :root {
+      --bg-canvas: #ffffff;
+      --bg-bar: #f8fafc;
+      --ink-primary: #0f172a;
+      --ink-secondary: #334155;
+      --border-color: #cbd5e1;
+      --blue-primary: #1d4ed8;
+      --blue-hover: #1e40af;
+      --blue-soft: #eff6ff;
+      --red-primary: #dc2626;
+      --red-hover: #b91c1c;
+      --red-soft: #fef2f2;
+      --teal-primary: #0f766e;
+      --radius-md: 12px;
+      --radius-sm: 10px;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+
+    html, body {
+      width: 100%; height: 100%; height: 100dvh;
+      overflow: hidden; overscroll-behavior: none; touch-action: none;
+      user-select: none; -webkit-user-select: none;
+      background-color: var(--bg-canvas); color: var(--ink-primary);
+      font-family: "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+
+    .app-shell { display: flex; flex-direction: column; width: 100%; height: 100%; background: var(--bg-canvas); }
+
+    .top-bar {
+      flex: 0 0 auto; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+      gap: 8px 16px; padding: 10px 18px; background: var(--bg-bar); border-bottom: 1.5px solid var(--border-color);
+    }
+
+    .back-link {
+      display: inline-flex; align-items: center; padding: 4px 11px; border-radius: 8px;
+      border: 1.5px solid #cbd5e1; background: #ffffff; color: #334155;
+      text-decoration: none; font-size: 0.88rem; font-weight: 700; margin-right: 8px;
+      transition: background-color 0.14s, border-color 0.14s, color 0.14s;
+    }
+    .back-link:hover { background: #eff6ff; border-color: #93c5fd; color: #1d4ed8; }
+
+    .problem-text { font-size: clamp(0.95rem, 1.5vw, 1.18rem); font-weight: 700; color: var(--ink-primary); line-height: 1.45; }
+    .problem-badge {
+      display: inline-block; background: var(--ink-primary); color: #ffffff;
+      padding: 2px 10px; border-radius: 6px; margin-right: 8px;
+      font-size: 0.92em; font-weight: 700; letter-spacing: 0.02em; vertical-align: baseline;
+    }
+    .math-it { font-family: Georgia, "Times New Roman", serif; font-style: italic; font-weight: 700; }
+
+    .stage-pill {
+      display: inline-flex; align-items: center; gap: 6px; padding: 5px 14px; border-radius: 999px;
+      font-size: clamp(0.82rem, 1.08vw, 0.96rem); font-weight: 700; white-space: nowrap;
+      border: 1.5px solid #cbd5e1; background: #f1f5f9; color: #334155;
+      transition: background-color 0.2s, color 0.2s, border-color 0.2s;
+    }
+    .stage-pill.stage-2 { background: var(--blue-soft); color: var(--blue-primary); border-color: #93c5fd; }
+    .stage-pill.stage-optimal { background: var(--red-soft); color: var(--red-primary); border-color: #fca5a5; }
+
+    .stage-area { position: relative; flex: 1 1 auto; min-height: 0; width: 100%; background: #ffffff; touch-action: none; overflow: hidden; }
+    canvas { display: block; width: 100%; height: 100%; touch-action: none; cursor: grab; }
+    canvas.dragging { cursor: grabbing; }
+
+    .rec-badge {
+      position: absolute; top: 14px; left: 16px; display: none; align-items: center; gap: 10px;
+      padding: 8px 16px; border-radius: 999px; background: rgba(15, 23, 42, 0.9); color: #ffffff;
+      font-size: 0.95rem; font-weight: 700; pointer-events: none; box-shadow: 0 4px 14px rgba(0, 0, 0, 0.2); z-index: 10;
+    }
+    .rec-badge.active { display: inline-flex; }
+    .rec-dot { width: 11px; height: 11px; border-radius: 50%; background: #ef4444; animation: recPulse 1s infinite ease-in-out; }
+    @keyframes recPulse { 0%, 100% { opacity: 1; transform: scale(1); } 50% { opacity: 0.3; transform: scale(0.82); } }
+
+    .toast {
+      position: absolute; top: 14px; left: 50%; transform: translateX(-50%) translateY(-10px);
+      opacity: 0; pointer-events: none; padding: 10px 20px; border-radius: var(--radius-md);
+      background: rgba(15, 23, 42, 0.92); color: #ffffff; font-size: 0.95rem; font-weight: 600;
+      box-shadow: 0 8px 24px rgba(15, 23, 42, 0.25); transition: opacity 0.22s ease, transform 0.22s ease;
+      z-index: 20; max-width: 90%; text-align: center;
+    }
+    .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+    .toast.error { background: rgba(185, 28, 28, 0.95); }
+
+    .control-bar {
+      flex: 0 0 auto; display: flex; flex-wrap: wrap; align-items: center; justify-content: center;
+      gap: 10px; padding: 10px 14px calc(10px + env(safe-area-inset-bottom, 0px));
+      background: var(--bg-bar); border-top: 1.5px solid var(--border-color);
+    }
+    .control-group { display: inline-flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px; }
+    .divider { width: 1.5px; height: 30px; background: #cbd5e1; margin: 0 2px; }
+
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+      min-height: 48px; padding: 8px 16px; border-radius: var(--radius-sm);
+      border: 1.5px solid #94a3b8; background: #ffffff; color: var(--ink-primary);
+      font-family: inherit; font-size: 0.95rem; font-weight: 700; cursor: pointer;
+      touch-action: manipulation; transition: background-color 0.14s, border-color 0.14s, transform 0.08s; white-space: nowrap;
+    }
+    .btn:active:not(:disabled) { transform: scale(0.97); }
+    .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+    .btn-primary { background: var(--blue-primary); border-color: var(--blue-primary); color: #ffffff; }
+    .btn-primary:hover:not(:disabled) { background: var(--blue-hover); border-color: var(--blue-hover); }
+    .btn-optimal { background: var(--red-soft); border-color: #f87171; color: var(--red-primary); }
+    .btn-optimal:hover:not(:disabled) { background: #fee2e2; }
+    .btn-record { background: #fff1f2; border-color: #fda4af; color: #be123c; }
+    .btn-record.recording { background: var(--red-primary); border-color: var(--red-primary); color: #ffffff; }
+
+    .segmented { display: inline-flex; border: 1.5px solid #94a3b8; border-radius: var(--radius-sm); overflow: hidden; background: #ffffff; min-height: 48px; }
+    .seg-btn {
+      min-width: 48px; min-height: 45px; padding: 0 13px; border: none; background: transparent;
+      color: var(--ink-secondary); font-family: inherit; font-size: 0.95rem; font-weight: 700;
+      cursor: pointer; touch-action: manipulation; transition: background-color 0.14s, color 0.14s;
+    }
+    .seg-btn + .seg-btn { border-left: 1.5px solid #cbd5e1; }
+    .seg-btn.active { background: var(--ink-primary); color: #ffffff; }
+
+    .chip {
+      display: inline-flex; align-items: center; justify-content: center; gap: 7px;
+      min-height: 48px; padding: 8px 14px; border-radius: var(--radius-sm);
+      border: 1.5px solid #94a3b8; background: #ffffff; color: var(--ink-secondary);
+      font-family: inherit; font-size: 0.93rem; font-weight: 700; cursor: pointer;
+      touch-action: manipulation; transition: all 0.14s ease; white-space: nowrap;
+    }
+    .chip::before {
+      content: ""; width: 11px; height: 11px; border-radius: 50%; border: 2px solid #94a3b8;
+      background: transparent; flex-shrink: 0; transition: all 0.14s ease;
+    }
+    .chip.active { background: var(--blue-soft); border-color: var(--blue-primary); color: var(--blue-primary); }
+    .chip.active::before { border-color: var(--blue-primary); background: var(--blue-primary); }
+    .chip:disabled { opacity: 0.45; cursor: not-allowed; }
+
+    @media (max-width: 960px) {
+      .divider { display: none; }
+      .top-bar { padding: 8px 12px; }
+      .control-bar { gap: 7px; padding: 8px 10px calc(8px + env(safe-area-inset-bottom, 0px)); }
+      .btn, .chip { padding: 6px 12px; font-size: 0.9rem; }
+    }
+
+    .btn-more-ctrl { display: none; background: #f1f5f9; border-color: #64748b; color: #0f172a; }
+    .btn-more-ctrl.open { background: #0f172a; border-color: #0f172a; color: #ffffff; }
+    @media (max-width: 768px) {
+      .top-bar { padding: 6px 10px; gap: 4px 8px; }
+      .problem-text { font-size: clamp(0.78rem, 3.1vw, 0.95rem); line-height: 1.35; }
+      .stage-pill { padding: 3px 10px; font-size: 0.74rem; }
+      .control-bar { padding: 6px 8px calc(6px + env(safe-area-inset-bottom, 0px)); gap: 6px; }
+      .control-group { gap: 6px; }
+      .divider { display: none; }
+      .btn, .chip { min-height: 36px; padding: 5px 10px; font-size: 0.82rem; border-radius: 8px; }
+      .segmented { min-height: 36px; border-radius: 8px; }
+      .seg-btn { min-width: 36px; min-height: 34px; padding: 0 9px; font-size: 0.82rem; }
+      .btn-more-ctrl { display: inline-flex; }
+      .control-bar:not(.mobile-expanded) > *:not(:first-child) { display: none; }
+    }
+    @media (max-width: 480px) {
+      .problem-text { font-size: 0.76rem; }
+      .btn, .chip { min-height: 34px; padding: 4px 8px; font-size: 0.78rem; }
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell" id="appShell">
+    <header class="top-bar">
+      <div class="problem-text">
+        <a class="back-link" href="index.html">← 目錄</a>
+        <span class="problem-badge">例題 3.1–3.2</span>曲線 <span class="math-it">y</span> = 2<span class="math-it">x</span> − <span class="math-it">x</span><sup>2</sup> 與 <span class="math-it">x</span> 軸所圍區域，分別繞 <span class="math-it">x</span> 軸（圓盤法）與繞 <span class="math-it">y</span> 軸（圓柱殼法）旋轉一週，求旋轉體體積。
+      </div>
+      <div id="stagePill" class="stage-pill">思考模式：按「播放」或拖曳切條點開始演示</div>
+    </header>
+
+    <main class="stage-area" id="stageArea">
+      <canvas id="geoCanvas"></canvas>
+      <div id="recBadge" class="rec-badge">
+        <span class="rec-dot"></span>
+        <span>錄製中：階段一 → 階段二（完成後自動下載）</span>
+      </div>
+      <div id="toast" class="toast" role="status" aria-live="polite"></div>
+    </main>
+
+    <footer class="control-bar" id="controlBar" aria-label="動畫控制列">
+      <div class="control-group">
+        <button id="btnPlayPause" class="btn btn-primary" type="button">播放</button>
+        <button id="btnReplay" class="btn" type="button">重設初始畫面</button>
+        <button id="btnJumpOptimal" class="btn btn-optimal" type="button">跳至完整旋轉結論</button>
+        <button id="btnMoreCtrl" class="btn btn-more-ctrl" type="button" aria-expanded="false">輔助／設定</button>
+      </div>
+
+      <div class="divider" aria-hidden="true"></div>
+
+      <div class="segmented" role="group" aria-label="旋轉方法切換">
+        <button class="seg-btn active" data-mode="disk" type="button">圓盤法（繞 x 軸）</button>
+        <button class="seg-btn" data-mode="shell" type="button">圓柱殼法（繞 y 軸）</button>
+      </div>
+
+      <div class="divider" aria-hidden="true"></div>
+
+      <div class="segmented" role="group" aria-label="播放速度">
+        <button class="seg-btn" data-speed="0.55" type="button">慢</button>
+        <button class="seg-btn active" data-speed="1.0" type="button">中</button>
+        <button class="seg-btn" data-speed="1.65" type="button">快</button>
+      </div>
+
+      <div class="divider" aria-hidden="true"></div>
+
+      <div class="control-group" role="group" aria-label="輔助線顯示開關">
+        <button id="chipSolid" class="chip" type="button" aria-pressed="false">立體微元旋轉</button>
+        <button id="chipUnfold" class="chip" type="button" aria-pressed="false">薄片展開公式</button>
+        <button id="chipHud" class="chip" type="button" aria-pressed="false">數值面板</button>
+      </div>
+
+      <div class="divider" aria-hidden="true"></div>
+
+      <div class="control-group">
+        <button id="btnFullscreen" class="btn" type="button">全螢幕</button>
+        <button id="btnRecord" class="btn btn-record" type="button">錄製影片 (WebM)</button>
+      </div>
+    </footer>
+  </div>
+
+  <script>
+    const canvas = document.getElementById('geoCanvas');
+    const ctx = canvas.getContext('2d');
+    const stageArea = document.getElementById('stageArea');
+    const stagePill = document.getElementById('stagePill');
+    const btnPlayPause = document.getElementById('btnPlayPause');
+    const btnReplay = document.getElementById('btnReplay');
+    const btnJumpOptimal = document.getElementById('btnJumpOptimal');
+    const btnMoreCtrl = document.getElementById('btnMoreCtrl');
+    const controlBar = document.getElementById('controlBar');
+    const chipSolid = document.getElementById('chipSolid');
+    const chipUnfold = document.getElementById('chipUnfold');
+    const chipHud = document.getElementById('chipHud');
+    const btnFullscreen = document.getElementById('btnFullscreen');
+    const btnRecord = document.getElementById('btnRecord');
+    const recBadge = document.getElementById('recBadge');
+    const toastEl = document.getElementById('toast');
+
+    const HIT_RADIUS_PX = 54;
+    const STROKE = { main: 3.0, active: 3.2, aux: 2.3, thin: 1.6 };
+
+    // 世界坐標系貼合主圖，讓主圖在標準視窗佔高 68%–78%
+    const WORLD = { minX: -2.4, maxX: 3.1, minY: -1.45, maxY: 1.65 };
+    const view = { cssW: 1, cssH: 1, dpr: 1, scale: 1, ox: 0, oy: 0, fontScale: 1 };
+
+    function resizeCanvas() {
+      const rect = stageArea.getBoundingClientRect();
+      view.cssW = Math.max(320, Math.round(rect.width));
+      view.cssH = Math.max(240, Math.round(rect.height));
+      view.dpr = Math.min(window.devicePixelRatio || 1, 2.5);
+      canvas.width = Math.round(view.cssW * view.dpr);
+      canvas.height = Math.round(view.cssH * view.dpr);
+
+      const worldW = WORLD.maxX - WORLD.minX;
+      const worldH = WORLD.maxY - WORLD.minY;
+      view.scale = Math.min(view.cssW / worldW, view.cssH / worldH);
+      const midX = (WORLD.minX + WORLD.maxX) / 2;
+      const midY = (WORLD.minY + WORLD.maxY) / 2;
+      view.ox = view.cssW / 2 - midX * view.scale;
+      view.oy = view.cssH / 2 + midY * view.scale;
+      view.fontScale = Math.max(0.82, Math.min(1.22, Math.min(view.cssW, view.cssH) / 620));
+    }
+
+    function w2s(p) { return { x: view.ox + p.x * view.scale, y: view.oy - p.y * view.scale }; }
+    function s2w(x, y) { return { x: (x - view.ox) / view.scale, y: (view.oy - y) / view.scale }; }
+
+    function getLabelFont() { return `italic 700 ${Math.round(26 * view.fontScale)}px Georgia, "Times New Roman", serif`; }
+    function getCoordFont() { return `italic 700 ${Math.round(19 * view.fontScale)}px Georgia, "Times New Roman", serif`; }
+    function getNumFont() { return `700 ${Math.round(18 * view.fontScale)}px Georgia, "Times New Roman", serif`; }
+    function getVarFont() { return `italic 700 ${Math.round(20 * view.fontScale)}px Georgia, "Times New Roman", serif`; }
+
+    function drawLabelWithHalo(text, x, y, opts = {}) {
+      const { font = getLabelFont(), color = '#0f172a', align = 'center', baseline = 'middle', halo = 5 } = opts;
+      ctx.save();
+      ctx.font = font;
+      ctx.textAlign = align;
+      ctx.textBaseline = baseline;
+      ctx.lineJoin = 'round';
+      ctx.lineWidth = halo;
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.94)';
+      ctx.strokeText(text, x, y);
+      ctx.fillStyle = color;
+      ctx.fillText(text, x, y);
+      ctx.restore();
+    }
+
+    function drawVertexLabel(text, x, y, color = '#0f172a', align = 'center') {
+      drawLabelWithHalo(text, x, y, { font: getLabelFont(), color, align, halo: 5 });
+    }
+    function drawCoordLabel(text, x, y, color = '#0f172a', align = 'center') {
+      drawLabelWithHalo(text, x, y, { font: getCoordFont(), color, align, halo: 5 });
+    }
+    function drawNumLabel(text, x, y, color = '#0f172a', align = 'center') {
+      drawLabelWithHalo(text, x, y, { font: getNumFont(), color, align, halo: 5 });
+    }
+
+    function drawRoundedRectPath(x, y, w, h, r) {
+      const rad = Math.min(r, w / 2, h / 2);
+      ctx.beginPath();
+      ctx.moveTo(x + rad, y);
+      ctx.arcTo(x + w, y, x + w, y + h, rad);
+      ctx.arcTo(x + w, y + h, x, y + h, rad);
+      ctx.arcTo(x, y + h, x, y, rad);
+      ctx.arcTo(x, y, x + w, y, rad);
+      ctx.closePath();
+    }
+
+    function drawDraggablePoint(worldPt, color = '#1d4ed8', pulsePhase = 0) {
+      const sp = w2s(worldPt);
+      const pulse = 0.5 + 0.5 * Math.sin(pulsePhase);
+      ctx.save();
+      ctx.beginPath();
+      ctx.arc(sp.x, sp.y, 13 + pulse * 4, 0, Math.PI * 2);
+      ctx.fillStyle = color === '#dc2626' ? 'rgba(220, 38, 38, 0.16)' : 'rgba(29, 78, 216, 0.16)';
+      ctx.fill();
+      ctx.beginPath();
+      ctx.arc(sp.x, sp.y, 8, 0, Math.PI * 2);
+      ctx.fillStyle = '#ffffff';
+      ctx.fill();
+      ctx.lineWidth = 3;
+      ctx.strokeStyle = color;
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.arc(sp.x, sp.y, 3.5, 0, Math.PI * 2);
+      ctx.fillStyle = color;
+      ctx.fill();
+      ctx.restore();
+    }
+
+    // =========================================================
+    // 題目數學核心：y = f(x) = 2x - x^2 (0 <= x <= 2)
+    // =========================================================
+    function f(x) { return 2 * x - x * x; }
+
+    const state = {
+      mode: 'disk', // 'disk' (繞 x 軸) | 'shell' (繞 y 軸)
+      x0: 1.0,
+      dx: 0.12,
+      rotAlpha: 0,      // 0..1 旋轉展開與立體微元淡入進度
+      unfoldAlpha: 0,   // 0..1 展開示意淡入
+      hudAlpha: 0,      // 0..1 數值面板淡入
+      showSolid: false,
+      showUnfold: false,
+      showHud: false,
+      isPlaying: false,
+      stage: 0,         // 0:思考模式, 1:階段一掃描截條, 2:階段二立體旋轉與結論
+      animTime: 0,
+      speed: 1.0,
+      dragging: false,
+      pulse: 0,
+      snapped: false,
+      recording: false
+    };
+
+    let toastTimer = null;
+    function showToast(msg, isError = false) {
+      toastEl.textContent = msg;
+      toastEl.className = 'toast show' + (isError ? ' error' : '');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => { toastEl.className = 'toast'; }, 2800);
+    }
+
+    function updateChipsUI() {
+      chipSolid.classList.toggle('active', state.showSolid);
+      chipSolid.setAttribute('aria-pressed', String(state.showSolid));
+      chipUnfold.classList.toggle('active', state.showUnfold);
+      chipUnfold.setAttribute('aria-pressed', String(state.showUnfold));
+      chipHud.classList.toggle('active', state.showHud);
+      chipHud.setAttribute('aria-pressed', String(state.showHud));
+    }
+
+    function updateStagePill() {
+      if (state.stage === 0 && !state.showSolid) {
+        stagePill.className = 'stage-pill';
+        stagePill.textContent = '思考模式：按「播放」或拖曳切條點開始演示';
+      } else if (state.stage === 1) {
+        stagePill.className = 'stage-pill';
+        stagePill.textContent = '階段一：觀察鉛直截條高 y = 2x − x² 之變化';
+      } else if (state.rotAlpha >= 0.98) {
+        stagePill.className = 'stage-pill stage-optimal';
+        stagePill.textContent = state.mode === 'disk'
+          ? '結論：圓盤法繞 x 軸體積 V = 16π/15'
+          : '結論：圓柱殼法繞 y 軸體積 V = 8π/3';
+      } else {
+        stagePill.className = 'stage-pill stage-2';
+        stagePill.textContent = state.mode === 'disk'
+          ? '階段二：鉛直截條繞 x 軸旋轉形成微元圓盤'
+          : '階段二：鉛直截條繞 y 軸旋轉形成微元圓柱殼';
+      }
+    }
+
+    function resetToThinkingMode() {
+      state.isPlaying = false;
+      state.stage = 0;
+      state.animTime = 0;
+      state.x0 = 1.0;
+      state.showSolid = false;
+      state.showUnfold = false;
+      state.showHud = false;
+      state.rotAlpha = 0;
+      state.unfoldAlpha = 0;
+      state.hudAlpha = 0;
+      btnPlayPause.textContent = '播放';
+      updateChipsUI();
+      updateStagePill();
+    }
+
+    function jumpToConclusion() {
+      state.isPlaying = false;
+      state.stage = 2;
+      state.x0 = 1.2;
+      state.showSolid = true;
+      state.showUnfold = true;
+      state.showHud = true;
+      state.rotAlpha = 1;
+      state.unfoldAlpha = 1;
+      state.hudAlpha = 1;
+      btnPlayPause.textContent = '播放';
+      updateChipsUI();
+      updateStagePill();
+    }
+
+    // 繪製座標軸
+    function drawAxes() {
+      const ox = w2s({ x: 0, y: 0 }).x;
+      const oy = w2s({ x: 0, y: 0 }).y;
+      const left = w2s({ x: WORLD.minX + 0.15, y: 0 });
+      const right = w2s({ x: WORLD.maxX - 0.15, y: 0 });
+      const bottom = w2s({ x: 0, y: WORLD.minY + 0.15 });
+      const top = w2s({ x: 0, y: WORLD.maxY - 0.15 });
+
+      ctx.save();
+      ctx.strokeStyle = '#64748b';
+      ctx.lineWidth = 1.8;
+      // x-axis
+      ctx.beginPath(); ctx.moveTo(left.x, oy); ctx.lineTo(right.x, oy); ctx.stroke();
+      ctx.fillStyle = '#64748b';
+      ctx.beginPath(); ctx.moveTo(right.x + 8, oy); ctx.lineTo(right.x - 4, oy - 5); ctx.lineTo(right.x - 4, oy + 5); ctx.closePath(); ctx.fill();
+      // y-axis
+      ctx.beginPath(); ctx.moveTo(ox, bottom.y); ctx.lineTo(ox, top.y); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(ox, top.y - 8); ctx.lineTo(ox - 5, top.y + 4); ctx.lineTo(ox + 5, top.y + 4); ctx.closePath(); ctx.fill();
+      ctx.restore();
+
+      drawVertexLabel('x', right.x + 2, oy + 22, '#334155');
+      drawVertexLabel('y', ox - 20, top.y + 2, '#334155');
+      drawVertexLabel('O', ox - 18, oy + 20, '#334155');
+
+      // Ticks at x=1, 2 and y=1
+      [1, 2].forEach(xv => {
+        const sp = w2s({ x: xv, y: 0 });
+        ctx.save();
+        ctx.strokeStyle = '#64748b'; ctx.lineWidth = 1.6;
+        ctx.beginPath(); ctx.moveTo(sp.x, sp.y - 5); ctx.lineTo(sp.x, sp.y + 5); ctx.stroke();
+        ctx.restore();
+        drawNumLabel(String(xv), sp.x, sp.y + 22, '#334155');
+      });
+      const y1 = w2s({ x: 0, y: 1 });
+      ctx.save();
+      ctx.strokeStyle = '#64748b'; ctx.lineWidth = 1.6;
+      ctx.beginPath(); ctx.moveTo(y1.x - 5, y1.y); ctx.lineTo(y1.x + 5, y1.y); ctx.stroke();
+      ctx.restore();
+      drawNumLabel('1', y1.x - 18, y1.y, '#334155');
+    }
+
+    // 繪製旋轉軸標示箭號
+    function drawRotationAxisBadge() {
+      ctx.save();
+      ctx.strokeStyle = '#dc2626';
+      ctx.lineWidth = 2.4;
+      if (state.mode === 'disk') {
+        const p = w2s({ x: 2.45, y: 0 });
+        ctx.beginPath();
+        ctx.ellipse(p.x, p.y, 10, 22, 0, -Math.PI * 0.75, Math.PI * 0.75);
+        ctx.stroke();
+        drawLabelWithHalo('繞 x 軸', p.x, p.y - 36, {
+          font: `700 ${Math.round(15 * view.fontScale)}px "Noto Sans TC", sans-serif`,
+          color: '#dc2626'
+        });
+      } else {
+        const p = w2s({ x: 0, y: 1.32 });
+        ctx.beginPath();
+        ctx.ellipse(p.x, p.y, 24, 9, 0, -Math.PI * 0.15, Math.PI * 1.15);
+        ctx.stroke();
+        drawLabelWithHalo('繞 y 軸', p.x + 52, p.y, {
+          font: `700 ${Math.round(15 * view.fontScale)}px "Noto Sans TC", sans-serif`,
+          color: '#dc2626', align: 'left'
+        });
+      }
+      ctx.restore();
+    }
+
+    // 繪製主區域與拋物線 y = 2x - x^2
+    function drawMainRegion() {
+      ctx.save();
+      ctx.beginPath();
+      const p0 = w2s({ x: 0, y: 0 });
+      ctx.moveTo(p0.x, p0.y);
+      for (let i = 0; i <= 120; i++) {
+        const xv = (2 * i) / 120;
+        const sp = w2s({ x: xv, y: f(xv) });
+        ctx.lineTo(sp.x, sp.y);
+      }
+      ctx.closePath();
+      ctx.fillStyle = 'rgba(29, 78, 216, 0.12)';
+      ctx.fill();
+
+      // Mirror shadow outline when solid is active
+      if (state.rotAlpha > 0.02) {
+        ctx.save();
+        ctx.globalAlpha = state.rotAlpha * 0.55;
+        ctx.setLineDash([7, 6]);
+        ctx.strokeStyle = '#64748b';
+        ctx.lineWidth = STROKE.aux;
+        ctx.beginPath();
+        for (let i = 0; i <= 100; i++) {
+          const xv = (2 * i) / 100;
+          const sp = state.mode === 'disk'
+            ? w2s({ x: xv, y: -f(xv) })
+            : w2s({ x: -xv, y: f(xv) });
+          if (i === 0) ctx.moveTo(sp.x, sp.y);
+          else ctx.lineTo(sp.x, sp.y);
+        }
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      // Main parabola stroke
+      ctx.beginPath();
+      for (let i = 0; i <= 120; i++) {
+        const xv = (2 * i) / 120;
+        const sp = w2s({ x: xv, y: f(xv) });
+        if (i === 0) ctx.moveTo(sp.x, sp.y);
+        else ctx.lineTo(sp.x, sp.y);
+      }
+      ctx.strokeStyle = '#0f172a';
+      ctx.lineWidth = STROKE.main;
+      ctx.stroke();
+      ctx.restore();
+
+      const lblPt = w2s({ x: 1.55, y: f(1.55) });
+      drawCoordLabel('y = 2x − x²', lblPt.x + 56, lblPt.y - 22, '#0f172a');
+    }
+
+    // 繪製 2D 截條與 3D 旋轉微元（圓盤 or 圓柱殼）
+    function drawSliceAndSolid() {
+      const x0 = state.x0;
+      const y0 = f(x0);
+      const half = state.dx / 2;
+      const xL = Math.max(0, x0 - half);
+      const xR = Math.min(2, x0 + half);
+
+      // 3D micro-element (Disk or Shell)
+      if (state.rotAlpha > 0.01 && y0 > 0.02) {
+        ctx.save();
+        ctx.globalAlpha = state.rotAlpha;
+        if (state.mode === 'disk') {
+          // 圓盤法：繞 x 軸旋轉形成鉛直圓盤，半徑 R = y0，厚度 dx
+          const cL = w2s({ x: xL, y: 0 });
+          const cR = w2s({ x: xR, y: 0 });
+          const ry = y0 * view.scale;
+          const rx = Math.max(10, ry * 0.26);
+
+          // Back face
+          ctx.fillStyle = 'rgba(220, 38, 38, 0.16)';
+          ctx.strokeStyle = '#dc2626';
+          ctx.lineWidth = 2.0;
+          ctx.beginPath();
+          ctx.ellipse(cL.x, cL.y, rx, ry, 0, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+
+          // Rim connecting top & bottom
+          ctx.fillStyle = 'rgba(220, 38, 38, 0.22)';
+          ctx.beginPath();
+          ctx.ellipse(cL.x, cL.y, rx, ry, 0, -Math.PI / 2, Math.PI / 2, false);
+          ctx.lineTo(cR.x, cR.y + ry);
+          ctx.ellipse(cR.x, cR.y, rx, ry, 0, Math.PI / 2, -Math.PI / 2, true);
+          ctx.closePath();
+          ctx.fill();
+
+          // Front face
+          ctx.fillStyle = 'rgba(220, 38, 38, 0.14)';
+          ctx.beginPath();
+          ctx.ellipse(cR.x, cR.y, rx, ry, 0, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.lineWidth = 2.6;
+          ctx.strokeStyle = '#dc2626';
+          ctx.stroke();
+
+          // Radius arrow R = y
+          const cMid = w2s({ x: x0, y: 0 });
+          const topMid = w2s({ x: x0, y: y0 });
+          ctx.strokeStyle = '#b91c1c';
+          ctx.lineWidth = 2.6;
+          ctx.beginPath(); ctx.moveTo(cMid.x, cMid.y); ctx.lineTo(topMid.x, topMid.y); ctx.stroke();
+          drawCoordLabel('R = y', cMid.x + 36, (cMid.y + topMid.y) / 2, '#dc2626');
+        } else {
+          // 圓柱殼法：繞 y 軸旋轉形成中空圓柱殼，半徑 r = x0，高 h = y0，厚度 dx
+          const ox = w2s({ x: 0, y: 0 }).x;
+          const oy = w2s({ x: 0, y: 0 }).y;
+          const topY = w2s({ x: 0, y: y0 }).y;
+          const radPx = x0 * view.scale;
+          const ellY = Math.max(8, radPx * 0.22);
+
+          // Back wall fill
+          ctx.fillStyle = 'rgba(15, 118, 110, 0.16)';
+          ctx.fillRect(ox - radPx, topY, radPx * 2, oy - topY);
+
+          // Left & right vertical walls
+          ctx.strokeStyle = '#0f766e';
+          ctx.lineWidth = 2.6;
+          ctx.beginPath();
+          ctx.moveTo(ox - radPx, oy); ctx.lineTo(ox - radPx, topY);
+          ctx.moveTo(ox + radPx, oy); ctx.lineTo(ox + radPx, topY);
+          ctx.stroke();
+
+          // Bottom ellipse
+          ctx.beginPath();
+          ctx.ellipse(ox, oy, radPx, ellY, 0, 0, Math.PI);
+          ctx.stroke();
+          ctx.save();
+          ctx.setLineDash([5, 5]);
+          ctx.beginPath();
+          ctx.ellipse(ox, oy, radPx, ellY, 0, Math.PI, Math.PI * 2);
+          ctx.stroke();
+          ctx.restore();
+
+          // Top ellipse
+          ctx.fillStyle = 'rgba(15, 118, 110, 0.12)';
+          ctx.beginPath();
+          ctx.ellipse(ox, topY, radPx, ellY, 0, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+
+          // Radius arrow r = x
+          const rY = (oy + topY) / 2;
+          ctx.strokeStyle = '#dc2626';
+          ctx.lineWidth = 2.6;
+          ctx.beginPath(); ctx.moveTo(ox, rY); ctx.lineTo(ox + radPx, rY); ctx.stroke();
+          drawCoordLabel('r = x', ox + radPx / 2, rY - 18, '#dc2626');
+          drawCoordLabel('h = y', ox + radPx + 36, rY, '#0f766e');
+        }
+        ctx.restore();
+      }
+
+      // 2D vertical strip (always crisp on top)
+      const pTL = w2s({ x: xL, y: y0 });
+      const pBR = w2s({ x: xR, y: 0 });
+      ctx.save();
+      ctx.fillStyle = state.mode === 'disk' ? 'rgba(29, 78, 216, 0.32)' : 'rgba(15, 118, 110, 0.35)';
+      ctx.strokeStyle = state.mode === 'disk' ? '#1d4ed8' : '#0f766e';
+      ctx.lineWidth = STROKE.active;
+      ctx.fillRect(pTL.x, pTL.y, pBR.x - pTL.x, pBR.y - pTL.y);
+      ctx.strokeRect(pTL.x, pTL.y, pBR.x - pTL.x, pBR.y - pTL.y);
+      ctx.restore();
+
+      // Draggable point P(x0, 0)
+      drawDraggablePoint({ x: x0, y: 0 }, state.mode === 'disk' ? '#1d4ed8' : '#0f766e', state.pulse);
+      const pBase = w2s({ x: x0, y: 0 });
+      drawCoordLabel(`x = ${x0.toFixed(2)}`, pBase.x, pBase.y + 38, state.mode === 'disk' ? '#1d4ed8' : '#0f766e');
+    }
+
+    // 繪製左下角薄片展開示意圖（圓盤微元 or 圓柱殼攤平長方體）
+    function drawUnfoldBox() {
+      if (state.unfoldAlpha <= 0.02) return;
+      const x0 = state.x0, y0 = f(x0);
+      const boxW = Math.min(310, Math.round(view.cssW * 0.31));
+      const boxH = 128;
+      const bx = 18;
+      const by = view.cssH - boxH - 18;
+
+      ctx.save();
+      ctx.globalAlpha = state.unfoldAlpha;
+      drawRoundedRectPath(bx, by, boxW, boxH, 12);
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.94)';
+      ctx.fill();
+      ctx.lineWidth = 1.6;
+      ctx.strokeStyle = '#cbd5e1';
+      ctx.stroke();
+
+      ctx.fillStyle = '#0f172a';
+      ctx.font = `700 14px "Noto Sans TC", sans-serif`;
+      ctx.textAlign = 'left';
+      ctx.textBaseline = 'top';
+      if (state.mode === 'disk') {
+        ctx.fillText('圓盤微元展開公式', bx + 14, by + 12);
+        // Mini disk schematic
+        const cx = bx + 54, cy = by + 76;
+        ctx.fillStyle = 'rgba(220, 38, 38, 0.18)';
+        ctx.strokeStyle = '#dc2626'; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.ellipse(cx, cy, 26, 26, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(cx + 26, cy); ctx.stroke();
+        ctx.font = 'italic 700 15px Georgia, serif'; ctx.fillStyle = '#dc2626';
+        ctx.fillText('R=y', cx + 3, cy - 18);
+        ctx.fillStyle = '#0f172a';
+        ctx.fillText('dV = π R² dx', bx + 105, by + 50);
+        ctx.fillText('   = π (2x − x²)² dx', bx + 105, by + 78);
+      } else {
+        ctx.fillText('圓柱殼剪開攤平示意', bx + 14, by + 12);
+        // Unfolded rectangular slab
+        const rx = bx + 18, ry = by + 48, rw = Math.max(46, Math.min(130, x0 * 62)), rh = Math.max(22, y0 * 44);
+        ctx.fillStyle = 'rgba(15, 118, 110, 0.22)';
+        ctx.strokeStyle = '#0f766e'; ctx.lineWidth = 2;
+        ctx.fillRect(rx, ry, rw, rh);
+        ctx.strokeRect(rx, ry, rw, rh);
+        ctx.font = 'italic 700 14px Georgia, serif'; ctx.fillStyle = '#dc2626';
+        ctx.fillText('2πx', rx + rw / 2 - 12, ry - 16);
+        ctx.fillStyle = '#0f766e';
+        ctx.fillText('y', rx + rw + 6, ry + rh / 2 - 8);
+        ctx.fillStyle = '#0f172a';
+        ctx.font = 'italic 700 15px Georgia, serif';
+        ctx.fillText('dV = 2π x y dx', bx + 165, by + 56);
+        ctx.fillText('   = 2π x(2x−x²) dx', bx + 165, by + 84);
+      }
+      ctx.restore();
+    }
+
+    // 繪製右上角浮動數值 HUD（不影響滿版縮放）
+    function drawHudPanel() {
+      if (state.hudAlpha <= 0.02) return;
+      const x0 = state.x0, y0 = f(x0);
+      const panelW = Math.min(285, Math.round(view.cssW * 0.32));
+      const panelH = 166;
+      const px = view.cssW - panelW - 18;
+      const py = 16;
+
+      ctx.save();
+      ctx.globalAlpha = state.hudAlpha;
+      drawRoundedRectPath(px, py, panelW, panelH, 14);
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.94)';
+      ctx.fill();
+      ctx.lineWidth = 1.6;
+      ctx.strokeStyle = state.mode === 'disk' ? '#93c5fd' : '#5eead4';
+      ctx.stroke();
+
+      ctx.fillStyle = '#0f172a';
+      ctx.font = '700 15px "Noto Sans TC", sans-serif';
+      ctx.textAlign = 'left';
+      ctx.textBaseline = 'top';
+      ctx.fillText(state.mode === 'disk' ? '圓盤法即時數值（繞 x 軸）' : '圓柱殼法即時數值（繞 y 軸）', px + 14, py + 12);
+
+      ctx.font = '700 14px Georgia, "Times New Roman", serif';
+      ctx.fillStyle = '#334155';
+      ctx.fillText(`x₀ = ${x0.toFixed(2)} ,   y₀ = ${y0.toFixed(3)}`, px + 14, py + 44);
+
+      if (state.mode === 'disk') {
+        const dA = Math.PI * y0 * y0;
+        ctx.fillText(`圓盤截面積 πy₀² = ${dA.toFixed(3)}`, px + 14, py + 72);
+        ctx.fillStyle = '#1d4ed8';
+        ctx.fillText('Vₓ = π ∫₀² (2x − x²)² dx', px + 14, py + 104);
+        ctx.fillStyle = '#dc2626';
+        ctx.font = '700 17px Georgia, "Times New Roman", serif';
+        ctx.fillText('   = 16π / 15 ≈ 3.351', px + 14, py + 132);
+      } else {
+        const areaShell = 2 * Math.PI * x0 * y0;
+        ctx.fillText(`殼側面積 2πx₀y₀ = ${areaShell.toFixed(3)}`, px + 14, py + 72);
+        ctx.fillStyle = '#0f766e';
+        ctx.fillText('Vᵧ = 2π ∫₀² x(2x − x²) dx', px + 14, py + 104);
+        ctx.fillStyle = '#dc2626';
+        ctx.font = '700 17px Georgia, "Times New Roman", serif';
+        ctx.fillText('   = 8π / 3 ≈ 8.378', px + 14, py + 132);
+      }
+      ctx.restore();
+    }
+
+    function render() {
+      ctx.save();
+      ctx.setTransform(view.dpr, 0, 0, view.dpr, 0, 0);
+      ctx.clearRect(0, 0, view.cssW, view.cssH);
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(0, 0, view.cssW, view.cssH);
+
+      drawAxes();
+      drawRotationAxisBadge();
+      drawMainRegion();
+      drawSliceAndSolid();
+      drawUnfoldBox();
+      drawHudPanel();
+      ctx.restore();
+    }
+
+    // 動畫時間軸：階段一 (0..4.5s) 掃描截條，階段二 (4.5..11s) 淡入立體微元與展開並停頓
+    let lastTs = performance.now();
+    function tick(now) {
+      const dt = Math.min(0.05, (now - lastTs) / 1000);
+      lastTs = now;
+      state.pulse += dt * 3.2;
+
+      if (state.isPlaying) {
+        state.animTime += dt * state.speed;
+        const t = state.animTime;
+        if (t < 4.2) {
+          state.stage = 1;
+          const u = t / 4.2;
+          state.x0 = 0.25 + 1.5 * (0.5 - 0.5 * Math.cos(u * Math.PI * 2));
+          state.showSolid = false; state.showUnfold = false; state.showHud = false;
+        } else if (t < 10.5) {
+          state.stage = 2;
+          state.showSolid = true; state.showUnfold = true; state.showHud = true;
+          const u = Math.min(1, (t - 4.2) / 3.8);
+          state.x0 = 0.35 + 1.25 * (0.5 - 0.5 * Math.cos(u * Math.PI));
+        } else {
+          state.isPlaying = false;
+          btnPlayPause.textContent = '播放';
+          if (state.recording) stopRecording();
+        }
+        updateChipsUI();
+        updateStagePill();
+      }
+
+      // Smooth fade targets
+      const fadeRate = dt * 3.5;
+      state.rotAlpha += ((state.showSolid ? 1 : 0) - state.rotAlpha) * Math.min(1, fadeRate);
+      state.unfoldAlpha += ((state.showUnfold ? 1 : 0) - state.unfoldAlpha) * Math.min(1, fadeRate);
+      state.hudAlpha += ((state.showHud ? 1 : 0) - state.hudAlpha) * Math.min(1, fadeRate);
+
+      render();
+      requestAnimationFrame(tick);
+    }
+
+    // Pointer Events 拖曳控制（含磁性吸附）
+    function getPointerPos(e) {
+      const rect = canvas.getBoundingClientRect();
+      return { x: e.clientX - rect.left, y: e.clientY - rect.top };
+    }
+    canvas.addEventListener('pointerdown', e => {
+      const pt = getPointerPos(e);
+      const handle = w2s({ x: state.x0, y: 0 });
+      const topHandle = w2s({ x: state.x0, y: f(state.x0) });
+      if (Math.hypot(pt.x - handle.x, pt.y - handle.y) <= HIT_RADIUS_PX ||
+          Math.hypot(pt.x - topHandle.x, pt.y - topHandle.y) <= HIT_RADIUS_PX ||
+          Math.abs(pt.x - handle.x) <= 32) {
+        state.dragging = true;
+        state.isPlaying = false;
+        btnPlayPause.textContent = '播放';
+        canvas.classList.add('dragging');
+        canvas.setPointerCapture(e.pointerId);
+      }
+    });
+    canvas.addEventListener('pointermove', e => {
+      if (!state.dragging) return;
+      const pt = getPointerPos(e);
+      let wx = Math.max(0.08, Math.min(1.92, s2w(pt.x, pt.y).x));
+      const snaps = [0.5, 1.0, 1.5];
+      for (const s of snaps) {
+        if (Math.abs(wx - s) < 0.05) { wx = s; break; }
+      }
+      state.x0 = wx;
+      updateStagePill();
+    });
+    function endDrag() { state.dragging = false; canvas.classList.remove('dragging'); }
+    canvas.addEventListener('pointerup', endDrag);
+    canvas.addEventListener('pointercancel', endDrag);
+
+    // Controls
+    btnPlayPause.addEventListener('click', () => {
+      if (state.isPlaying) {
+        state.isPlaying = false;
+        btnPlayPause.textContent = '播放';
+      } else {
+        if (state.animTime >= 10.4) state.animTime = 0;
+        state.isPlaying = true;
+        btnPlayPause.textContent = '暫停';
+      }
+    });
+    btnReplay.addEventListener('click', resetToThinkingMode);
+    btnJumpOptimal.addEventListener('click', jumpToConclusion);
+    btnMoreCtrl.addEventListener('click', () => {
+      const open = controlBar.classList.toggle('mobile-expanded');
+      btnMoreCtrl.classList.toggle('open', open);
+      btnMoreCtrl.setAttribute('aria-expanded', String(open));
+    });
+
+    document.querySelectorAll('[data-mode]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('[data-mode]').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        state.mode = btn.dataset.mode;
+        updateStagePill();
+      });
+    });
+    document.querySelectorAll('[data-speed]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('[data-speed]').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        state.speed = parseFloat(btn.dataset.speed);
+      });
+    });
+
+    chipSolid.addEventListener('click', () => { state.showSolid = !state.showSolid; if (state.showSolid && state.stage === 0) state.stage = 2; updateChipsUI(); updateStagePill(); });
+    chipUnfold.addEventListener('click', () => { state.showUnfold = !state.showUnfold; updateChipsUI(); });
+    chipHud.addEventListener('click', () => { state.showHud = !state.showHud; updateChipsUI(); });
+
+    btnFullscreen.addEventListener('click', () => {
+      if (!document.fullscreenElement) {
+        document.documentElement.requestFullscreen().catch(() => showToast('目前環境不支援全螢幕切換', true));
+      } else {
+        document.exitFullscreen().catch(() => {});
+      }
+    });
+
+    // WebM 錄影
+    let mediaRecorder = null, recChunks = [];
+    function stopRecording() {
+      if (mediaRecorder && mediaRecorder.state !== 'inactive') mediaRecorder.stop();
+      state.recording = false;
+      btnRecord.classList.remove('recording');
+      btnRecord.textContent = '錄製影片 (WebM)';
+      recBadge.classList.remove('active');
+    }
+    btnRecord.addEventListener('click', () => {
+      if (state.recording) { stopRecording(); return; }
+      if (!canvas.captureStream || typeof MediaRecorder === 'undefined') {
+        showToast('此瀏覽器不支援畫布錄影功能', true); return;
+      }
+      try {
+        const stream = canvas.captureStream(30);
+        mediaRecorder = new MediaRecorder(stream, { mimeType: 'video/webm' });
+        recChunks = [];
+        mediaRecorder.ondataavailable = ev => { if (ev.data.size > 0) recChunks.push(ev.data); };
+        mediaRecorder.onstop = () => {
+          const blob = new Blob(recChunks, { type: 'video/webm' });
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          a.href = url; a.download = `例題3-1_${state.mode}.webm`; a.click();
+          setTimeout(() => URL.revokeObjectURL(url), 1000);
+          showToast('影片錄製完成並已開始下載');
+        };
+        mediaRecorder.start();
+        state.recording = true;
+        btnRecord.classList.add('recording');
+        btnRecord.textContent = '停止錄製';
+        recBadge.classList.add('active');
+        state.animTime = 0; state.isPlaying = true; btnPlayPause.textContent = '暫停';
+      } catch (err) {
+        showToast('無法啟動錄影，請改用 Chrome 或 Edge', true);
+      }
+    });
+
+    window.addEventListener('resize', resizeCanvas);
+    resizeCanvas();
+    updateChipsUI();
+    updateStagePill();
+    requestAnimationFrame(tick);
+  </script>
+</body>
+</html>
